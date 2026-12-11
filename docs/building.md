@@ -17,17 +17,20 @@ Each test is a scene in `game-SPOILERS/tests/` whose script extends `main.gd`. R
 ENVOY_TEST=1 xvfb-run -a godot --path game-SPOILERS res://tests/test_135.tscn
 ```
 
-Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`. Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). All passed on 2026-12-11.
+Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`, `test_136` (saves, menus, suits). Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). All passed on 2026-12-11 (1.3.6).
 
 Testing tips: in dialogue tests set `choice_t = 0` before confirming a choice; a `!warp` takes a few hundred frames; `test_135b` sets `fx_off = false` to test fades.
 
 ## Make a build
 
 ```
-godot --headless --path game-SPOILERS --export-pack Linux out.pck
+godot --headless --path game-SPOILERS --export-pack Linux /tmp/envoy.pck
+python3 tools/make_release.py <runner> /tmp/envoy.pck <version> /tmp/release
 ```
 
-`export_presets.cfg` leaves out `tests/`. To ship, swap the changed files into the last release's `Envoy.x86_64` with `tools/repack2.py <old exe> <new exe> main.gdc=<path> ...`, or install Godot 4.4.1 export templates and export the Linux preset with the pack embedded. Releases go to Ev as `Envoy-<version>-Linux.zip`, never into this repo.
+`export_presets.cfg` leaves out `tests/` and makes a pack only (`embed_pck=false`); no export templates are needed. `tools/make_release.py` embeds that pack into `<runner>`, which is the `Envoy.x86_64` from the last release zip (its old pack is cut off first) or any Godot 4.4.1 Linux release template. It writes `/tmp/release/Envoy-<version>-Linux.zip` holding `Envoy/Envoy.x86_64` (self-contained), `install-envoy.sh`, `README.txt` and `steam-art/` from `tools/release/`.
+
+Before handing it over, unzip it into an empty folder and start it there, away from the source tree: `xvfb-run -a ./Envoy/Envoy.x86_64 --quit-after 600` should exit cleanly with no "Couldn't load project data" error. Bump `VERSION` in `main.gd` first. Releases go to Ev as `Envoy-<version>-Linux.zip`, never into this repo.
 
 ## Adding or replacing art
 
