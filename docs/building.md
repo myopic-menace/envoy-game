@@ -17,17 +17,28 @@ Each test is a scene in `game-SPOILERS/tests/` whose script extends `main.gd`. R
 ENVOY_TEST=1 xvfb-run -a godot --path game-SPOILERS res://tests/test_135.tscn
 ```
 
-Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`. Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). All passed on 2026-12-11.
+Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`, `test_136` (saves, menus, suits). Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). All passed on 2026-12-11 (1.3.6).
 
 Testing tips: in dialogue tests set `choice_t = 0` before confirming a choice; a `!warp` takes a few hundred frames; `test_135b` sets `fx_off = false` to test fades.
 
 ## Make a build
 
+The standard way is a GitHub Release, built by `.github/workflows/release.yml`:
+
+1. Bump `VERSION` in `game-SPOILERS/main.gd` and write `docs/changelog/<version>.md` (spoiler-free: it becomes the release notes).
+2. Push a tag: `git tag v<version> && git push origin v<version>`. Once the workflow is on `main`, Ev can also start it from the Actions tab with **Run workflow**.
+3. The workflow downloads Godot 4.4.1 and its Linux release runner, exports the pack, packages the zip with `tools/make_release.py`, starts it from a clean folder, and publishes `Envoy-<version>-Linux.zip` on the repo's Releases page, where Ev downloads it.
+
+To build by hand (for testing, or if Actions is unavailable):
+
 ```
-godot --headless --path game-SPOILERS --export-pack Linux out.pck
+godot --headless --path game-SPOILERS --export-pack Linux /tmp/envoy.pck
+python3 tools/make_release.py <runner> /tmp/envoy.pck <version> /tmp/release
 ```
 
-`export_presets.cfg` leaves out `tests/`. To ship, swap the changed files into the last release's `Envoy.x86_64` with `tools/repack2.py <old exe> <new exe> main.gdc=<path> ...`, or install Godot 4.4.1 export templates and export the Linux preset with the pack embedded. Releases go to Ev as `Envoy-<version>-Linux.zip`, never into this repo.
+`export_presets.cfg` leaves out `tests/` and makes a pack only (`embed_pck=false`); no export templates need installing. `tools/make_release.py` embeds that pack into `<runner>`: `templates/linux_release.x86_64` from the Godot 4.4.1 export templates, or the `Envoy.x86_64` of an earlier release (its old pack is cut off first; both are the same engine). It writes `Envoy-<version>-Linux.zip` holding `Envoy/Envoy.x86_64` (self-contained), `install-envoy.sh`, `README.txt` and `steam-art/` from `tools/release/`. Smoke test: unzip it into an empty folder and run `./Envoy/Envoy.x86_64 --headless --quit-after 300`; it should exit cleanly with no "Couldn't load project data" error.
+
+Builds never go into the repo's files: they're Release assets (or go to Ev directly).
 
 ## Adding or replacing art
 

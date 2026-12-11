@@ -1,0 +1,68 @@
+# Builds Envoy and publishes Envoy-<version>-Linux.zip as a GitHub Release.
+# Start it by pushing a tag like v1.3.6 (VERSION in game-SPOILERS/main.gd must match),
+# or from the Actions tab with "Run workflow" once this file is on main.
+# The release notes are docs/changelog/<version>.md, which must stay spoiler-free.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, e.g. 1.3.6"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.4.1-stable
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          V="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
+          grep -q "const VERSION := \"$V\"" game-SPOILERS/main.gd || { echo "VERSION in main.gd is not $V"; exit 1; }
+          test -f "docs/changelog/$V.md" || { echo "docs/changelog/$V.md is missing"; exit 1; }
+          echo "V=$V" >> "$GITHUB_ENV"
+
+      - name: Get Godot 4.4.1 and its Linux release runner
+        run: |
+          curl -fsSL -o godot.zip "$GODOT_URL/Godot_v4.4.1-stable_linux.x86_64.zip"
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          curl -fsSL -o templates.tpz "$GODOT_URL/Godot_v4.4.1-stable_export_templates.tpz"
+          unzip -q -j templates.tpz templates/linux_release.x86_64 -d "$RUNNER_TEMP/godot"
+          rm godot.zip templates.tpz
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Import and export the pack
+        run: |
+          "$GODOT" --headless --path game-SPOILERS --import || true
+          "$GODOT" --headless --path game-SPOILERS --export-pack Linux "$RUNNER_TEMP/envoy.pck"
+          test -s "$RUNNER_TEMP/envoy.pck"
+
+      - name: Package the zip
+        run: python3 tools/make_release.py "$RUNNER_TEMP/godot/linux_release.x86_64" "$RUNNER_TEMP/envoy.pck" "$V" "$RUNNER_TEMP/out"
+
+      - name: Start it from a clean folder
+        run: |
+          mkdir "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
+          unzip -q "$RUNNER_TEMP/out/Envoy-$V-Linux.zip"
+          timeout 180 ./Envoy/Envoy.x86_64 --headless --quit-after 300 > log.txt 2>&1 || { cat log.txt; exit 1; }
+          if grep -Ei "couldn't load project|script error|parse error" log.txt; then exit 1; fi
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$V" "$RUNNER_TEMP/out/Envoy-$V-Linux.zip" \
+            --title "Envoy $V" --notes-file "docs/changelog/$V.md" --target "$GITHUB_SHA"

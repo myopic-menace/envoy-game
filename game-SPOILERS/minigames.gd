@@ -412,7 +412,7 @@ func _d_walk(c: CanvasItem) -> void:
 	c.draw_line(W_LOCK, pos, Color(0.9, 0.85, 0.6, 0.5), 1.0)
 	if rep_i < 0 and thrust.length() > 0.2 and prop > 0:
 		c.draw_circle(pos - thrust.normalized() * 14.0, 3.0, Color(0.8, 0.95, 1.0, 0.7))
-	c.draw_texture_rect_region(main._char("field_suit"), Rect2(pos.x - 20, pos.y - 28, 40, 40), Rect2(0, 0, 96, 96))
+	c.draw_texture_rect_region(main._char(main._suit_sheet()), Rect2(pos.x - 20, pos.y - 28, 40, 40), Rect2(0, 0, 96, 96))
 	_hud(c, ("Recorders read %d of 3      Speed %d" if dv else "Panels repaired %d of 3      Speed %d") % [fixed.count(true), int(vel.length())], ("Air %d%%" if dv else "Propellant %d%%") % int(maxf(prop, 0)))
 	c.draw_rect(Rect2(250, 8, 80, 8), Color(1, 1, 1, 0.15))
 	c.draw_rect(Rect2(250, 8, clampf(prop / 100.0, 0, 1) * 80, 8), C_GOOD if prop > 30 else C_BAD)

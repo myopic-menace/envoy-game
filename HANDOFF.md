@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-11 · Claude (1.3.6)
+- Changed: Built 1.3.6 (zip went to Ev). Fixed issues #12 and #13 (saves are written to a temp file and checked before anything is replaced; failures are reported, never announced as saved), #7 (long menus scroll), #8 (Controls and How to play follow the live input device), #9 (dialogue pauses on wake or losing the last controller), #10 (four painted field suits replace the six tints, stored as `look.suit_d`; old saves map to the nearest one), #2 (`tools/make_release.py` and a corrected build guide). Brief 001's art and the suit sheets are in `game-SPOILERS/hd`. New test suite `test_136`; all seven suites pass. Committed Godot's `.uid` files so test runs don't leave untracked files.
+- Builds are now GitHub Releases: push a tag `v<version>` and `.github/workflows/release.yml` builds, smoke-tests and publishes the zip (see `docs/building.md`).
+- Next: round 2 of the art (#4, a SPOILERS brief for the remaining stand-in paintings).
+- Questions for Everett: none.
+
 ## 2026-12-11 · Claude
 - Changed: Reviewed ChatGPT's first pull requests and issues. Merged the audit catalogue (#1), the map-audit input checks (#3, same results on all 123 maps), the art preflight (#5, folded into this PR because of a HANDOFF conflict), brief 001's results (#6) and the four spacesuit walking sheets (#11). All eight issues (#2, #4, #7–#10, #12, #13) checked against the code and confirmed; they stay open.
 - Next: Claude puts brief 001's art into the game (female walking sheet at 384x192, the five paintings at 1280x800), fixes the save issues #12 and #13 first, then the menu and input issues, and makes 1.3.6. The suit sheets wait on #10.

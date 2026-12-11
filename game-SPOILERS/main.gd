@@ -32,6 +32,12 @@ const C_LINE := Color("4b5984")
 const DIRS := { "d": 0, "u": 1, "l": 2, "r": 3 }
 
 const AVATARS := ["Villager", "Villager2", "Villager4", "Villager5", "Woman", "Princess", "SamuraiBlue", "Cavegirl2"]
+# Field suits since 1.3.6: four painted designs, kept by a stable id in look["suit_d"].
+const SUIT_DESIGNS := [["Moonstone", "suit_moonstone"], ["Blue Hour", "suit_blue_hour"], ["Juniper", "suit_juniper"], ["Garnet Dust", "suit_garnet_dust"]]
+# Saves before 1.3.6 hold an index into the six old colours below; each maps to the nearest design.
+const SUIT_LEGACY := ["suit_moonstone", "suit_blue_hour", "suit_garnet_dust", "suit_juniper", "suit_moonstone", "suit_blue_hour"]
+# Sheets whose front/back stride must not be mirrored (an asymmetric collar would jump shoulders).
+const NO_FLIP := ["suit_garnet_dust"]
 const SUITS := [["Bone", "ece6da"], ["Sky", "9ec9e8"], ["Coral", "e88b6f"], ["Sage", "9fc49a"], ["Violet", "b79be6"], ["Charcoal", "5e5c6c"]]
 const VISORS := [["Midnight", "1c2440"], ["Amber", "d9902f"], ["Teal", "2aa7a0"], ["Rose", "c0507a"]]
 const PACKS := [["Gold", "d9a441"], ["Red", "c0453a"], ["Blue", "3f6fc0"], ["Grey", "8a8a92"]]
@@ -56,7 +62,7 @@ class UINode extends Control:
 
 var st: int = St.TITLE
 var S := { }
-var look := { "avatar": 0, "track": 0, "suit": 0, "visor": 0, "pack": 0 }
+var look := { "avatar": 0, "track": 0, "suit": 0, "visor": 0, "pack": 0, "suit_d": "" }
 var font: Font
 var nodes := { }
 var jdata := { }
@@ -257,8 +263,28 @@ func _char(n: String) -> Texture2D:
 func _face(n: String) -> Texture2D:
 	return _img("face/%s.jpg" % n)
 
+# The one place that decides which field suit sheet the player wears (creation preview, play, minigames).
+func _suit_id() -> String:
+	var id := str(look.get("suit_d", ""))
+	for sd in SUIT_DESIGNS:
+		if sd[1] == id:
+			return id
+	var i := int(look.get("suit", 0))
+	return SUIT_LEGACY[i] if i >= 0 and i < SUIT_LEGACY.size() else SUIT_LEGACY[0]
+
+func _suit_name() -> String:
+	var id := _suit_id()
+	for sd in SUIT_DESIGNS:
+		if sd[1] == id:
+			return sd[0]
+	return ""
+
+func _suit_sheet() -> String:
+	var id := _suit_id()
+	return id if ResourceLoader.exists("res://hd/figs/%s.png" % id) else "field_suit"
+
 func _make_player() -> void:
-	ptex = Art.player_set(Color(SUITS[look["suit"]][1]), Color(VISORS[look["visor"]][1]), Color(PACKS[look["pack"]][1]))
+	ptex = Art.player_set(Color(SUITS[clampi(int(look["suit"]), 0, SUITS.size() - 1)][1]), Color(VISORS[look["visor"]][1]), Color(PACKS[look["pack"]][1]))
 
 func _new_state() -> void:
 	S = { "j": [], "m": { }, "bg": TRACKS[look["track"]][0], "chapter": 1, "name": pname }
@@ -552,10 +578,9 @@ func _apply(effects: Array) -> void:
 		else:
 			S[s] = true
 
-func _save() -> void:
+func _save() -> bool:
 	if sim_mode:
-		return
-	saved_t = 1.6
+		return true
 	S["sl"] = shown_loc
 	S["lg"] = dlog.slice(maxi(0, dlog.size() - 30))
 	var lc := str(S.get("loc", ""))
@@ -567,20 +592,12 @@ func _save() -> void:
 			S["snaps"] = sn
 			snap = true
 	var txt := JSON.stringify({ "v": 2, "S": S, "map": map_id, "px": ppos.x, "py": ppos.y, "face": facing, "look": look, "name": pname, "when": int(Time.get_unix_time_from_system()) })
-	var tmp := SAVE_PATH + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(txt)
-	f.close()
-	var dir := DirAccess.open("user://")
-	if dir == null:
-		return
-	if _read_json(SAVE_PATH) != null:
-		dir.copy(SAVE_PATH, SAVE_PATH + ".bak")
-	if dir.rename(tmp, SAVE_PATH) != OK:
-		dir.remove(SAVE_PATH)
-		dir.rename(tmp, SAVE_PATH)
+	if not _commit_save(SAVE_PATH, txt):
+		if snap:
+			S["snaps"].erase(lc)
+		_save_failed()
+		return false
+	saved_t = 1.6
 	has_save = true
 	slot_name = pname
 	if snap:
@@ -590,6 +607,47 @@ func _save() -> void:
 	_tr("save " + map_id)
 	_flush_trace()
 	_save_gallery()
+	return true
+
+# Writes txt as the save at path without ever losing the last good copy: the text goes to a
+# temp file that must read back as a valid save, the old primary becomes the backup, and only
+# then does the temp take the primary's place. Returns true only when the new primary reads back.
+func _commit_save(path: String, txt: String) -> bool:
+	if fail_saves:
+		return false
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(txt)
+	f.close()
+	var dir := DirAccess.open("user://")
+	if dir == null or _read_json(tmp) == null:
+		if dir != null:
+			dir.remove(tmp.get_file())
+		return false
+	var had := _read_json(path) != null
+	var bak_ok := false
+	if had:
+		bak_ok = dir.copy(path, path + ".bak") == OK and _read_json(path + ".bak") != null
+	if dir.rename(tmp, path) != OK:
+		# Some systems won't rename over a file. Only clear the old primary when a good backup exists.
+		if had and not bak_ok:
+			dir.remove(tmp.get_file())
+			return false
+		dir.remove(path.get_file())
+		if dir.rename(tmp, path) != OK:
+			if had:
+				dir.copy(path + ".bak", path)
+			return false
+	return _read_json(path) != null
+
+func _save_failed() -> void:
+	_tr("save failed")
+	for t in toasts:
+		if str(t[0]).begins_with("Couldn't save"):
+			return
+	toasts.append(["Couldn't save. Your last save is unchanged.", 5.0])
 
 func _load() -> bool:
 	var d: Variant = _read_json(SAVE_PATH)
@@ -601,8 +659,14 @@ func _load() -> bool:
 	S = d["S"]
 	pname = str(d.get("name", S.get("name", "Ev")))
 	S["name"] = pname
+	var lk = d.get("look", { })
+	if not (lk is Dictionary):
+		lk = { }
 	for k in look.keys():
-		look[k] = int(d["look"].get(k, 0))
+		if k == "suit_d":
+			look[k] = str(lk.get(k, ""))
+		else:
+			look[k] = int(lk.get(k, 0))
 	_make_player()
 	_set_map(d["map"], 0.0, 0.0, d.get("face", "d"))
 	ppos = Vector2(d["px"], d["py"])
@@ -729,6 +793,8 @@ var fx_done: Callable = Callable()
 var fx_lines: Array = []
 var card_in := 9.0
 var saved_t := 0.0
+var fail_saves := false # tests only: make every save fail
+var fail_install := false # tests only: fail a slot replace after the new save has been written and checked
 var confirm: Dictionary = { }
 var conf_i := 1
 var opt_i := 0
@@ -848,7 +914,10 @@ func _open_options(back: int) -> void:
 	opt_back = back
 	st = St.OPTIONS
 
-func _open_info(title: String, lines: Array, back: int) -> void:
+var info_src := Callable() # when set, the info lines are rebuilt every frame (they name the live input device)
+
+func _open_info(title: String, lines: Array, back: int, src := Callable()) -> void:
+	info_src = src
 	info_title = title
 	info_lines = lines
 	info_back = back
@@ -892,10 +961,10 @@ func _u_options() -> void:
 					_apply_cfg()
 					_save_settings()
 				"@controls":
-					_open_info("Controls", _controls(), St.OPTIONS)
+					_open_info("Controls", _controls(), St.OPTIONS, _controls)
 					return
 				"@howto":
-					_open_info("How to play", _howto(), St.OPTIONS)
+					_open_info("How to play", _howto(), St.OPTIONS, _howto)
 					return
 	else:
 		var slider: bool = row[2] is int
@@ -968,6 +1037,8 @@ func _u_info() -> void:
 
 func _d_info(c: CanvasItem) -> void:
 	_scene(c, "space_transit", 0.5)
+	if info_src.is_valid():
+		info_lines = info_src.call()
 	_ctxt(c, 46, info_title, 22, C_TEXT)
 	_panel(c, Rect2(60, 70, 520, 34 + info_lines.size() * 23))
 	for i in info_lines.size():
@@ -1285,9 +1356,9 @@ func _u_pause() -> void:
 			"Resume":
 				st = pause_back
 			"Save game":
-				_save()
-				toasts.append(["Game saved", 3.0])
-				st = St.PLAY
+				if _save():
+					toasts.append(["Game saved", 3.0])
+					st = St.PLAY
 			"Map and travel":
 				_open_map()
 			"Codex and missions":
@@ -1312,8 +1383,10 @@ func _u_pause() -> void:
 				_open_notes()
 			"Save and quit to title":
 				var yes := func ():
-					_save()
-					_to_title()
+					if _save():
+						_to_title()
+					else:
+						_ask("The game couldn't be saved. Return to the title without saving?", _to_title)
 				_ask("Save and return to the title screen?", yes)
 
 func _u_warp(d: float) -> void:
@@ -1550,7 +1623,7 @@ func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int
 	c.draw_circle(Vector2.ZERO, 9.0, Color(0.05, 0.08, 0.2, 0.26))
 	var col: int = { "d": 0, "l": 1, "r": 2, "u": 3 }.get(face, 0)
 	var row := 1 if fr % 2 == 1 else 0
-	var flip := fr == 3 and (face == "d" or face == "u")
+	var flip := fr == 3 and (face == "d" or face == "u") and not NO_FLIP.has(t.resource_path.get_file().get_basename())
 	var bob := -1.0 if row == 1 else 0.0
 
 	var breathe: float = 1.0 + (0.012 * sin(time * 2.1 + pos.x * 0.05) if (fr == 0 and not fx_off) else 0.0)
@@ -1721,7 +1794,7 @@ func draw_world(c: CanvasItem) -> void:
 	var pf := 0
 	if walk_t > 0.0:
 		pf = int(walk_t / 0.13) % 4
-	list.append([ppos.y, "char", _char("field_suit" if M.get("suit", false) else _hero()), ppos, facing, pf])
+	list.append([ppos.y, "char", _char(_suit_sheet() if M.get("suit", false) else _hero()), ppos, facing, pf])
 	for li in list.size():
 		list[li][0] = float(list[li][0]) + li * 0.0001
 	list.sort_custom(func (a, b): return a[0] < b[0])
@@ -2047,7 +2120,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.3.5"
+const VERSION := "1.3.6"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "tz_out"]
@@ -2406,7 +2479,11 @@ func _d_note(c: CanvasItem) -> void:
 	if note_t > 0.8:
 		_btn(c, Vector2(290, top + h + 24), "A", "Continue")
 
+const MENU_ROWS := 9
+var menu_top := 0
+
 func _open_menu(title: String, items: Array, back: int) -> void:
+	menu_top = 0
 	menu_title = title
 	menu_items = items
 	menu_back = back
@@ -2436,12 +2513,21 @@ func _d_menu(c: CanvasItem) -> void:
 	_scene(c, "space_transit", 0.5)
 	_ctxt(c, 46, menu_title, 22, C_TEXT)
 	var n := menu_items.size()
-	_panel(c, Rect2(170, 70, 300, 30 + n * 28))
-	_ebar(c, "list", Rect2(176, 102.0 + menu_sel * 28.0 - 19, 288, 26), Color(1, 1, 1, 0.08))
-	for i in n:
-		var y := 102.0 + i * 28.0
+	# Long lists scroll: at most MENU_ROWS rows show, the selected one always among them.
+	var rows := mini(n, MENU_ROWS)
+	menu_top = clampi(menu_top, maxi(0, menu_sel - rows + 1), mini(menu_sel, n - rows))
+	_panel(c, Rect2(170, 70, 300, 30 + rows * 28))
+	_ebar(c, "list", Rect2(176, 102.0 + (menu_sel - menu_top) * 28.0 - 19, 288, 26), Color(1, 1, 1, 0.08))
+	for r in rows:
+		var i := menu_top + r
+		var y := 102.0 + r * 28.0
 		_hit(Rect2(176, y - 19, 288, 26), "list", i)
 		_ctxt(c, y, str(menu_items[i][0]), 15, C_AMBER if i == menu_sel else C_DIM)
+	if menu_top > 0:
+		c.draw_colored_polygon(PackedVector2Array([Vector2(314, 82), Vector2(326, 82), Vector2(320, 75)]), C_DIM)
+	if menu_top + rows < n:
+		var yb := 70.0 + 30 + rows * 28 - 6
+		c.draw_colored_polygon(PackedVector2Array([Vector2(314, yb - 7), Vector2(326, yb - 7), Vector2(320, yb)]), C_DIM)
 	var bx := 250.0
 	bx += _btn(c, Vector2(bx, 384), "A", "Select")
 	_btn(c, Vector2(bx, 384), "B", "Back")
@@ -2510,16 +2596,71 @@ func _delete_slot(i: int) -> void:
 			dir.remove(fn)
 	_refresh_saves()
 
-func _copy_slot(a: int, b: int) -> void:
-	_delete_slot(b)
+# The text of slot i's save as Load would use it: the primary, or the backup when the primary is unreadable.
+func _slot_text(i: int) -> String:
+	for p in [_slot_path(i), _slot_path(i) + ".bak"]:
+		if _read_json(p) != null:
+			return FileAccess.get_file_as_string(p)
+	return ""
+
+# Replaces slot i with txt. Nothing in the slot is touched until the new save is written and reads
+# back; then the old save, its backup and (unless keep_ch) its chapter snapshots are removed.
+func _replace_slot(i: int, txt: String, keep_ch := false) -> bool:
+	var path := _slot_path(i)
+	var nw := path + ".new"
 	var dir := DirAccess.open("user://")
-	if dir == null:
-		return
-	dir.copy(_slot_path(a), _slot_path(b))
-	for fn in dir.get_files():
-		if fn.begins_with("envoy_ch_%d_" % (a + 1)):
-			dir.copy("user://" + fn, "user://" + fn.replace("envoy_ch_%d_" % (a + 1), "envoy_ch_%d_" % (b + 1)))
+	if dir == null or txt == "" or fail_saves:
+		return false
+	var f := FileAccess.open(nw, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(txt)
+	f.close()
+	if _read_json(nw) == null:
+		dir.remove(nw.get_file())
+		return false
+	# Set the old primary aside (not deleted) so it can be put back if installing the new one fails.
+	var p := path.get_file()
+	if dir.file_exists(p + ".old"):
+		dir.remove(p + ".old")
+	var had := dir.file_exists(p)
+	if had and dir.rename(p, p + ".old") != OK:
+		dir.remove(nw.get_file())
+		return false
+	var ok := not fail_install and dir.rename(nw.get_file(), p) == OK and _read_json(path) != null
+	if not ok:
+		if dir.file_exists(p):
+			dir.remove(p)
+		if had:
+			dir.rename(p + ".old", p)
+		if dir.file_exists(nw.get_file()):
+			dir.remove(nw.get_file())
+		_refresh_saves()
+		return false
+	# The new save is installed and reads back: only now clear what belonged to the old one.
+	for ext in [".old", ".bak", ".tmp"]:
+		if dir.file_exists(p + ext):
+			dir.remove(p + ext)
+	if not keep_ch:
+		for fn in dir.get_files():
+			if fn.begins_with("envoy_ch_%d_" % (i + 1)):
+				dir.remove(fn)
 	_refresh_saves()
+	return true
+
+func _copy_slot(a: int, b: int) -> bool:
+	if a == b:
+		return false
+	var txt := _slot_text(a)
+	if txt == "" or not _replace_slot(b, txt):
+		return false
+	var dir := DirAccess.open("user://")
+	if dir != null:
+		for fn in dir.get_files():
+			if fn.begins_with("envoy_ch_%d_" % (a + 1)):
+				dir.copy("user://" + fn, "user://" + fn.replace("envoy_ch_%d_" % (a + 1), "envoy_ch_%d_" % (b + 1)))
+	_refresh_saves()
+	return true
 
 func _open_saves(mode: String) -> void:
 	saves_mode = mode
@@ -2619,18 +2760,22 @@ func _u_saves() -> void:
 		"copy":
 			if i != saves_src:
 				var cp := func ():
-					_copy_slot(saves_src, i)
-					saves_mode = saves_prev
+					if _copy_slot(saves_src, i):
+						saves_mode = saves_prev
+					else:
+						_note(["The save could not be copied", "", "Save %d was left as it was." % (i + 1)], St.SAVES)
 				if full:
 					_ask("Replace Save %d%s with a copy of Save %d?" % [i + 1, who, saves_src + 1], cp)
 				else:
 					cp.call()
 		"chapter":
 			var ch := func ():
-				_delete_slot(i)
-				var dir := DirAccess.open("user://")
-				if dir != null:
-					dir.copy(chapter_file, _slot_path(i))
+				var txt := FileAccess.get_file_as_string(chapter_file) if _read_json(chapter_file) != null else ""
+				# Replaying into the slot the chapter came from keeps that slot's other chapters.
+				var same := chapter_file.get_file().begins_with("envoy_ch_%d_" % (i + 1))
+				if not _replace_slot(i, txt, same):
+					_note(["The chapter could not be loaded", "", "Save %d was left as it was." % (i + 1)], St.SAVES)
+					return
 				_set_slot(i)
 				_continue_game()
 			if full:
@@ -2650,12 +2795,8 @@ func _u_saves() -> void:
 				_note(["Nothing to import for Save %d" % (i + 1), "", "Put a file with this name here first:", src], St.SAVES)
 			else:
 				var im := func ():
-					_delete_slot(i)
-					var f := FileAccess.open(_slot_path(i), FileAccess.WRITE)
-					if f:
-						f.store_string(FileAccess.get_file_as_string(src))
-						f.close()
-					_refresh_saves()
+					if not _replace_slot(i, FileAccess.get_file_as_string(src)):
+						_note(["The file could not be imported", "", "Save %d was left as it was." % (i + 1)], St.SAVES)
 				if full:
 					_ask("Replace Save %d%s with the imported file?" % [i + 1, who], im)
 				else:
@@ -2719,7 +2860,7 @@ func _open_extras() -> void:
 
 func _extras_info(k: int) -> void:
 	if k == 0:
-		_open_info("How to play", _howto(), St.MENU)
+		_open_info("How to play", _howto(), St.MENU, _howto)
 	else:
 		_open_info("Credits", _credits(), St.MENU)
 
@@ -2773,16 +2914,18 @@ func _notification(what: int) -> void:
 			_open_pause(St.PLAY)
 
 func _on_joy(_device: int, connected: bool) -> void:
-	if not connected and st == St.PLAY and not fx_off:
-		_open_pause(St.PLAY)
+	if connected or fx_off:
+		return
+	if st == St.PLAY or (st == St.DIALOG and Input.get_connected_joypads().is_empty()):
+		_open_pause(st)
 		toasts.append(["Controller disconnected", 5.0])
 
 func _wake_check() -> void:
 	var now := Time.get_unix_time_from_system()
 	if last_wall > 0.0 and now - last_wall > 5.0 and not fx_off:
 		_tr("gap %.0f s" % (now - last_wall))
-		if st == St.PLAY:
-			_open_pause(St.PLAY)
+		if st == St.PLAY or st == St.DIALOG:
+			_open_pause(st)
 	last_wall = now
 	if wd_fired:
 
@@ -4749,7 +4892,11 @@ func _u_create() -> void:
 			look["track"] = (look["track"] + dx + TRACKS.size()) % TRACKS.size()
 			_sfx("move", -12)
 		elif key == "suit":
-			look["suit"] = (look["suit"] + dx + SUITS.size()) % SUITS.size()
+			var si := 0
+			for k in SUIT_DESIGNS.size():
+				if SUIT_DESIGNS[k][1] == _suit_id():
+					si = k
+			look["suit_d"] = SUIT_DESIGNS[(si + dx + SUIT_DESIGNS.size()) % SUIT_DESIGNS.size()][1]
 			_sfx("move", -12)
 	if _has_her() and not create_return and (_just("tabl") or _just("tabr")):
 		_switch_hero()
@@ -4848,7 +4995,7 @@ func _d_create(c: CanvasItem) -> void:
 				"track":
 					v = TRACKS[look["track"]][1]
 				"suit":
-					v = SUITS[look["suit"]][0]
+					v = _suit_name()
 			if sel and key == "name":
 				v = ("%s to %s a name" % [_gl("A"), "type" if kb_mode else "choose"]) if pname == "" else pname + "   (%s: edit)" % _gl("A")
 			elif sel and not locked:
@@ -4872,7 +5019,7 @@ func _d_create(c: CanvasItem) -> void:
 		c.draw_string(font, Vector2(424, 344), hint, HORIZONTAL_ALIGNMENT_CENTER, 190, 12, C_DIM)
 	var fr := int(time * 3) % 4
 	c.draw_texture_rect_region(_char(_hero()), Rect2(440, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
-	c.draw_texture_rect_region(_char("field_suit"), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96), Color(SUITS[look["suit"]][1]).lerp(Color.WHITE, 0.45))
+	c.draw_texture_rect_region(_char(_suit_sheet()), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
 	if not name_edit:
 		_btn(c, Vector2(430, 378), "A", "Next")
 
@@ -4977,8 +5124,8 @@ func _u_summary() -> void:
 		var q := func ():
 			st = St.PLAY
 			end_world = ""
-			_save()
-			_to_title()
+			if _save():
+				_to_title()
 		_fade(q, 0.3)
 		return
 	if not _just("ok"):
