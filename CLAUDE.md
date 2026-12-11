@@ -13,7 +13,7 @@ These rules are the same in `AGENTS.md` (ChatGPT / Codex) and `CLAUDE.md` (Claud
    - ChatGPT / Codex: makes images for a brief in `art/briefs/`, and puts them in the matching folder in `art/results/` with a `NOTES.md`. It doesn't edit `game-SPOILERS/`.
    - Claude: writes the briefs, checks the results, puts approved art into the game, edits code and story, runs the tests and makes builds.
 5. **Small commits, clear messages,** for example `art: batch 001 female walking sheet`.
-6. **No big files.** Keep every file under 50 MB. No game builds (`.x86_64`, `.pck`, release zips) in the repo; they go to Ev directly.
+6. **No big files.** Keep every file under 50 MB. No game builds (`.x86_64`, `.pck`, release zips) in the repo; they are published as GitHub Releases (see `docs/building.md`).
 7. **Update `HANDOFF.md` before you finish.** Add an entry at the top: date, which AI, what changed, what is next, questions for Everett. Keep it spoiler-free.
 8. **Never commit secrets or personal data.** No passwords, API keys, tokens or private contact details.
 9. **If you are unsure, ask Everett** rather than guessing or overwriting the other AI's work.

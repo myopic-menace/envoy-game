@@ -23,14 +23,22 @@ Testing tips: in dialogue tests set `choice_t = 0` before confirming a choice; a
 
 ## Make a build
 
+The standard way is a GitHub Release, built by `.github/workflows/release.yml`:
+
+1. Bump `VERSION` in `game-SPOILERS/main.gd` and write `docs/changelog/<version>.md` (spoiler-free: it becomes the release notes).
+2. Push a tag: `git tag v<version> && git push origin v<version>`. Once the workflow is on `main`, Ev can also start it from the Actions tab with **Run workflow**.
+3. The workflow downloads Godot 4.4.1 and its Linux release runner, exports the pack, packages the zip with `tools/make_release.py`, starts it from a clean folder, and publishes `Envoy-<version>-Linux.zip` on the repo's Releases page, where Ev downloads it.
+
+To build by hand (for testing, or if Actions is unavailable):
+
 ```
 godot --headless --path game-SPOILERS --export-pack Linux /tmp/envoy.pck
 python3 tools/make_release.py <runner> /tmp/envoy.pck <version> /tmp/release
 ```
 
-`export_presets.cfg` leaves out `tests/` and makes a pack only (`embed_pck=false`); no export templates are needed. `tools/make_release.py` embeds that pack into `<runner>`, which is the `Envoy.x86_64` from the last release zip (its old pack is cut off first) or any Godot 4.4.1 Linux release template. It writes `/tmp/release/Envoy-<version>-Linux.zip` holding `Envoy/Envoy.x86_64` (self-contained), `install-envoy.sh`, `README.txt` and `steam-art/` from `tools/release/`.
+`export_presets.cfg` leaves out `tests/` and makes a pack only (`embed_pck=false`); no export templates need installing. `tools/make_release.py` embeds that pack into `<runner>`: `templates/linux_release.x86_64` from the Godot 4.4.1 export templates, or the `Envoy.x86_64` of an earlier release (its old pack is cut off first; both are the same engine). It writes `Envoy-<version>-Linux.zip` holding `Envoy/Envoy.x86_64` (self-contained), `install-envoy.sh`, `README.txt` and `steam-art/` from `tools/release/`. Smoke test: unzip it into an empty folder and run `./Envoy/Envoy.x86_64 --headless --quit-after 300`; it should exit cleanly with no "Couldn't load project data" error.
 
-Before handing it over, unzip it into an empty folder and start it there, away from the source tree: `xvfb-run -a ./Envoy/Envoy.x86_64 --quit-after 600` should exit cleanly with no "Couldn't load project data" error. Bump `VERSION` in `main.gd` first. Releases go to Ev as `Envoy-<version>-Linux.zip`, never into this repo.
+Builds never go into the repo's files: they're Release assets (or go to Ev directly).
 
 ## Adding or replacing art
 
