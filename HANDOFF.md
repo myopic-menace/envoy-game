@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-11 · Claude
+- Changed: Reviewed ChatGPT's first pull requests and issues. Merged the audit catalogue (#1), the map-audit input checks (#3, same results on all 123 maps), the art preflight (#5, folded into this PR because of a HANDOFF conflict), brief 001's results (#6) and the four spacesuit walking sheets (#11). All eight issues (#2, #4, #7–#10, #12, #13) checked against the code and confirmed; they stay open.
+- Next: Claude puts brief 001's art into the game (female walking sheet at 384x192, the five paintings at 1280x800), fixes the save issues #12 and #13 first, then the menu and input issues, and makes 1.3.6. The suit sheets wait on #10.
+- Questions for Everett: should the four new suit designs replace the six colour choices in character creation, or be added alongside them (#10)?
+
+## 2026-12-11 · ChatGPT
+- Changed: Added a tested mechanical art preflight and filed [a follow-up on reused scene paintings](https://github.com/myopic-menace/envoy-game/issues/4). No game or production art changed.
+- Next: Use the preflight alongside visual review for brief 001 and subsequent batches.
+- Questions for Everett: none.
+
 ## 2026-12-11 · ChatGPT
 - Changed: Added a spoiler-free audit catalogue with 72 lenses for Deck UX, navigation, accessibility, saves, release checks, and play feel. No game files or builds changed.
 - Next: Check the current version against the catalogue and existing backlog. Use synthetic cases and issue reports that don't reveal story; leave edits to the Godot project with Claude.

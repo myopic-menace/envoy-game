@@ -35,3 +35,17 @@ A brief whose folder name ends in `-SPOILERS` is for art Ev hasn't seen. The ima
 - Exact sizes from the brief. Transparent images need real alpha with no faint stray pixels around the figure.
 - Walking sheets: 4 columns (facing viewer, facing left, facing right, facing away) x 2 rows (standing, mid-step), feet on one line in every cell, chunky figurine proportions like the cast reference.
 - Edits of existing paintings change only what's asked: same framing, light, colours and everything else.
+
+
+## Mechanical preflight
+
+With Pillow installed, run these checks beside each brief before returning images:
+
+```sh
+python3 tools/check_art_layout.py sheet path/to/walking-sheet.png
+python3 tools/check_art_layout.py scene path/to/painting.png
+```
+
+The sheet check defaults to 4×2 cells at 256×256, as in brief 001. Use `--cell-width 96 --cell-height 96` when checking the standard in-game export, and adjust cell height for explicitly tall sheets. Source and in-game sheets are distinct, so use the brief's actual cell size. The scene check requires an exact 16:10 frame and at least 1280×800.
+
+A pass only confirms basic geometry and opacity. Compare the silhouette and head/body proportions against the approved cast, verify facing order and the pose with a two-frame flip, and compare each edited painting with its input at the same framing. Check that no background changed outside the intended edit and that the art reads at actual game size. Match the finish, not each world's colors.
