@@ -1,0 +1,9 @@
+*.png binary
+*.jpg binary
+*.webp binary
+*.ogg binary
+*.wav binary
+*.woff binary
+*.zip binary
+*.gd text eol=lf
+*.md text eol=lf

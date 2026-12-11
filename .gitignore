@@ -1,0 +1,6 @@
+# Godot's import cache: rebuilt by `godot --headless --import`
+.godot/
+*.pck
+*.x86_64
+builds/
+*.tmp

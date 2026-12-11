@@ -1,0 +1,5001 @@
+extends Node2D
+
+
+
+const Art = preload("res://art.gd")
+const Story = preload("res://story.gd")
+const Mini = preload("res://minigames.gd")
+
+const TS := 24.0
+const SPEED := 112.0
+const CH := 56.0
+var SAVE_PATH := "user://envoy_save.json"
+var slot := 0
+var slot_name := ""
+
+func _set_slot(i: int) -> void:
+	slot = i
+	SAVE_PATH = _slot_path(i)
+	_refresh_saves()
+	var inf: Dictionary = saves_info[i]
+	has_save = inf["ok"]
+	slot_name = str(inf.get("name", "")) if has_save else ""
+
+
+const C_BG := Color(0.09, 0.13, 0.21, 0.94)
+const C_AMBER := Color("a8e4f2")
+const C_TEXT := Color("f0f4fa")
+const C_DIM := Color("97a5bc")
+const C_TEAL := Color("c4bbe8")
+const C_INK := Color("17263e")
+const C_LINE := Color("4b5984")
+const DIRS := { "d": 0, "u": 1, "l": 2, "r": 3 }
+
+const AVATARS := ["Villager", "Villager2", "Villager4", "Villager5", "Woman", "Princess", "SamuraiBlue", "Cavegirl2"]
+const SUITS := [["Bone", "ece6da"], ["Sky", "9ec9e8"], ["Coral", "e88b6f"], ["Sage", "9fc49a"], ["Violet", "b79be6"], ["Charcoal", "5e5c6c"]]
+const VISORS := [["Midnight", "1c2440"], ["Amber", "d9902f"], ["Teal", "2aa7a0"], ["Rose", "c0507a"]]
+const PACKS := [["Gold", "d9a441"], ["Red", "c0453a"], ["Blue", "3f6fc0"], ["Grey", "8a8a92"]]
+const TRACKS := [
+	["xeno", "Xenobiology", "You read living things the way other people read faces."],
+	["med", "Mediation", "You hear what people are afraid to say."],
+	["eng", "Field Engineering", "You know how things are built, and what they cost to keep."],
+]
+const TABS := ["Missions", "Worlds", "People", "Species", "Artifacts", "Records"]
+
+enum St { TITLE, CREATE, CARDS, PLAY, DIALOG, CODEX, PAUSE, WARP, SUMMARY, MINI, OPTIONS, INFO, SAVES, LOG, MAP, JOURNEY, GALLERY, PHOTO, ROLL, NOTE, MENU, JOT, OPEN }
+
+class WorldNode extends Node2D:
+	var main
+	func _draw() -> void:
+		main.draw_world(self)
+
+class UINode extends Control:
+	var main
+	func _draw() -> void:
+		main.draw_ui(self)
+
+var st: int = St.TITLE
+var S := { }
+var look := { "avatar": 0, "track": 0, "suit": 0, "visor": 0, "pack": 0 }
+var font: Font
+var nodes := { }
+var jdata := { }
+var mdata := { }
+var maps := { }
+var door_cd := 0.0
+var mini = Mini.new()
+var mini_next := ""
+var sim_mode := false
+var sim_build := false
+var tex := { }
+var ptex := { }
+var world: WorldNode
+var ui: UINode
+var time := 0.0
+var virt := []
+
+var map_id := ""
+var M := { }
+var actors := []
+var ppos := Vector2.ZERO
+var facing := "d"
+var walk_t := 0.0
+var step_t := 0.0
+var qpos := Vector2.ZERO
+var near = null
+var talking = null
+var door_lock := false
+
+var menu_i := 0
+var has_save := false
+var create_row := 0
+var pname := "Ev"
+var name_edit := false
+var name_buf := ""
+var name_cur := Vector2i(0, 0)
+const NAME_ROWS := ["ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ -'<"]
+const NAME_MAX := 12
+var create_return := false
+
+var cards := []
+var card_i := 0
+var card_chars := 0.0
+var card_done: Callable
+
+var dnode := { }
+var dpages := []
+var dpage := 0
+var dchars := 0.0
+var dchoices := []
+var dsel := 0
+var dmode := "text"
+var tick_n := 0
+
+var tab_i := 0
+var j_sel := 0
+var toasts := []
+var warp_t := 0.0
+var warp_to := []
+var warp_done := false
+var end_info := { }
+var stars := []
+var motes := []
+
+var mus := []
+var mus_i := 0
+var cur_music := ""
+var sfx_pool := []
+var sfx_i := 0
+var streams := { }
+
+
+
+func _ready() -> void:
+	font = ThemeDB.fallback_font
+	nodes = Story.nodes()
+	jdata = Story.journal()
+	mdata = Story.missions()
+	jdata.merge(Story.Sedge.journal())
+	mdata.merge(Story.Sedge.missions())
+	jdata.merge(Story.Oum.journal())
+	mdata.merge(Story.Oum.missions())
+	jdata.merge(Story.Kiln.journal())
+	mdata.merge(Story.Kiln.missions())
+	jdata.merge(Story.Halcyon.journal())
+	mdata.merge(Story.Halcyon.missions())
+	jdata.merge(Story.Gala.journal())
+	mdata.merge(Story.Gala.missions())
+	jdata.merge(Story.Verdance.journal())
+	mdata.merge(Story.Verdance.missions())
+	jdata.merge(Story.Small.journal())
+	mdata.merge(Story.Small.missions())
+	jdata.merge(Story.Stations.journal())
+	mdata.merge(Story.Stations.missions())
+	jdata.merge(Story.Earth.journal())
+	mdata.merge(Story.Earth.missions())
+	jdata.merge(Story.After.journal())
+	jdata.merge(Story.Tessera.journal())
+	mdata.merge(Story.Tessera.missions())
+	maps = JSON.parse_string(FileAccess.get_file_as_string("res://maps.json"))["maps"]
+	_setup_input()
+	var qi: Image = Art.quill().get_image()
+	qi.resize(qi.get_width() * 5, qi.get_height() * 5, Image.INTERPOLATE_NEAREST)
+	tex["quill"] = ImageTexture.create_from_image(qi)
+	_make_player()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for i in 110:
+		stars.append([rng.randf() * 640.0, rng.randf() * 400.0, rng.randf()])
+	for i in 26:
+		motes.append([rng.randf() * 320.0, rng.randf() * 200.0, rng.randf()])
+	world = WorldNode.new()
+	world.main = self
+	world.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(world)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	ui = UINode.new()
+	ui.main = self
+	ui.size = Vector2(640, 400)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	layer.add_child(ui)
+	for i in 2:
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -60
+		add_child(p)
+		mus.append(p)
+	for i in 10:
+		var p2 := AudioStreamPlayer.new()
+		add_child(p2)
+		sfx_pool.append(p2)
+	sim_build = OS.has_feature("sim") or OS.get_environment("ENVOY_SIM") != ""
+	_set_slot(0)
+	_load_settings()
+	_boot_extras()
+	_new_state()
+	_music("title")
+	if OS.get_environment("ENVOY_TEST") != "":
+		var t = load("res://tests.gd").new()
+		t.main = self
+		add_child(t)
+
+func _act(action: String, keys: Array, buttons: Array, axes: Array = []) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, 0.45)
+	for k in keys:
+		var e := InputEventKey.new()
+		e.physical_keycode = k
+		InputMap.action_add_event(action, e)
+	for b in buttons:
+		var e2 := InputEventJoypadButton.new()
+		e2.button_index = b
+		InputMap.action_add_event(action, e2)
+	for a in axes:
+		var e3 := InputEventJoypadMotion.new()
+		e3.axis = a[0]
+		e3.axis_value = a[1]
+		InputMap.action_add_event(action, e3)
+
+func _setup_input() -> void:
+	_act("left", [KEY_LEFT, KEY_A], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
+	_act("right", [KEY_RIGHT, KEY_D], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
+	_act("up", [KEY_UP, KEY_W], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
+	_act("down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
+	_act("ok", [KEY_Z, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE], [JOY_BUTTON_A])
+	_act("back", [KEY_X, KEY_BACKSPACE], [JOY_BUTTON_B])
+	_act("journal", [KEY_J, KEY_TAB, KEY_C], [JOY_BUTTON_X])
+	_act("hint", [KEY_H], [JOY_BUTTON_Y])
+	_act("pause", [KEY_P], [JOY_BUTTON_START])
+	_act("tabl", [KEY_Q], [JOY_BUTTON_LEFT_SHOULDER])
+	_act("tabr", [KEY_E], [JOY_BUTTON_RIGHT_SHOULDER])
+
+var _blank_tex: Texture2D = null
+
+func _img(path: String) -> Texture2D:
+	if not tex.has(path):
+		var t = load("res://hd/" + path) if ResourceLoader.exists("res://hd/" + path) else null
+		if t == null:
+			if _blank_tex == null:
+				var im := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+				im.fill(Color(0, 0, 0, 0))
+				_blank_tex = ImageTexture.create_from_image(im)
+			t = _blank_tex
+			push_warning("missing image: " + path)
+		tex[path] = t
+	return tex[path]
+
+func _has_her() -> bool:
+	return ResourceLoader.exists("res://hd/figs/ev_f.png") and ResourceLoader.exists("res://hd/face/ev_f.jpg")
+
+func _hero() -> String:
+	return "ev_f" if int(look.get("avatar", 0)) == 1 and _has_her() else "ev"
+
+func _char(n: String) -> Texture2D:
+	return _img("figs/%s.png" % n)
+
+func _face(n: String) -> Texture2D:
+	return _img("face/%s.jpg" % n)
+
+func _make_player() -> void:
+	ptex = Art.player_set(Color(SUITS[look["suit"]][1]), Color(VISORS[look["visor"]][1]), Color(PACKS[look["pack"]][1]))
+
+func _new_state() -> void:
+	S = { "j": [], "m": { }, "bg": TRACKS[look["track"]][0], "chapter": 1, "name": pname }
+	dlog = []
+	shown_loc = ""
+	_set_map("dorm", 5.2, 9.0, "d")
+
+
+
+func _stream(n: String, ext: String):
+	if not streams.has(n):
+		var s = load("res://audio/%s.%s" % [n, ext]) if ResourceLoader.exists("res://audio/%s.%s" % [n, ext]) else null
+		if ext == "ogg" and s != null:
+			s.loop = true
+		streams[n] = s
+	return streams[n]
+
+func _music(n: String) -> void:
+	if n == cur_music:
+		return
+	cur_music = n
+	_gal_add("music", n)
+	var old: AudioStreamPlayer = mus[mus_i]
+	mus_i = 1 - mus_i
+	var nw: AudioStreamPlayer = mus[mus_i]
+	var ms = _stream(n, "ogg")
+	if nw.playing:
+		nw.stop()
+	nw.stream = ms
+	nw.volume_db = -30
+	if ms != null:
+		nw.play()
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(nw, "volume_db", (-9.0 + _vol_db(vol_music)) if vol_music > 0 else -80.0, 2.0)
+	tw.tween_property(old, "volume_db", -60.0, 2.2)
+
+func _voice(who: String) -> void:
+	var w: Array = Story.WHO.get(who, ["", "", 0.0, ""])
+	if w[3] == "":
+		return
+	var now := Time.get_ticks_msec()
+	if _c("voice") == 0 or now - voice_last < 95:
+		return
+	var p: AudioStreamPlayer = _idle_player()
+	var vs = _stream("voice_" + w[3], "wav")
+	if p == null or vs == null:
+		return
+	voice_last = now
+	if p.stream != vs:
+		p.stream = vs
+	p.volume_db = -13.0 + _vol_db(_c("voice"))
+	p.pitch_scale = clampf(w[2] * randf_range(0.94, 1.07), 0.4, 2.5)
+	p.play()
+
+var voice_last := 0
+
+func _load_settings() -> void:
+	cfg = CFG_DEF.duplicate()
+	if FileAccess.file_exists("user://envoy_settings.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("user://envoy_settings.json"))
+		if typeof(d) == TYPE_DICTIONARY:
+			for k in CFG_DEF:
+				if d.has(k):
+					cfg[k] = int(d[k])
+			if d.has("voice") and typeof(d["voice"]) == TYPE_BOOL:
+				cfg["voice"] = 8 if d["voice"] else 0
+	if world != null:
+		_apply_cfg()
+
+func _save_settings() -> void:
+	var f := FileAccess.open("user://envoy_settings.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(cfg))
+
+func _idle_player() -> AudioStreamPlayer:
+
+	for i in sfx_pool.size():
+		var q: AudioStreamPlayer = sfx_pool[(sfx_i + i) % sfx_pool.size()]
+		if not q.playing:
+			sfx_i = (sfx_i + i + 1) % sfx_pool.size()
+			return q
+	return null
+
+func _sfx(n: String, db: float = -6.0) -> void:
+	var p: AudioStreamPlayer = _idle_player()
+	var ss = _stream(n, "wav")
+	if p == null or ss == null or vol_sound == 0:
+		return
+	if p.stream != ss:
+		p.stream = ss
+	var ui_sound := n in ["move", "tick", "ok", "back"]
+	p.volume_db = db + _vol_db(vol_sound) - (2.0 if ui_sound else 0.0)
+
+	p.pitch_scale = randf_range(0.95, 1.06) if (ui_sound and not fx_off) else 1.0
+	p.play()
+
+
+
+func _set_map(id: String, tx: float, ty: float, face: String) -> void:
+	hud_show = 6.0
+	talk_src = ""
+	map_id = id
+	M = maps[id]
+	ppos = Vector2(tx * TS, ty * TS)
+	facing = face
+	qpos = ppos + Vector2(-22, -34)
+	actors = []
+	for e0 in M["ents"]:
+		var e: Dictionary = Story.After.rv_ent(S, id, e0)
+		var a := { "e": e, "pos": Vector2(float(e["x"]) * TS, float(e["y"]) * TS), "face": e.get("face", "d"), "t": randf() * 3.0, "walk": 0.0 }
+		a["home"] = a["pos"]
+		a["target"] = a["pos"]
+		actors.append(a)
+	near = null
+	door_cd = 0.3
+	cam_look = Vector2.ZERO
+	marks = { }
+	mark_t = 0.0
+	obj = { }
+	if S.has("j") and not sim_mode:
+		var vd: Dictionary = S.get("vis", { })
+		vd[id] = 1
+		S["vis"] = vd
+	_map_mood()
+	if str(M["name"]) != banner_s:
+		banner_s = str(M["name"])
+		banner_t = 3.2
+	S["here"] = id
+	_tr("map " + id)
+
+func _solid_at(tx: int, ty: int) -> bool:
+	if tx < 0 or ty < 0 or tx >= int(M["w"]) or ty >= int(M["h"]):
+		return true
+	return M["solid"][ty * int(M["w"]) + tx] == "1"
+
+func _revisiting() -> bool:
+	return Story.After.rv_world(S, map_id) != ""
+
+func _vis(e: Dictionary) -> bool:
+	return _cond(e.get("if", ""))
+
+func _zone(a: Dictionary) -> Rect2:
+	var e: Dictionary = a["e"]
+	if e["kind"] == "npc":
+		return Rect2(a["pos"].x - 8, a["pos"].y - 10, 16, 10)
+	return Rect2(float(e["x"]) * TS, float(e["y"]) * TS, float(e.get("w", 1)) * TS, float(e.get("h", 1)) * TS)
+
+func _blocked(p: Vector2, ignore = null) -> bool:
+	var box := Rect2(p.x - 6, p.y - 6, 12, 6)
+	var corners := [box.position, Vector2(box.end.x, box.position.y), Vector2(box.position.x, box.end.y), box.end]
+	if M.has("floor"):
+		for c in corners:
+			var inside := false
+			for f in M["floor"]:
+				if c.x >= f[0] * TS and c.x <= f[2] * TS and c.y >= f[1] * TS and c.y <= f[3] * TS:
+					inside = true
+					break
+			if not inside:
+				return true
+	else:
+		for c in corners:
+			if _solid_at(int(floor(c.x / TS)), int(floor((c.y - 0.01) / TS))):
+				return true
+	for r in M["rects"]:
+		if box.position.x < r[2] * TS and box.end.x > r[0] * TS and box.position.y < r[3] * TS and box.end.y > r[1] * TS:
+			return true
+	for a in actors:
+		if a == ignore:
+			continue
+		var k: String = a["e"]["kind"]
+		if (k == "npc" or k == "gate" or k == "prop") and _vis(a["e"]) and _zone(a).intersects(box):
+			return true
+	return false
+
+func _cam() -> Vector2:
+	var mw: float = float(M["w"]) * TS
+	var mh: float = float(M["h"]) * TS
+	var c := ppos - Vector2(320, 215) + cam_look + (photo_off if st == St.PHOTO else Vector2.ZERO)
+	c.x = clampf(c.x, 0, mw - 640) if mw > 640 else (mw - 640) / 2.0
+	c.y = clampf(c.y, 0, mh - 400) if mh > 400 else (mh - 400) / 2.0
+	return (c * 2.0).round() / 2.0
+
+func warp(id: String, tx: float, ty: float, face: String) -> void:
+	warp_to = [id, tx, ty, face]
+	warp_t = 0.0
+	warp_done = false
+	var lc := str(S.get("loc", ""))
+	warp_travel = (not fx_off) and (not sim_mode) and lc != "" and lc != "space" and lc != shown_loc
+	st = St.WARP
+	_sfx("door", -8)
+
+
+
+func _just(a: String) -> bool:
+	if fx_phase != 0:
+		return false
+	if virt.has(a):
+		virt.erase(a)
+		return true
+	if Input.is_action_just_pressed(a):
+		return true
+
+	if a == "pause":
+		return (st in [St.PLAY, St.DIALOG, St.CARDS]) and Input.is_action_just_pressed("esc")
+	if a == "back":
+		return not (st in [St.PLAY, St.DIALOG, St.CARDS]) and Input.is_action_just_pressed("esc")
+	if a == "tabl":
+		return (st == St.PLAY and Input.is_action_just_pressed("map")) or (st in [St.DIALOG, St.MAP] and Input.is_action_just_pressed("log" if st == St.DIALOG else "map"))
+	if a == "tabr":
+		return (st == St.PLAY or st == St.LOG) and Input.is_action_just_pressed("log")
+	return false
+
+func _flag(k: String) -> bool:
+	var v = S.get(k, false)
+	if v is bool:
+		return v
+	if v is int or v is float:
+		return v != 0
+	if v is String:
+		return v != ""
+	return v != null
+
+func _tok(t: String) -> bool:
+	var neg := t.begins_with("!")
+	if neg:
+		t = t.substr(1)
+	var r := false
+	if ">=" in t:
+		var a := t.split(">=")
+		r = int(S.get(a[0], 0)) >= int(a[1])
+	elif "==" in t:
+		var a2 := t.split("==")
+		r = str(S.get(a2[0], "")) == a2[1]
+	else:
+		r = _flag(t)
+	return r != neg
+
+func _cond(c) -> bool:
+	if c == null or c == "":
+		return true
+	for part in str(c).split("&"):
+		var ok := false
+		for alt in part.split("|"):
+			if _tok(alt.strip_edges()):
+				ok = true
+				break
+		if not ok:
+			return false
+	return true
+
+func _apply(effects: Array) -> void:
+	for e in effects:
+		var s: String = e
+		if s.begins_with("j:"):
+			var id := s.substr(2)
+			S[id] = true
+			if not S["j"].has(id):
+				S["j"].append(id)
+				toasts.append(["Codex: " + jdata[id]["title"], 3.5])
+				_nw(id)
+				_sfx("journal", -10)
+		elif s.begins_with("mus:"):
+			_music(s.substr(4))
+		elif s == "tally:earth":
+			Story.Earth.tally(S)
+		elif s == "tally:vote":
+			Story.Earth.vote(S)
+		elif (s.begins_with("md:") or s.begins_with("m:")) and _revisiting():
+			continue
+		elif s.begins_with("md:"):
+			var id2 := s.substr(3)
+			if int(S["m"].get(id2, -1)) != 1:
+				S["m"][id2] = 1
+				toasts.append(["Mission complete: " + mdata[id2]["title"], 4.0])
+				_sfx("sting_done", -9)
+				_rumble(0.25, 0.0, 0.18)
+		elif s.begins_with("m:"):
+			var id3 := s.substr(2)
+			if not S["m"].has(id3):
+				S["m"][id3] = 0
+				toasts.append(["New mission: " + mdata[id3]["title"], 4.0])
+				_nw(id3)
+				_sfx("mission", -10)
+		elif "+" in s:
+			var a := s.split("+")
+			S[a[0]] = int(S.get(a[0], 0)) + int(a[1])
+		elif "=" in s:
+			var a2 := s.split("=")
+			S[a2[0]] = int(a2[1]) if a2[1].is_valid_int() else a2[1]
+		else:
+			S[s] = true
+
+func _save() -> void:
+	if sim_mode:
+		return
+	saved_t = 1.6
+	S["sl"] = shown_loc
+	S["lg"] = dlog.slice(maxi(0, dlog.size() - 30))
+	var lc := str(S.get("loc", ""))
+	var snap := false
+	if lc != "" and lc != "space" and not lc.begins_with("r_"):
+		var sn: Array = S.get("snaps", [])
+		if not sn.has(lc):
+			sn.append(lc)
+			S["snaps"] = sn
+			snap = true
+	var txt := JSON.stringify({ "v": 2, "S": S, "map": map_id, "px": ppos.x, "py": ppos.y, "face": facing, "look": look, "name": pname, "when": int(Time.get_unix_time_from_system()) })
+	var tmp := SAVE_PATH + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(txt)
+	f.close()
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return
+	if _read_json(SAVE_PATH) != null:
+		dir.copy(SAVE_PATH, SAVE_PATH + ".bak")
+	if dir.rename(tmp, SAVE_PATH) != OK:
+		dir.remove(SAVE_PATH)
+		dir.rename(tmp, SAVE_PATH)
+	has_save = true
+	slot_name = pname
+	if snap:
+		var cf := FileAccess.open("user://envoy_ch_%d_%s.json" % [slot + 1, lc], FileAccess.WRITE)
+		if cf:
+			cf.store_string(txt)
+	_tr("save " + map_id)
+	_flush_trace()
+	_save_gallery()
+
+func _load() -> bool:
+	var d: Variant = _read_json(SAVE_PATH)
+	if d == null:
+		d = _read_json(SAVE_PATH + ".bak")
+		if d == null:
+			return false
+		toasts.append(["Restored from the backup save", 6.0])
+	S = d["S"]
+	pname = str(d.get("name", S.get("name", "Ev")))
+	S["name"] = pname
+	for k in look.keys():
+		look[k] = int(d["look"].get(k, 0))
+	_make_player()
+	_set_map(d["map"], 0.0, 0.0, d.get("face", "d"))
+	ppos = Vector2(d["px"], d["py"])
+	qpos = ppos + Vector2(-24, -36)
+	shown_loc = str(S.get("sl", S.get("loc", "")))
+	last_when = int(d.get("when", 0))
+	dlog = S.get("lg", [])
+	banner_t = 0.0
+	_tr("load slot %d" % (slot + 1))
+	return true
+
+func _clear_save() -> void:
+	_delete_slot(slot)
+	has_save = false
+
+func _rect_dist(r: Rect2, p: Vector2) -> float:
+	var dx: float = maxf(maxf(r.position.x - p.x, 0.0), p.x - r.end.x)
+	var dy: float = maxf(maxf(r.position.y - p.y, 0.0), p.y - r.end.y)
+	return Vector2(dx, dy).length()
+
+
+
+func _process(d: float) -> void:
+	_hud_frame(d)
+	time += d
+	beat = Time.get_ticks_msec()
+	_wake_check()
+	for t in toasts:
+		t[1] -= d
+	toasts = toasts.filter(func (t): return t[1] > 0)
+	saved_t = maxf(0.0, saved_t - d)
+	banner_t = maxf(0.0, banner_t - d)
+	photo_msg = maxf(0.0, photo_msg - d)
+	if st == St.PLAY:
+		obj_show_t = maxf(0.0, obj_show_t - d)
+	if fx_phase != 0:
+		_u_fx(d)
+	if not notices.is_empty() and st == St.TITLE and fx_phase == 0 and confirm.is_empty():
+		var nl: Array = notices.pop_front()
+		_note(nl, St.TITLE)
+	match st:
+		St.OPTIONS: _u_options()
+		St.INFO: _u_info()
+		St.TITLE: _u_title()
+		St.CREATE: _u_create()
+		St.CARDS: _u_cards(d)
+		St.PLAY: _u_play(d)
+		St.DIALOG: _u_dialog(d)
+		St.CODEX: _u_codex()
+		St.PAUSE: _u_pause()
+		St.WARP: _u_warp(d)
+		St.SUMMARY: _u_summary()
+		St.SAVES: _u_saves()
+		St.LOG: _u_log()
+		St.MAP: _u_map()
+		St.JOURNEY: _u_journey()
+		St.GALLERY: _u_gallery()
+		St.PHOTO: _u_photo(d)
+		St.ROLL: _u_roll(d)
+		St.NOTE: _u_note(d)
+		St.MENU: _u_menu()
+		St.JOT: _u_jot()
+		St.OPEN: _u_open(d)
+		St.MINI:
+			if mini.update(d):
+				S["mg_" + mini.kind] = mini.result
+				nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
+				start_dialog("_mg")
+	if st != prev_st:
+		prev_st = st
+		st_t = 0.0
+	st_t += d
+	var ez := 1.0 if (fx_off or not (st in [St.OPTIONS, St.INFO, St.SAVES, St.LOG, St.MAP, St.JOURNEY, St.GALLERY, St.MENU, St.PAUSE, St.CODEX, St.JOT])) else clampf(st_t / 0.14, 0.0, 1.0)
+	ui.self_modulate = Color(1, 1, 1, 0.3 + 0.7 * ez)
+	ui.position.y = (1.0 - ez) * 5.0
+	if st == St.PLAY:
+		ingame = true
+		if not fx_off:
+			_idle_life(d)
+	if st in [St.PLAY, St.DIALOG, St.MINI, St.CODEX] and not sim_mode and S.has("j"):
+		S["pt"] = float(S.get("pt", 0.0)) + d
+	if st == St.PLAY or st == St.DIALOG:
+		_u_actors(d)
+	if st == St.PLAY:
+		mark_t -= d
+		if mark_t <= 0.0:
+			mark_t = 0.5
+			_scan_marks()
+			obj = _objective_target() if (_c("compass") == 1 or obj_show_t > 0.0) else { }
+	var want := amb_want if (ingame and not (st in [St.CARDS, St.SUMMARY, St.ROLL, St.MINI, St.TITLE, St.CREATE])) else ""
+	if want != cur_amb:
+		_amb(want)
+	var bus := AudioServer.get_bus_index("Music")
+	if bus >= 0:
+		AudioServer.set_bus_volume_db(bus, lerpf(AudioServer.get_bus_volume_db(bus), -5.0 if st == St.DIALOG else 0.0, clampf(d * 3.0, 0.0, 1.0)))
+	var target := ppos + (Vector2(24, -36) if facing == "l" else Vector2(-24, -36))
+	if st == St.PLAY and idle_t > 2.5 and not fx_off and _flag("has_quill"):
+
+		var bd := 130.0
+		for i in marks:
+			if int(i) < actors.size() and actors[i]["e"]["kind"] != "npc":
+				var zc: Vector2 = _zone(actors[i]).get_center()
+				if zc.distance_to(ppos) < bd:
+					bd = zc.distance_to(ppos)
+					target = zc + Vector2(0, -28)
+	qpos = qpos.lerp(target, clampf(d * 3.5, 0, 1))
+	world.visible = st in [St.PLAY, St.DIALOG, St.CODEX, St.PAUSE, St.WARP, St.PHOTO]
+	world.position = -_cam()
+	world.queue_redraw()
+	hits = []
+	ui.queue_redraw()
+	if tap_frame >= 0 and Engine.get_process_frames() > tap_frame + 2:
+		tap_frame = -1
+		virt.erase("ok")
+
+
+var fx_off := OS.get_environment("ENVOY_TEST") != ""
+var fx_phase := 0
+var fx_t := 0.0
+var fx_hold := 0.2
+var fx_beat := 0.0
+var fx_mid: Callable = Callable()
+var fx_done: Callable = Callable()
+var fx_lines: Array = []
+var card_in := 9.0
+var saved_t := 0.0
+var confirm: Dictionary = { }
+var conf_i := 1
+var opt_i := 0
+var opt_back: int = 0
+var menu_keep := 0
+var info_title := ""
+var info_lines: Array = []
+var info_back: int = 0
+var rep_t := { }
+const TEXT_SPEEDS := [75.0, 150.0, 100000.0]
+const TEXT_SPEED_NAMES := ["Normal", "Fast", "Instant"]
+const CONTROLS := ["Left stick / D-pad      Move, choose", "A      Talk, look, confirm, next line", "B (hold)      Run", "B      Back; also next line", "X      Codex and missions", "Y      Ask for a hint", "Start      Pause", "L1 / R1      Tabs; other save on title"]
+const CREDITS := ["Created by Ev", "Story, design and code written with Claude (Anthropic)", "Painted art made with ChatGPT, from the game's art briefs", "Music, voices and sound synthesised for the game", "", "Made with Godot Engine (godotengine.org), MIT licence.", "Copyright (c) 2014-present Godot Engine contributors.", "Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.", "Godot uses FreeType and other third-party libraries;", "their licences are listed at godotengine.org/license."]
+
+func _fade(mid: Callable, hold: float = 0.15, lines: Array = [], beat: float = 0.0, done: Callable = Callable()) -> void:
+	if fx_off:
+		if mid.is_valid():
+			mid.call()
+		if done.is_valid():
+			done.call()
+		return
+	fx_phase = 1
+	fx_t = 0.0
+	fx_hold = hold
+	fx_mid = mid
+	fx_lines = lines
+	fx_beat = beat
+	fx_done = done
+
+func _u_fx(d: float) -> void:
+	fx_t += d
+	if fx_phase == 1 and fx_t >= 0.4:
+		fx_phase = 2
+		fx_t = 0.0
+		if fx_mid.is_valid():
+			fx_mid.call()
+	elif fx_phase == 2 and fx_quick and fx_t >= 0.35 and (Input.is_action_just_pressed("ok") or Input.is_action_just_pressed("back")):
+		fx_phase = 3
+		fx_t = 0.0
+		fx_quick = false
+		banner_s = str(M.get("name", ""))
+		banner_t = 3.2
+		obj_show_t = maxf(obj_show_t, 8.0)
+	elif fx_phase == 2 and fx_t >= fx_hold:
+		fx_quick = false
+		fx_phase = 3
+		fx_t = 0.0
+	elif fx_phase == 3 and fx_t >= 0.5:
+		fx_t = 0.0
+		fx_phase = 4 if fx_beat > 0.0 else 0
+		if fx_phase == 0 and fx_done.is_valid():
+			fx_done.call()
+	elif fx_phase == 4 and fx_t >= fx_beat:
+		fx_phase = 0
+		if fx_done.is_valid():
+			fx_done.call()
+
+func _fx_alpha() -> float:
+	if fx_phase == 1:
+		return clampf(fx_t / 0.4, 0.0, 1.0)
+	if fx_phase == 2:
+		return 1.0
+	if fx_phase == 3:
+		return 1.0 - clampf(fx_t / 0.5, 0.0, 1.0)
+	return 0.0
+
+func _rep(a: String) -> bool:
+
+	if _just(a):
+		rep_t[a] = 0.38
+		return true
+	if fx_phase == 0 and Input.is_action_pressed(a):
+		rep_t[a] = float(rep_t.get(a, 0.38)) - get_process_delta_time()
+		if rep_t[a] <= 0.0:
+			rep_t[a] = 0.11
+			return true
+	return false
+
+func _vol_db(v: int) -> float:
+	return linear_to_db(maxf(float(v), 1.0) / 8.0)
+
+func _apply_volume() -> void:
+	if mus.size() == 2:
+		var cur: AudioStreamPlayer = mus[mus_i]
+		cur.volume_db = (-9.0 + _vol_db(vol_music)) if vol_music > 0 else -80.0
+
+func _ask(text: String, yes: Callable, no: Callable = Callable()) -> void:
+	confirm = { "t": text, "yes": yes }
+	conf_no = no
+	conf_i = 1
+
+func _u_confirm() -> bool:
+	if confirm.is_empty():
+		return false
+	if _just("left") or _just("right") or _just("up") or _just("down"):
+		conf_i = 1 - conf_i
+		_sfx("move", -12)
+	if _just("back"):
+		confirm = { }
+		_sfx("back", -10)
+	elif _just("ok"):
+		var y: Callable = confirm["yes"]
+		var n: Callable = conf_no
+		var go := conf_i == 0
+		confirm = { }
+		_sfx("ok")
+		if go:
+			y.call()
+		elif n.is_valid():
+			n.call()
+	return true
+
+func _open_options(back: int) -> void:
+	opt_i = 0
+	set_page = 0
+	menu_keep = menu_i
+	opt_back = back
+	st = St.OPTIONS
+
+func _open_info(title: String, lines: Array, back: int) -> void:
+	info_title = title
+	info_lines = lines
+	info_back = back
+	info_action = Callable()
+	info_msg = ""
+	menu_keep = menu_i if back != St.OPTIONS else menu_keep
+	st = St.INFO
+
+func _u_options() -> void:
+	var pg := (1 if _just("tabr") else 0) - (1 if _just("tabl") else 0)
+	if pg != 0:
+		set_page = (set_page + pg + SET_PAGES.size()) % SET_PAGES.size()
+		opt_i = 0
+		_sfx("move", -12)
+		return
+	var rows := _set_rows()
+	var n := rows.size()
+	if _rep("down"):
+		opt_i = (opt_i + 1) % n
+		_sfx("move", -12)
+	if _rep("up"):
+		opt_i = (opt_i + n - 1) % n
+		_sfx("move", -12)
+	opt_i = mini(opt_i, n - 1)
+	var row: Array = rows[opt_i]
+	var key: String = row[0]
+	var dx := (1 if _rep("right") else 0) - (1 if _rep("left") else 0)
+	var ok := _just("ok")
+	if key.begins_with("@"):
+		if ok:
+			_sfx("ok", -10)
+			match key:
+				"@back":
+					_leave_options()
+					return
+				"@reset":
+					for r in SET_ROWS[SET_PAGES[set_page]]:
+						var rk: String = r[0]
+						if not rk.begins_with("@"):
+							cfg[rk] = CFG_DEF[rk]
+					_apply_cfg()
+					_save_settings()
+				"@controls":
+					_open_info("Controls", _controls(), St.OPTIONS)
+					return
+				"@howto":
+					_open_info("How to play", _howto(), St.OPTIONS)
+					return
+	else:
+		var slider: bool = row[2] is int
+		var cnt: int = int(row[2]) if slider else (row[2] as Array).size()
+		var v := _c(key)
+		if ok:
+			v = (v + 1) % cnt
+		elif dx != 0:
+			v = clampi(v + dx, 0, cnt - 1) if slider else (v + dx + cnt) % cnt
+		if v != _c(key):
+			cfg[key] = v
+			_apply_cfg()
+			_save_settings()
+			_sfx("ok", -10)
+			if key == "voice":
+				voice_last = 0
+				_voice("pim")
+	if _just("back") or _just("pause"):
+		_leave_options()
+
+func _d_options(c: CanvasItem) -> void:
+	_scene(c, "space_transit", 0.5)
+	_ctxt(c, 46, "Settings", 22, C_TEXT)
+	var x := 150.0
+	for i in SET_PAGES.size():
+		var w: float = font.get_string_size(SET_PAGES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
+		if i == set_page:
+			c.draw_rect(Rect2(x, 60, w, 24), C_AMBER)
+		_txt(c, Vector2(x + 11, 77), SET_PAGES[i], 14, C_INK if i == set_page else C_DIM)
+		x += w + 8
+	_txt(c, Vector2(96, 77), _gl("L1"), 12, C_DIM)
+	_txt(c, Vector2(x + 6, 77), _gl("R1"), 12, C_DIM)
+	var rows := _set_rows()
+	_panel(c, Rect2(120, 94, 400, 36 + rows.size() * 28))
+	for i in rows.size():
+		var row: Array = rows[i]
+		var sel := i == opt_i
+		var y := 126.0 + i * 28.0
+		var key: String = row[0]
+		_hit(Rect2(126, y - 19, 388, 26), "opt", i)
+		if sel:
+			_ebar(c, "opt", Rect2(126, y - 19, 388, 26), Color(1, 1, 1, 0.08))
+		_txt(c, Vector2(144, y), row[1], 15, C_AMBER if sel else (C_DIM if key.begins_with("@") else C_TEXT))
+		if key.begins_with("@"):
+			continue
+		if row[2] is int:
+			var v := _c(key)
+			for k in 10:
+				c.draw_rect(Rect2(348 + k * 13, y - 11, 10, 10), (C_AMBER if sel else C_TEAL) if k < v else Color(1, 1, 1, 0.12))
+			_txt(c, Vector2(486, y), ("%d" % v) if v > 0 else "off", 13, C_TEXT if sel else C_DIM)
+		else:
+			var opts: Array = row[2]
+			var lab: String = opts[clampi(_c(key), 0, opts.size() - 1)]
+			c.draw_string(font, Vector2(330, y), ("<  %s  >" % lab) if sel else lab, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, C_TEXT if sel else C_DIM)
+	var bx := 190.0
+	bx += _btn(c, Vector2(bx, 384), "A", "Change")
+	bx += _btn(c, Vector2(bx, 384), "B", "Back")
+	_txt(c, Vector2(bx, 389), "%s / %s: page" % [_gl("L1"), _gl("R1")], 13, C_DIM)
+
+func _u_info() -> void:
+	if info_action.is_valid() and _just("ok"):
+		_sfx("ok", -10)
+		info_action.call()
+		return
+	if _just("back") or _just("ok") or _just("pause"):
+		_sfx("back", -10)
+		if info_back != St.OPTIONS and info_back != St.MENU:
+			menu_i = menu_keep
+		st = info_back
+
+func _d_info(c: CanvasItem) -> void:
+	_scene(c, "space_transit", 0.5)
+	_ctxt(c, 46, info_title, 22, C_TEXT)
+	_panel(c, Rect2(60, 70, 520, 34 + info_lines.size() * 23))
+	for i in info_lines.size():
+		var ln: String = info_lines[i]
+		if ln.contains("      "):
+			var parts := ln.split("      ")
+			_txt(c, Vector2(84, 100 + i * 23), parts[0], 14, C_AMBER)
+			_txt(c, Vector2(224, 100 + i * 23), parts[1], 14, C_TEXT)
+		else:
+			_ctxt(c, 100 + i * 23, ln, 14, C_TEXT)
+	if info_msg != "":
+		_ctxt(c, 364, info_msg, 12, C_TEAL)
+	var bx := 250.0
+	if info_action.is_valid():
+		bx += _btn(c, Vector2(bx, 384), "A", "Save report")
+	_btn(c, Vector2(bx, 384), "B", "Back")
+
+func _title_items() -> Array:
+	if sim_build:
+		return ["Training Simulator", "Quit"]
+	if has_save:
+		return ["Continue", "New Game", "Load Game", "Settings", "Extras", "Quit"]
+	if _any_save():
+		return ["New Game", "Load Game", "Settings", "Extras", "Quit"]
+	return ["New Game", "Settings", "Extras", "Quit"]
+
+func _nav(n: int) -> void:
+	if _rep("down"):
+		menu_i = (menu_i + 1) % n
+		_sfx("move", -12)
+	if _rep("up"):
+		menu_i = (menu_i + n - 1) % n
+		_sfx("move", -12)
+
+func _u_title() -> void:
+	if _u_confirm():
+		return
+	var items := _title_items()
+	_nav(items.size())
+	menu_i = mini(menu_i, items.size() - 1)
+	if _just("ok"):
+		_sfx("ok")
+		match items[menu_i]:
+			"Settings":
+				_open_options(St.TITLE)
+			"Extras":
+				_open_extras()
+			"Continue":
+				_continue_game()
+			"Load Game":
+				_open_saves("load")
+			"Training Simulator":
+				sim_mode = true
+				S = { "j": [], "m": { }, "bg": "xeno", "sim": true, "seen_campus": true }
+				_set_map("sim", 12.0, 13.6, "u")
+				st = St.PLAY
+				_music("ship")
+				start_dialog("sim_intro")
+			"New Game":
+				_open_saves("new")
+			"Quit":
+				_ask("Quit Envoy?", func (): _quit())
+
+func _name_add(ch: String) -> void:
+	if name_buf.length() >= NAME_MAX:
+		_sfx("back", -10)
+		return
+	var prev := name_buf.substr(name_buf.length() - 1) if name_buf.length() > 0 else " "
+	if ch == " " and (name_buf == "" or prev == " "):
+		return
+	name_buf += ch if (prev == " " or prev == "-" or prev == "'") else ch.to_lower()
+	_sfx("tick", -10)
+
+func _name_done() -> void:
+	var t := name_buf.strip_edges()
+	if t == "":
+		_sfx("back", -10)
+		return
+	pname = t
+	S["name"] = pname
+	name_edit = false
+	_sfx("ok")
+	if pname.to_lower() == "megan" and not megan_shown and not create_return:
+		megan_shown = true
+		_note(["Megan,", "", "I love you so much. You mean the world to me.", "", "There were a lot of choices in this game that I built", "specifically for you, in hopes that you enjoy them.", "", "Ev"], St.CREATE)
+
+func _u_name() -> void:
+	var w := 10
+	if Engine.get_process_frames() - kb_frame <= 1:
+		return
+	if _just("back") and name_buf == "" and pname == "" and not create_return:
+		name_edit = false
+		_to_title()
+		return
+	if _just("journal"):
+		_name_add(" ")
+	if _rep("right"):
+		name_cur.x = (name_cur.x + 1) % w
+		_sfx("move", -12)
+	if _rep("left"):
+		name_cur.x = (name_cur.x + w - 1) % w
+		_sfx("move", -12)
+	if _rep("down"):
+		name_cur.y = (name_cur.y + 1) % 4
+		_sfx("move", -12)
+	if _rep("up"):
+		name_cur.y = (name_cur.y + 3) % 4
+		_sfx("move", -12)
+	if _just("back"):
+		if name_buf.length() > 0:
+			name_buf = name_buf.substr(0, name_buf.length() - 1)
+			_sfx("move", -12)
+	if _just("pause"):
+		_name_done()
+		return
+	if _just("ok"):
+		if name_cur.y == 3:
+			_name_done()
+			return
+		var ch: String = NAME_ROWS[name_cur.y][name_cur.x]
+		if ch == "<":
+			if name_buf.length() > 0:
+				name_buf = name_buf.substr(0, name_buf.length() - 1)
+				_sfx("move", -12)
+		else:
+			_name_add(ch)
+
+func _show_cards(c: Array, done: Callable) -> void:
+	cards = c
+	card_i = 0
+	card_in = 0.0
+	card_chars = 0
+	card_done = done
+	st = St.CARDS
+
+func _u_cards(d: float) -> void:
+	card_in += d
+	if card_in > 0.3 or fx_off:
+		card_chars += d * maxf(70.0, TEXT_SPEEDS[text_speed])
+	if _just("ok") or _just("back"):
+		var full: int = cards[card_i][1].length()
+		if card_chars < full:
+			card_chars = full
+		elif card_i < cards.size() - 1:
+			var old_scene: String = str(cards[card_i][2]) if cards[card_i].size() > 2 else ""
+			card_i += 1
+			card_chars = 0
+			if (str(cards[card_i][2]) if cards[card_i].size() > 2 else "") != old_scene:
+				card_in = 0.0
+			_sfx("tick", -6)
+		else:
+			card_done.call()
+	elif _just("pause"):
+		_open_pause(St.CARDS)
+
+func _u_actors(d: float) -> void:
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if e["kind"] != "npc" or int(e.get("wander", 0)) == 0 or not _vis(e) or a == talking:
+			continue
+		var to: Vector2 = a["target"]
+		if a["pos"].distance_to(to) > 0.5:
+			var step: Vector2 = (to - a["pos"]).normalized() * 30.0 * d
+			var np: Vector2 = a["pos"] + step
+			var pbox := Rect2(ppos.x - 12, ppos.y - 14, 24, 18)
+			if _blocked(np, a) or pbox.has_point(np):
+				a["target"] = a["pos"]
+			else:
+				a["pos"] = np
+				a["walk"] += d
+		else:
+			a["walk"] = 0.0
+			a["t"] -= d
+			if a["t"] <= 0:
+				a["t"] = 2.0 + randf() * 4.0
+				var dirs := [["r", Vector2(24, 0)], ["l", Vector2(-24, 0)], ["d", Vector2(0, 24)], ["u", Vector2(0, -24)]]
+				var pick = dirs[randi() % 4]
+				var np2: Vector2 = a["pos"] + pick[1]
+				if np2.distance_to(a["home"]) <= int(e["wander"]) * 24.0 + 1.0 and not _blocked(np2, a):
+					a["target"] = np2
+					a["face"] = pick[0]
+
+func _u_play(d: float) -> void:
+	_unstick()
+	door_cd = maxf(0.0, door_cd - d)
+	var v := Input.get_vector("left", "right", "up", "down")
+	if fx_phase != 0:
+		v = Vector2.ZERO
+	var moving := v.length() > 0.1
+	if moving:
+		if absf(v.x) > absf(v.y):
+			facing = "r" if v.x > 0 else "l"
+		else:
+			facing = "d" if v.y > 0 else "u"
+		var running: bool = (_held("back") or _held("run")) != (_c("run") == 1)
+		var step := v * SPEED * (1.5 if running else 1.0) * d
+		var prev := ppos
+		if not _blocked(ppos + Vector2(step.x, 0)):
+			ppos.x += step.x
+		if not _blocked(ppos + Vector2(0, step.y)):
+			ppos.y += step.y
+		if ppos == prev:
+			_nudge(v, step.length())
+			push_t += d
+			if push_t > 0.25:
+				push_t = 0.0
+				_make_way(v)
+		else:
+			push_t = 0.0
+		walk_t += d
+		step_t -= d
+		if step_t <= 0 and ppos != prev:
+			step_t = 0.21 if running else 0.3
+			_sfx(_step_sfx(), -14)
+		if _check_doors(v):
+			return
+	else:
+		walk_t = 0.0
+		push_t = 0.0
+	idle_t = 0.0 if moving else idle_t + d
+	cam_look = cam_look.lerp((v.normalized() * 30.0) if moving else Vector2.ZERO, clampf(d * 1.8, 0.0, 1.0))
+	near = _nearest()
+	if _just("ok") and near != null:
+		_sfx("ok", -10)
+		_talk_to(near)
+	elif _just("journal"):
+		j_sel = 0
+		codex_back = St.PLAY
+		st = St.CODEX
+		_sfx("journal", -12)
+	elif _just("hint"):
+		_hint_menu()
+	elif _just("pause"):
+		_open_pause(St.PLAY)
+	elif _just("tabl"):
+		_open_map()
+	elif _just("tabr"):
+		_open_log(St.PLAY)
+
+func _check_doors(v: Vector2) -> bool:
+	if door_cd > 0.0:
+		return false
+	var box := Rect2(ppos.x - 6, ppos.y - 7, 12, 8)
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if e["kind"] == "door" and _zone(a).intersects(box):
+			var want: String = e.get("dir", "u")
+			var pushing: bool = (want == "u" and v.y < -0.4) or (want == "d" and v.y > 0.4) or (want == "l" and v.x < -0.4) or (want == "r" and v.x > 0.4)
+			if not pushing:
+				continue
+			if _vis(e):
+				warp(e["to"], float(e["tx"]), float(e["ty"]), e.get("face", "d"))
+				return true
+			if e.get("node", "") != "":
+				door_cd = 1.0
+				start_dialog(e["node"])
+				return true
+		elif e.get("auto", false) and _vis(e) and _zone(a).intersects(box):
+			start_dialog(e["node"])
+			return true
+	return false
+
+func _nearest():
+	var best = null
+	var bd := 13.0
+	var p := ppos + Vector2(0, -4)
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if e.get("node", "") == "" or e["kind"] == "door" or e.get("auto", false) or not _vis(e):
+			continue
+		var dd := _rect_dist(_zone(a), p)
+		if dd < bd:
+			bd = dd
+			best = a
+	return best
+
+func _talk_to(a: Dictionary) -> void:
+	talk_src = str(a["e"].get("node", ""))
+	if a["e"]["kind"] == "npc":
+		talking = a
+		var dv: Vector2 = ppos - a["pos"]
+		if absf(dv.x) > absf(dv.y):
+			a["face"] = "r" if dv.x > 0 else "l"
+		else:
+			a["face"] = "d" if dv.y > 0 else "u"
+	var sn: Dictionary = S.get("sn", { })
+	sn[_leaf(str(a["e"]["node"]))] = 1
+	S["sn"] = sn
+	mark_t = 0.0
+	var nid := str(a["e"]["node"])
+	if second.has(nid) and a["e"]["kind"] != "npc" and not fx_off and nodes.has(nid):
+
+		var vc: Dictionary = S.get("vc", { })
+		var seen_n := int(vc.get(nid, 0))
+		vc[nid] = seen_n + 1
+		S["vc"] = vc
+		if seen_n % 2 == 1:
+			nodes["_2nd"] = { "who": nodes[nid].get("who", "sys"), "t": second[nid], "to": "" }
+			start_dialog("_2nd")
+			return
+	start_dialog(nid)
+
+func _u_pause() -> void:
+	if _u_confirm():
+		return
+	var items := _pause_items()
+	_nav(items.size())
+	menu_i = mini(menu_i, items.size() - 1)
+	if _just("back") or _just("pause"):
+		st = pause_back
+		return
+	if _just("ok"):
+		_sfx("ok", -10)
+		match items[menu_i]:
+			"Resume":
+				st = pause_back
+			"Save game":
+				_save()
+				toasts.append(["Game saved", 3.0])
+				st = St.PLAY
+			"Map and travel":
+				_open_map()
+			"Codex and missions":
+				j_sel = 0
+				codex_back = St.PLAY
+				st = St.CODEX
+			"Journey so far":
+				jr_tab = 0
+				jr_scroll = 0
+				st = St.JOURNEY
+			"Conversation log":
+				_open_log(St.PAUSE)
+			"Photo mode":
+				photo_off = Vector2.ZERO
+				photo_cap = 0
+				st = St.PHOTO
+			"Settings":
+				_open_options(St.PAUSE)
+			"Report a problem":
+				_open_report()
+			"Leave a note":
+				_open_notes()
+			"Save and quit to title":
+				var yes := func ():
+					_save()
+					_to_title()
+				_ask("Save and return to the title screen?", yes)
+
+func _u_warp(d: float) -> void:
+	warp_t += d
+	if warp_t > 0.28 and not warp_done:
+		warp_done = true
+		_set_map(warp_to[0], warp_to[1], warp_to[2], warp_to[3])
+		_music(M["music"])
+		if warp_travel:
+			shown_loc = str(S.get("loc", ""))
+			warp_lines = [str(M["name"]), "Ambassador " + pname]
+			banner_t = 0.0
+			_sfx("sting_chapter", -10)
+			_rumble(0.2, 0.2, 0.3)
+	if warp_t > (3.2 if warp_travel else 0.6):
+		st = St.PLAY
+		if not warp_travel:
+			_sfx("door_close", -14)
+		warp_travel = false
+		_save()
+		if not M.has("bg") and not _flag("tip_run") and not sim_mode:
+			S["tip_run"] = true
+			toasts.append([_gtxt("Hold {B} to run"), 6.0])
+		if map_id == "campus" and not _flag("seen_campus"):
+			start_dialog("campus_first")
+
+func start_dialog(id: String) -> void:
+	st = St.DIALOG
+	_tr("talk " + id)
+	_goto(id)
+
+func _end_dialog() -> void:
+	_mark_after_talk()
+	talking = null
+	if st == St.DIALOG:
+		st = St.PLAY
+		_save()
+
+func _goto(id) -> void:
+	while true:
+		if id == null or id == "":
+			_end_dialog()
+			return
+		if str(id).begins_with("!"):
+			_do(str(id).substr(1))
+			return
+		var n = nodes.get(id)
+		if n == null:
+			push_error("Missing dialogue node: " + str(id))
+			_end_dialog()
+			return
+		if n.has("set"):
+			_apply(n["set"])
+		if n.has("branch"):
+			var nid := ""
+			for b in n["branch"]:
+				if _cond(b[0]):
+					nid = b[1]
+					break
+			id = nid
+			continue
+		dnode = n
+		break
+	var t = dnode.get("t", "")
+	dpages = []
+	for pg in (t if t is Array else [t]):
+		dpages.append(Story.fmt(pg, S))
+	dpage = 0
+	dchars = 0
+	dmode = "text"
+	dnode_id = str(id)
+	_page_start()
+
+func _choices(n: Dictionary) -> Array:
+	var out := []
+	for c in n.get("ch", []):
+		if _cond(c.get("if", "")):
+			out.append(c)
+	return out
+
+func _dialog_ok() -> void:
+	if dmode == "text":
+		var full: int = dpages[dpage].length()
+		if dchars < full:
+			dchars = full
+			return
+		if dpage < dpages.size() - 1:
+			dpage += 1
+			dchars = 0
+			_page_start()
+			return
+		var ch := _choices(dnode)
+		if ch.size() > 0:
+			dchoices = ch
+			dsel = 0
+			dmode = "choice"
+			choice_t = 0.0 if fx_off else 0.35
+			return
+		_goto(dnode.get("to", ""))
+	else:
+		if choice_t > 0.0:
+			return
+		var c: Dictionary = dchoices[dsel]
+		if _major(c) and not fx_off and not major_ok:
+			var yes := func ():
+				major_ok = true
+				_rumble(0.3, 0.0, 0.15)
+				_dialog_ok()
+				major_ok = false
+			_ask("This is a choice that lasts.\n\n\"%s\"" % str(c["t"]), yes)
+			return
+		_sfx("ok", -10)
+		_log_add("You", str(c["t"]))
+		if S.has("j") and not dnode_id.begins_with("_"):
+			var ak: Dictionary = S.get("ak", { })
+			ak[_ckey(c)] = 1
+			S["ak"] = ak
+		if c.has("set"):
+			_apply(c["set"])
+		_goto(c.get("to", ""))
+
+func _u_dialog(d: float) -> void:
+	if _u_confirm():
+		return
+	if dpages.is_empty() or dpage >= dpages.size():
+
+		_tr("empty dialogue recovered at " + dnode_id)
+		_end_dialog()
+		return
+	choice_t = maxf(0.0, choice_t - d)
+	var before := int(dchars)
+	dchars += d * TEXT_SPEEDS[text_speed]
+	var full: int = dpages[dpage].length()
+	if dmode == "text" and int(dchars) / 4 != before / 4 and dchars < full:
+		_voice(dnode.get("who", "sys"))
+	if dmode == "choice":
+		if _rep("down"):
+			dsel = (dsel + 1) % dchoices.size()
+			_sfx("move", -12)
+		if _rep("up"):
+			dsel = (dsel + dchoices.size() - 1) % dchoices.size()
+			_sfx("move", -12)
+	elif _held("tabr"):
+		ff_t -= d
+		if ff_t <= 0.0:
+			ff_t = 0.07
+			_dialog_ok()
+			return
+	elif _c("auto") == 1 and dchars >= full:
+		auto_t += d
+		if auto_t > 1.2 + full * 0.035:
+			_dialog_ok()
+			return
+	if _just("ok") or (dmode == "text" and _just("back")):
+		_dialog_ok()
+	elif _just("tabl"):
+		_open_log(St.DIALOG)
+	elif _just("pause"):
+		_open_pause(St.DIALOG)
+	elif _just("hint") and dmode == "text" and dterm_id != "":
+		_open_term()
+
+func _do(action: String) -> void:
+	talking = null
+	if action == "creator":
+		create_row = 0
+		create_return = true
+		st = St.CREATE
+	elif action == "end":
+		end_info = Story.ending(S)
+		S["launched"] = true
+		S["loc"] = "space"
+		st = St.PLAY
+		_save()
+		_sfx("launch", -4)
+		end_world = ""
+		_show_cards(end_info["cards"], func (): st = St.SUMMARY)
+	elif action.begins_with("hint:"):
+		_hint(int(action.substr(5)))
+	elif action.begins_with("end:") and _revisiting():
+		_end_dialog()
+	elif action.begins_with("end:"):
+		var world: String = action.substr(4)
+		end_info = Story.world_ending(world, S)
+		S["loc"] = "space"
+		S[world + "_done"] = true
+		if not (world in Story.Small.PLACES or world in Story.Stations.PLACES or world in Story.Earth.PLACES or world in Story.Tessera.PLACES):
+			S["worlds"] = int(S.get("worlds", 0)) + 1
+		st = St.PLAY
+		_set_map("ship", 12, 12.2, "u")
+		_save()
+		_sfx("launch", -4)
+		_rumble(0.3, 0.3, 0.4)
+		end_world = world
+		_show_cards(end_info["cards"], func (): st = St.SUMMARY)
+	elif action.begins_with("mini:"):
+		var mk := action.substr(5).split(">")
+		mini_next = mk[1] if mk.size() > 1 else ""
+		mini.start(mk[0], self)
+		st = St.MINI
+	elif action == "title":
+		_to_title()
+	elif action.begins_with("warp:"):
+		var a := action.substr(5).split(",")
+		st = St.PLAY
+		warp(a[0], float(a[1]), float(a[2]), a[3])
+	else:
+		_end_dialog()
+
+
+
+
+
+const GT := { "l": "ground/lawn.jpg", "m": "ground/paving_marble.jpg", "p": "ground/paving_plaza.jpg", "w": "ground/water.jpg", "g": "ground/garden_bed.jpg", "d": "ground/ship_deck.jpg",
+	"r": "ground/river_water.jpg", "b": "ground/boardwalk.jpg", "u": "ground/mud_bank.jpg", "a": "ground/marsh_grass.jpg", "t": "ground/terrace_stone.jpg",
+	"o": "ground/moss_turf.jpg", "v": "ground/gravel_path.jpg", "h": "ground/alpine_heather.jpg", "k": "ground/bare_rock.jpg", "s": "ground/snow.jpg",
+	"f": "ground/salt_flat.jpg", "e": "ground/wet_salt.jpg", "c": "ground/shallow_sea.jpg", "y": "ground/shell_path.jpg", "q": "ground/tide_pool_rock.jpg",
+	"A": "ground/ash_ground.jpg", "B": "ground/basalt_paving.jpg", "G": "ground/black_glass.jpg", "L": "ground/lava.jpg", "R": "ground/rough_basalt.jpg", "T": "ground/tunnel_floor.jpg",
+	"S": "ground/open_sea.jpg", "D": "ground/deck_planks.jpg", "W": "ground/woven_deck.jpg", "X": "ground/deep_water.jpg", "F": "ground/sea_floor.jpg", "K": "ground/kelp_floor.jpg",
+	"N": "ground/canyon_sand.jpg", "P": "ground/packed_fairground.jpg", "I": "ground/striped_carpet.jpg", "Z": "ground/sandstone_floor.jpg", "E": "ground/race_track.jpg", "Y": "ground/burrow_clay.jpg",
+	"J": "ground/jungle_floor.jpg", "M": "ground/mud.jpg", "O": "ground/moss_carpet.jpg", "H": "ground/shallow_stream.jpg", "C": "ground/camp_decking.jpg", "Q": "ground/glow_moss.jpg",
+	"1": "ground/regolith_grey.jpg", "2": "ground/black_dust.jpg", "3": "ground/ice_plain.jpg", "4": "ground/packed_snow.jpg", "5": "ground/rust_ground.jpg", "6": "ground/dock_plating.jpg",
+	"7": "ground/jade_paving.jpg", "8": "ground/jade_moss.jpg", "9": "ground/garden_soil.jpg", "0": "ground/tessera_water.jpg", "U": "ground/peak_scree.jpg" }
+
+func _gch(x: int, y: int) -> String:
+	if x < 0 or y < 0 or x >= int(M["w"]) or y >= int(M["h"]):
+		return M.get("base", "l")
+	return M["ground"][y * int(M["w"]) + x]
+
+func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int) -> void:
+
+	var k: float = _cs()
+	c.draw_set_transform(pos + Vector2(0, -2), 0.0, Vector2(k, 0.38 * k))
+	c.draw_circle(Vector2.ZERO, 9.0, Color(0.05, 0.08, 0.2, 0.26))
+	var col: int = { "d": 0, "l": 1, "r": 2, "u": 3 }.get(face, 0)
+	var row := 1 if fr % 2 == 1 else 0
+	var flip := fr == 3 and (face == "d" or face == "u")
+	var bob := -1.0 if row == 1 else 0.0
+
+	var breathe: float = 1.0 + (0.012 * sin(time * 2.1 + pos.x * 0.05) if (fr == 0 and not fx_off) else 0.0)
+	c.draw_set_transform(pos + Vector2(0, bob), 0.0, Vector2(-k if flip else k, k * breathe))
+	var cell: float = 96.0 if t.get_height() <= 192 else t.get_height() / 2.0
+	var hh: float = CH * cell / 96.0
+	c.draw_texture_rect_region(t, Rect2(-CH / 2, -hh + 2, CH, hh), Rect2(col * 96, row * cell, 96, cell))
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _edge(c: CanvasItem, tx: int, ty: int, ch: String) -> void:
+
+	var px := tx * TS
+	var py := ty * TS
+	for sd in [[0, -1], [0, 1], [-1, 0], [1, 0]]:
+		var o: String = _gch(tx + sd[0], ty + sd[1])
+		if o == ch:
+			continue
+		var wd := 2.0
+		var col := Color("4a3a2a")
+		if ch == "t":
+			if o == "b":
+				continue
+			col = Color("3f4a40")
+		elif ch == "4":
+			wd = 5.0
+			col = Color(0.55, 0.7, 0.85, 0.35)
+		elif ch == "6":
+			wd = 3.0
+			col = Color(0.12, 0.08, 0.06, 0.55)
+		elif ch == "C":
+			wd = 3.0
+			col = Color(0.1, 0.12, 0.16, 0.55)
+		elif ch == "M":
+			if o == "C":
+				continue
+			wd = 5.0
+			col = Color(0.16, 0.1, 0.05, 0.3)
+		elif ch == "Z":
+			wd = 5.0
+			col = Color(0.25, 0.1, 0.06, 0.4)
+		elif ch == "I":
+			col = Color("d8b877")
+		elif ch == "F":
+			if o == "K":
+				continue
+			wd = 4.0
+			col = Color(0.35, 0.75, 0.85, 0.22)
+		elif ch == "r" or ch == "c" or ch == "H":
+			if o == "b":
+				if sd[1] == -1:
+					c.draw_rect(Rect2(px, py, TS, 5.0), Color(0.02, 0.06, 0.08, 0.34))
+				continue
+			col = Color(0.86, 0.96, 0.92, 0.3)
+		var r := Rect2(px, py, TS, wd)
+		if sd[1] == 1:
+			r = Rect2(px, py + TS - wd, TS, wd)
+		elif sd[0] == -1:
+			r = Rect2(px, py, wd, TS)
+		elif sd[0] == 1:
+			r = Rect2(px + TS - wd, py, wd, TS)
+		c.draw_rect(r, col)
+
+func draw_world(c: CanvasItem) -> void:
+	var cam := _cam()
+	var view := Rect2(cam, Vector2(640, 400)).grow(8)
+	if M.has("bg"):
+		c.draw_texture_rect(_img("room/%s.jpg" % M["bg"]), Rect2(0, 0, 576, 384), false)
+		_room_under(c)
+	else:
+		var w := int(M["w"])
+		var h := int(M["h"])
+		var x0 := maxi(0, int(floor(cam.x / TS)))
+		var y0 := maxi(0, int(floor(cam.y / TS)))
+		var x1 := mini(w, x0 + 28)
+		var y1 := mini(h, y0 + 18)
+		for ty in range(y0, y1):
+			for tx in range(x0, x1):
+				var ch: String = _gch(tx, ty)
+				c.draw_texture_rect_region(_img(GT[ch]), Rect2(tx * TS, ty * TS, TS + 0.3, TS + 0.3), Rect2((tx * 48) % 768, (ty * 48) % 768, 48, 48))
+				if ch == "L":
+					c.draw_rect(Rect2(tx * TS, ty * TS, TS, TS), Color(1.0, 0.55, 0.15, 0.1 + 0.08 * sin(time * 0.8 + tx * 0.7 + ty * 1.1)))
+				if ch == "w" or ch == "r" or ch == "c" or ch == "S" or ch == "H":
+					var sh := 0.05 + 0.05 * sin(time * 1.3 + tx * 0.9 + ty * 0.6)
+					c.draw_rect(Rect2(tx * TS, ty * TS, TS, TS), Color(1, 1, 1, sh))
+
+		for ty in range(y0, y1):
+			for tx in range(x0, x1):
+				var cn: String = _gch(tx, ty)
+				if not (cn in SOFT):
+					continue
+				for sd0 in [[0, -1], [0, 1], [-1, 0], [1, 0]]:
+					var o2: String = _gch(tx + sd0[0], ty + sd0[1])
+					if o2 != cn and o2 > cn and (o2 in SOFT) and GT.has(o2):
+						_feather(c, tx, ty, sd0[0], sd0[1], _img(GT[o2]))
+
+		for ty in range(y0, y1):
+			for tx in range(x0, x1):
+				var ch2: String = _gch(tx, ty)
+				if not (ch2 in "mpwg"):
+					if ch2 in "btrcDWFZIHCM46":
+						_edge(c, tx, ty, ch2)
+					continue
+				var px := tx * TS
+				var py := ty * TS
+				var wd := 3.0 if ch2 == "w" else 2.0
+				var col := Color("efe3cc") if (ch2 == "w" or ch2 == "g") else Color("d8b877")
+				for sd in [[0, -1], [0, 1], [-1, 0], [1, 0]]:
+					var o: String = _gch(tx + sd[0], ty + sd[1])
+					if o == ch2 or (ch2 in "mp" and o in "mp"):
+						continue
+					if (ch2 in "mp") and (o == "w" or o == "g"):
+						continue
+					var r := Rect2(px, py, TS, wd)
+					if sd[1] == 1:
+						r = Rect2(px, py + TS - wd, TS, wd)
+					elif sd[0] == -1:
+						r = Rect2(px, py, wd, TS)
+					elif sd[0] == 1:
+						r = Rect2(px + TS - wd, py, wd, TS)
+					c.draw_rect(r, col)
+					if ch2 == "w" or ch2 == "g":
+						var r2 := r
+						if sd[1] != 0:
+							r2.size.y = 1.0
+							if sd[1] == -1:
+								r2.position.y += wd - 1.0
+						else:
+							r2.size.x = 1.0
+							if sd[0] == -1:
+								r2.position.x += wd - 1.0
+						c.draw_rect(r2, Color("c9a561"))
+	var list := []
+	for sp in M["sprites"]:
+		var r3 := Rect2(sp["x"], sp["y"], sp["w"], sp["h"])
+		if not r3.intersects(view):
+			continue
+		if int(sp["layer"]) == 0:
+			c.draw_texture_rect(_img("spr/%s.png" % sp["img"]), r3, false)
+		else:
+			list.append([float(sp["sy"]), "spr", _img("spr/%s.png" % sp["img"]), r3])
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if not _vis(e):
+			continue
+		var pos: Vector2 = a["pos"]
+		if e["kind"] == "gate":
+			var z := _zone(a)
+			var gt := _img("spr/%s.png" % e["img"])
+			list.append([z.end.y, "spr", gt, Rect2(z.position.x + z.size.x / 2 - 30, z.end.y - 53, 60, 53)])
+		elif e["kind"] == "prop":
+			var zp := _zone(a)
+			list.append([zp.end.y, "spr", _img("spr/%s.png" % e["img"]), Rect2(zp.position.x + zp.size.x / 2 - float(e["sw"]) / 2, zp.end.y - float(e["sh"]), float(e["sw"]), float(e["sh"]))])
+		elif e.get("gfx", "") == "page":
+			var z2 := _zone(a)
+			c.draw_set_transform(z2.get_center(), 0.3, Vector2.ONE)
+			c.draw_rect(Rect2(-5, -6, 10, 12), Color("f4ecd8"))
+			c.draw_rect(Rect2(-3, -3, 6, 1), Color("7a6a58"))
+			c.draw_rect(Rect2(-3, 0, 6, 1), Color("7a6a58"))
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		elif e["kind"] == "npc":
+			if e.get("gfx", "") == "quill":
+				list.append([pos.y, "quill", pos + Vector2(0, -22 + sin(time * 3.0) * 2.0)])
+			else:
+				var fr := 0
+				if a["walk"] > 0.0:
+					fr = int(a["walk"] / 0.18) % 4
+				list.append([pos.y, "char", _char(e["spr"]), pos, a["face"], fr])
+	var pf := 0
+	if walk_t > 0.0:
+		pf = int(walk_t / 0.13) % 4
+	list.append([ppos.y, "char", _char("field_suit" if M.get("suit", false) else _hero()), ppos, facing, pf])
+	for li in list.size():
+		list[li][0] = float(list[li][0]) + li * 0.0001
+	list.sort_custom(func (a, b): return a[0] < b[0])
+	for it in list:
+		match it[1]:
+			"spr": c.draw_texture_rect(it[2], it[3], false)
+			"char": _draw_char(c, it[2], it[3], it[4], it[5])
+			"quill": _draw_quill(c, it[2])
+	if map_id == "campus":
+		if _flag("sworn"):
+			c.draw_rect(Rect2(cam, Vector2(640, 400)), Color(1.0, 0.5, 0.25, 0.15))
+		for m in motes:
+			var mx: float = fposmod(m[0] * 2.0 + time * (6.0 + m[2] * 9.0), 640.0)
+			var my: float = fposmod(m[1] * 2.0 + sin(time * 0.6 + m[0]) * 9.0 - time * 3.0, 400.0)
+			c.draw_circle(Vector2(cam.x + mx, cam.y + my), 1.0 + m[2], Color(1, 1, 0.85, 0.22 + 0.25 * m[2]))
+	if _flag("has_quill") and map_id != "ship":
+		_draw_quill(c, qpos + Vector2(0, sin(time * 3.0) * 2.0))
+	_draw_world_fx(c, cam)
+
+func _cs() -> float:
+
+	return float(M.get("cs", 1.3 if M.has("bg") else 1.0))
+
+func _draw_quill(c: CanvasItem, p: Vector2) -> void:
+	var k: float = _cs()
+	c.draw_circle(p + Vector2(0, 8), 11.0 * k, Color(0.5, 0.95, 0.9, 0.12))
+	var col: int = { "d": 0, "l": 1, "r": 2, "u": 3 }.get(facing, 0)
+	c.draw_texture_rect_region(_char("quill"), Rect2(p.x - 24 * k, p.y - 28 * k - (k - 1.0) * 8.0, 48 * k, 48 * k), Rect2(col * 96, (96 if walk_t > 0.0 else 0), 96, 96))
+
+
+
+func _txt(c: CanvasItem, pos: Vector2, s: String, size: int = 15, col: Color = C_TEXT) -> void:
+	c.draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+func _ctxt(c: CanvasItem, y: float, s: String, size: int = 15, col: Color = C_TEXT, x: float = 0, w: float = 640) -> void:
+	c.draw_string(font, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_CENTER, w, size, col)
+
+func _wrap(c: CanvasItem, pos: Vector2, w: float, s: String, size: int = 15, col: Color = C_TEXT) -> void:
+	c.draw_multiline_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, size, -1, col)
+
+func _panel(c: CanvasItem, r: Rect2) -> void:
+	c.draw_rect(r, C_BG)
+	c.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.5)), Color(0.14, 0.21, 0.29, 0.25))
+	c.draw_rect(r, C_LINE, false, 2.0)
+	c.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1.5), Color(C_AMBER, 0.55))
+
+func _scene(c: CanvasItem, n: String, dim: float = 0.0) -> void:
+	n = _scene_name(n)
+	if st in [St.CARDS, St.DIALOG, St.SUMMARY] and ingame:
+		_gal_add("scenes", n)
+	c.draw_texture_rect(_img("scene/%s.jpg" % n), Rect2(0, 0, 640, 400), false)
+	if dim > 0.0:
+		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.08, 0.16, dim))
+
+func _btn(c: CanvasItem, pos: Vector2, letter: String, label: String) -> float:
+	if kb_mode:
+
+		var key: String = str({ "A": "Enter", "B": "Esc", "X": "C", "Y": "H", "<>": "< >" }.get(letter, letter))
+		var kw: float = maxf(18.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0)
+		var kr := Rect2(pos.x - 9.0, pos.y - 9.0, kw, 18.0)
+		c.draw_rect(kr, C_AMBER)
+		c.draw_rect(Rect2(kr.position.x, kr.end.y - 2.0, kw, 2.0), Color(C_INK, 0.35))
+		c.draw_string(font, Vector2(kr.position.x, pos.y + 4.0), key, HORIZONTAL_ALIGNMENT_CENTER, kw, 11, C_INK)
+		_txt(c, Vector2(kr.end.x + 5.0, pos.y + 5.0), label, 13, C_TEXT)
+		return kw + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0
+	var l := letter
+	var face := letter in ["A", "B", "X", "Y"]
+	if face:
+		if _c("swap") == 1 and (l == "A" or l == "B"):
+			l = "B" if l == "A" else "A"
+		if _c("glyph") == 2:
+			l = str({ "A": "B", "B": "A", "X": "Y", "Y": "X" } [l])
+	c.draw_circle(pos, 9.0, C_AMBER)
+	if face and _c("glyph") == 1:
+		match l:
+			"A":
+				c.draw_line(pos + Vector2(-4, -4), pos + Vector2(4, 4), C_INK, 2.0)
+				c.draw_line(pos + Vector2(-4, 4), pos + Vector2(4, -4), C_INK, 2.0)
+			"B":
+				c.draw_arc(pos, 4.5, 0, TAU, 16, C_INK, 2.0)
+			"X":
+				c.draw_rect(Rect2(pos - Vector2(4, 4), Vector2(8, 8)), C_INK, false, 2.0)
+			"Y":
+				c.draw_polyline(PackedVector2Array([pos + Vector2(0, -5), pos + Vector2(5, 4), pos + Vector2(-5, 4), pos + Vector2(0, -5)]), C_INK, 2.0)
+	else:
+		c.draw_string(font, pos + Vector2(-9, 5), l, HORIZONTAL_ALIGNMENT_CENTER, 18, 13, C_INK)
+	_txt(c, pos + Vector2(14, 5), label, 13, C_TEXT)
+	return 14.0 + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 16.0
+
+func _stars(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color("0b0818"))
+	for s in stars:
+		var a: float = 0.35 + 0.65 * absf(sin(time * (0.4 + s[2]) + s[0]))
+		var z := 2 if s[2] > 0.8 else 1
+		c.draw_rect(Rect2(s[0], s[1], z, z), Color(1, 0.95, 0.85, a * (0.4 + 0.6 * s[2])))
+
+func draw_ui(c: CanvasItem) -> void:
+	match st:
+		St.TITLE: _d_title(c)
+		St.CREATE: _d_create(c)
+		St.CARDS: _d_cards(c)
+		St.PLAY: _d_hud(c)
+		St.DIALOG: _d_dialog(c)
+		St.CODEX: _d_codex(c)
+		St.PAUSE: _d_pause(c)
+		St.WARP: _d_warp(c)
+		St.SUMMARY: _d_summary(c)
+		St.MINI: mini.draw(c)
+		St.OPTIONS: _d_options(c)
+		St.INFO: _d_info(c)
+		St.SAVES: _d_saves(c)
+		St.LOG: _d_log(c)
+		St.MAP: _d_map(c)
+		St.JOURNEY: _d_journey(c)
+		St.GALLERY: _d_gallery(c)
+		St.PHOTO: _d_photo(c)
+		St.ROLL: _d_roll(c)
+		St.NOTE: _d_note(c)
+		St.MENU: _d_menu(c)
+		St.JOT: _d_jot(c)
+		St.OPEN: _d_open(c)
+	if st in [St.PLAY, St.DIALOG]:
+		var y := 28.0
+		for t in toasts.slice(maxi(0, toasts.size() - 4)):
+			var w: float = font.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20
+			var a: float = clampf(t[1], 0, 1)
+			c.draw_rect(Rect2(628 - w, y, w, 24), Color(0.07, 0.06, 0.14, 0.9 * a))
+			c.draw_rect(Rect2(628 - w, y, 3, 24), Color(C_TEAL, a))
+			_txt(c, Vector2(628 - w + 11, y + 17), t[0], 13, Color(C_TEXT, a))
+			y += 28
+	_d_overlays(c)
+
+func _d_overlays(c: CanvasItem) -> void:
+	if not confirm.is_empty():
+		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.03, 0.02, 0.08, 0.72))
+		_panel(c, Rect2(120, 116, 400, 168))
+		_wrap(c, Vector2(144, 148), 352, str(confirm["t"]), 15, C_TEXT)
+		for i in 2:
+			var r := Rect2(190 + i * 140, 240, 120, 30)
+			_hit(r, "conf", i)
+			c.draw_rect(r, C_AMBER if conf_i == i else Color(1, 1, 1, 0.1))
+			c.draw_string(font, Vector2(r.position.x, r.position.y + 21), ["Yes", "No"][i], HORIZONTAL_ALIGNMENT_CENTER, 120, 15, C_INK if conf_i == i else C_TEXT)
+	var fa := _fx_alpha()
+	if fa > 0.0:
+		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.02, 0.02, 0.06, fa))
+		if fx_phase == 2 and fx_lines.size() > 0:
+			var la: float = clampf(minf(fx_t / 0.35, (fx_hold - fx_t) / 0.35), 0.0, 1.0)
+			c.draw_string(font, Vector2(0, 190), str(fx_lines[0]), HORIZONTAL_ALIGNMENT_CENTER, 640, 26, Color(C_TEXT, la))
+			if fx_lines.size() > 1:
+				c.draw_string(font, Vector2(0, 220), str(fx_lines[1]), HORIZONTAL_ALIGNMENT_CENTER, 640, 14, Color(C_AMBER, la))
+			if fx_lines.size() > 2:
+				c.draw_string(font, Vector2(40, 372), str(fx_lines[2]), HORIZONTAL_ALIGNMENT_CENTER, 560, 12, Color(C_DIM, la))
+
+func _d_title(c: CanvasItem) -> void:
+	_scene_pan(c, "title")
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.06, 0.09, 0.18, 0.35))
+	if not fx_off:
+		for s in stars:
+			if s[1] < 150.0:
+				var a: float = 0.5 * absf(sin(time * (0.5 + s[2]) + s[0]))
+				c.draw_rect(Rect2(s[0], s[1], 1.5, 1.5), Color(1, 0.97, 0.9, a * (0.3 + 0.7 * s[2])))
+		for i in 16:
+			var m: Array = motes[i]
+			var mx: float = fposmod(float(m[0]) * 2.0 + time * (7.0 + float(m[2]) * 10.0), 660.0) - 10.0
+			var my: float = fposmod(float(m[1]) * 2.0 + time * (5.0 + float(m[2]) * 6.0) + sin(time * 0.8 + i) * 8.0, 400.0)
+			c.draw_circle(Vector2(mx, my), 1.2 + float(m[2]), Color(1.0, 0.93, 0.97, 0.35))
+	var items := _title_items()
+	c.draw_rect(Rect2(170, 60, 300, 140 + items.size() * 28), Color(0.09, 0.13, 0.21, 0.55))
+	c.draw_string(font, Vector2(0, 130), "ENVOY", HORIZONTAL_ALIGNMENT_CENTER, 640, 56, C_TEXT)
+	if sim_build:
+		_ctxt(c, 158, "Training Simulator", 16, C_AMBER)
+	elif has_save:
+		_ctxt(c, 158, "Ambassador %s" % slot_name, 15, C_AMBER)
+		var inf: Dictionary = saves_info[slot] if slot < saves_info.size() else { }
+		_ctxt(c, 174, "%s  ·  %s" % [str(inf.get("place", "")), _fmt_time(float(inf.get("pt", 0.0)))], 11, C_DIM)
+	var ta := clampf(st_t / 0.5, 0.0, 1.0) if not fx_off else 1.0
+	_ebar(c, "title", Rect2(210, 188 + menu_i * 28, 220, 26), Color(1, 1, 1, 0.06 * ta))
+	for i in items.size():
+		var sel := i == menu_i
+		_hit(Rect2(210, 188 + i * 28, 220, 26), "menu", i)
+		_ctxt(c, 206 + i * 28, items[i], 18, Color(C_AMBER if sel else C_DIM, ta))
+	_btn(c, Vector2(292, 384), "A", "Select")
+	if kb_mode and not sim_build:
+		c.draw_rect(Rect2(0, 4, 640, 18), Color(0.05, 0.07, 0.14, 0.55))
+		_ctxt(c, 17, "Keyboard: arrows or WASD move  ·  Enter confirm  ·  Esc back or pause  ·  Shift run  ·  C Codex  ·  H hint  ·  M map  ·  L log", 10, C_DIM)
+
+func _d_cards(c: CanvasItem) -> void:
+	var card = cards[card_i]
+	if card.size() > 2 and card[2] != "":
+		_scene_pan(c, card[2])
+	else:
+		_stars(c)
+	var who: String = card[0]
+	var txt: String = Story.fmt(card[1], S)
+	var size := _rsize(16)
+	var tw := 384.0 if who != "sys" else 480.0
+	var th := _rich(null, Vector2.ZERO, tw, txt, 0, size, C_TEXT)
+	var bh := maxf(118.0, th + (52.0 if who != "sys" else 34.0))
+	var box := Rect2(60, 380 - bh, 520, bh)
+	c.draw_rect(box, Color(0.09, 0.13, 0.21, 0.82))
+	c.draw_rect(Rect2(box.position.x, box.position.y, box.size.x, 1.5), Color(C_AMBER, 0.6))
+	var tx := 80.0
+	if who != "sys":
+		_portrait(c, who, Rect2(72, box.position.y + 12, 94, 94))
+		_txt(c, Vector2(180, box.position.y + 26), Story.WHO[who][0], 14, C_AMBER)
+		tx = 180.0
+	_rich(c, Vector2(tx, box.position.y + (34.0 if who != "sys" else 16.0)), tw, txt, int(card_chars), size, C_TEXT)
+	if card_chars >= card[1].length():
+		_btn(c, Vector2(548, 392), "A", "Next")
+	if card_in < 0.45 and not fx_off:
+		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.02, 0.02, 0.06, 1.0 - clampf(card_in / 0.45, 0.0, 1.0)))
+
+func _portrait(c: CanvasItem, who: String, r: Rect2) -> void:
+	var f: String = Story.WHO[who][1]
+	if f != "":
+		c.draw_texture_rect(_face(f), r, false)
+		c.draw_rect(r, C_LINE, false, 1.5)
+
+func _d_hud(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 22), Color(0.09, 0.13, 0.21, 0.6))
+	_txt(c, Vector2(10, 16), M["name"], 13, C_TEXT)
+	var ob := _objective_line()
+	if ob != "" and not sim_mode:
+		c.draw_string(font, Vector2(210, 16), "Now: " + ob, HORIZONTAL_ALIGNMENT_CENTER, 280, 12, C_DIM)
+	if saved_t > 0.0:
+		c.draw_string(font, Vector2(480, 16), "Saved", HORIZONTAL_ALIGNMENT_RIGHT, 150, 12, Color(C_TEAL, clampf(saved_t, 0.0, 1.0) * 0.8))
+	if near != null:
+		var lab: String = near["e"].get("label", "Look")
+		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 44
+		c.draw_rect(Rect2(320 - w / 2, 340, w, 26), Color(0.07, 0.06, 0.14, 0.85))
+		_btn(c, Vector2(320 - w / 2 + 14, 353), "A", lab)
+	if banner_t > 0.0 and not sim_mode:
+		var ba := clampf(minf(banner_t / 0.9, (3.2 - banner_t) / 0.4), 0.0, 1.0)
+		c.draw_rect(Rect2(0, 54, 640, 38), Color(0.05, 0.07, 0.14, 0.42 * ba))
+		c.draw_rect(Rect2(220, 88, 200, 1), Color(C_AMBER, 0.7 * ba))
+		c.draw_string(font, Vector2(0, 80), str(M["name"]), HORIZONTAL_ALIGNMENT_CENTER, 640, 20, Color(C_TEXT, ba))
+	if not obj.is_empty():
+		var sp: Vector2 = (obj["pos"] as Vector2) - _cam()
+		var pulse := 0.6 + 0.4 * sin(time * 4.0)
+		if Rect2(24, 40, 592, 320).has_point(sp):
+			c.draw_arc(sp, 17.0 + 2.0 * pulse, 0, TAU, 28, Color(C_TEAL, 0.25 + 0.4 * pulse), 2.0)
+		else:
+			var ctr := Vector2(320, 200)
+			var dir := (sp - ctr).normalized()
+			var kk := minf(286.0 / maxf(absf(dir.x), 0.001), 150.0 / maxf(absf(dir.y), 0.001))
+			var ap := ctr + dir * kk
+			var sd := Vector2(-dir.y, dir.x)
+			var pts := PackedVector2Array([ap + dir * 14.0, ap - dir * 8.0 + sd * 7.0, ap - dir * 3.0, ap - dir * 8.0 - sd * 7.0])
+			c.draw_colored_polygon(pts, Color(C_TEAL, 0.6 + 0.35 * pulse))
+			pts.append(pts[0])
+			c.draw_polyline(pts, Color(C_INK, 0.85), 1.5)
+
+func _d_dialog(c: CanvasItem) -> void:
+	var who: String = dnode.get("who", "sys")
+	var bgn := str(dnode.get("bg", ""))
+	if bgn != "":
+		_scene_pan(c, bgn)
+		if not fx_off:
+			c.draw_rect(Rect2(0, 0, 640, 26), Color(0.02, 0.02, 0.06, 0.94))
+			c.draw_rect(Rect2(0, 374, 640, 26), Color(0.02, 0.02, 0.06, 0.94))
+	var size := _rsize(15)
+	var has_face: bool = who != "sys" and str(Story.WHO[who][1]) != ""
+	var tx := 132.0 if has_face else 34.0
+	var tw := 478.0 if has_face else 572.0
+	var head := 30.0 if who != "sys" else 14.0
+	var full: String = dpages[dpage]
+	var th := _rich(null, Vector2.ZERO, tw, full, 0, size, C_TEXT)
+	var bh := maxf(108.0, head + th + 12.0)
+	var box := Rect2(16, 388 - bh, 608, bh)
+	var ba: float = BOXA[clampi(_c("boxa"), 0, 3)]
+	_panel_a(c, box, ba)
+	if who != "sys":
+		if has_face:
+			_portrait(c, who, Rect2(22, box.position.y + 6, 96, 96))
+		var nm: String = Story.WHO[who][0]
+		_txt(c, Vector2(tx, box.position.y + 22), nm, 14, C_AMBER)
+		c.draw_rect(Rect2(tx, box.position.y + 26, font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, 1), Color(C_AMBER, 0.5))
+	_rich(c, Vector2(tx, box.position.y + head), tw, full, int(dchars), size, C_TEXT if who != "sys" else Color("cad4e5"), dterm_ranges)
+	if not fx_off:
+		var lk := "L" if kb_mode else "L1"
+		var hint := lk + " log"
+		if dterm_id != "" and dmode == "text":
+			hint = "%s: %s    %s log" % [_gl("Y"), str(jdata[dterm_id]["title"]), lk]
+		c.draw_string(font, Vector2(box.end.x - 310, box.position.y + 16), hint, HORIZONTAL_ALIGNMENT_RIGHT, 300, 11, Color(C_DIM, 0.75))
+	if dmode == "choice":
+		var n := dchoices.size()
+		var rh := float(size + 9)
+		var h := n * rh + 12.0
+		var r := Rect2(16, box.position.y - 4 - h, 608, h)
+		_panel_a(c, r, maxf(ba, 0.9))
+		var ak: Dictionary = S.get("ak", { })
+		for i in n:
+			var y := r.position.y + 6 + i * rh
+			var ch: Dictionary = dchoices[i]
+			_hit(Rect2(r.position.x + 4, y, r.size.x - 8, rh), "choice", i)
+			var asked: bool = ak.has(_ckey(ch))
+			if i == dsel:
+				_ebar(c, "choice" + dnode_id, Rect2(r.position.x + 4, y, r.size.x - 8, rh), Color(C_AMBER, 0.18))
+				_txt(c, Vector2(r.position.x + 12, y + rh - 7), ">", 15, C_AMBER)
+			c.draw_string(rfont, Vector2(r.position.x + 28, y + rh - 7), str(ch["t"]), HORIZONTAL_ALIGNMENT_LEFT, 530, size, C_TEXT if i == dsel else (Color(C_DIM, 0.55) if asked else C_DIM))
+			if _major(ch):
+				var dp := Vector2(r.end.x - 20, y + rh / 2.0)
+				c.draw_colored_polygon(PackedVector2Array([dp + Vector2(0, -6), dp + Vector2(6, 0), dp + Vector2(0, 6), dp + Vector2(-6, 0)]), C_AMBER)
+			elif asked:
+				c.draw_string(font, Vector2(r.end.x - 70, y + rh - 8), "asked", HORIZONTAL_ALIGNMENT_RIGHT, 56, 10, Color(C_DIM, 0.6))
+	elif dchars >= full.length():
+		if int(time * 2.5) % 2 == 0:
+			c.draw_colored_polygon(PackedVector2Array([Vector2(600, 372), Vector2(612, 372), Vector2(606, 380)]), C_AMBER)
+
+func _d_pause(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.03, 0.02, 0.08, 0.7))
+	var items := _pause_items()
+	var h := 86.0 + items.size() * 25.0
+	var top := 200.0 - h / 2.0
+	_panel(c, Rect2(180, top, 280, h))
+	_ctxt(c, top + 30, "Paused", 19, C_TEXT)
+	var ob := _objective_line()
+	if ob != "":
+		c.draw_string(font, Vector2(190, top + 50), "Now: " + ob, HORIZONTAL_ALIGNMENT_CENTER, 260, 12, C_TEAL)
+	_ebar(c, "pause", Rect2(190, top + 78.0 + menu_i * 25.0 - 18, 260, 24), Color(1, 1, 1, 0.07))
+	for i in items.size():
+		var y := top + 78.0 + i * 25.0
+		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
+		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
+
+const VERSION := "1.3.5"
+const SLOTS := 3
+const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "earth", "tessera"]
+const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "tz_out"]
+const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1,
+	"tsize": 0, "font": 0, "boxa": 2, "bright": 5, "flash": 1, "cb": 0, "fps": 0, "swap": 0, "glyph": 0, "dz": 1, "rumble": 1, "hudhint": 0 }
+const SET_PAGES := ["Game", "Display", "Sound", "Controls"]
+const SET_ROWS := {
+	"Game": [["speed", "Text speed", ["Normal", "Fast", "Instant"]], ["auto", "Auto-advance text", ["Off", "On"]], ["run", "Always run", ["Off", "On"]],
+		["diff", "Puzzle difficulty", ["Standard", "Relaxed"]], ["skipok", "Offer to skip a puzzle", ["Off", "On"]], ["compass", "Objective arrow", ["Off", "On"]], ["marks", "Mark unexamined things", ["Off", "On"]]],
+	"Display": [["tsize", "Text size", ["Normal", "Large"]], ["font", "Reading font", ["Standard", "Dyslexia-friendly"]], ["boxa", "Dialogue box", ["Light", "Medium", "Solid", "Opaque"]],
+		["bright", "Brightness", 11], ["flash", "Flashes and shake", ["Off", "On"]], ["cb", "Colour-blind cues", ["Off", "On"]], ["fps", "Battery saver (40 fps)", ["Off", "On"]]],
+	"Sound": [["music", "Music", 11], ["sound", "Effects", 11], ["voice", "Voices", 11], ["amb", "Ambience", 11]],
+	"Controls": [["swap", "Swap confirm and back", ["Off", "On"]], ["glyph", "Button labels", ["Xbox", "PlayStation", "Nintendo"]], ["dz", "Stick deadzone", ["Small", "Normal", "Large"]],
+		["rumble", "Rumble", ["Off", "On"]], ["hudhint", "Button hints", ["Fade", "Always", "Off"]], ["@controls", "Controls list", 0], ["@howto", "How to play", 0]],
+}
+const BOXA := [0.6, 0.8, 0.94, 1.0]
+const TIPS := ["Hold {Run} to run.", "{Map} opens the map. Places you have visited can be reached from there.", "{Log} opens the conversation log, if you missed a line.",
+	"Hold {R1} during a conversation to fast-forward.", "{Y} asks for a hint: a nudge, a clearer hint, or a straight answer.", "A small diamond marks a choice that will last.",
+	"The game saves after every conversation and every door.", "{X} opens the Codex. New entries are marked with a dot.", "Track a mission in the Codex with {A} to point the arrow at it.",
+	"Photo mode is in the pause menu.", "Settings has four pages. {L1} and {R1} turn them."]
+var cfg: Dictionary = CFG_DEF.duplicate()
+var vol_music: int:
+	get:
+		return _c("music")
+	set(v):
+		cfg["music"] = v
+var vol_sound: int:
+	get:
+		return _c("sound")
+	set(v):
+		cfg["sound"] = v
+var text_speed: int:
+	get:
+		return _c("speed")
+	set(v):
+		cfg["speed"] = v
+var voice_on: bool:
+	get:
+		return _c("voice") > 0
+	set(v):
+		cfg["voice"] = 8 if v else 0
+var rfont: Font
+var dys_font: Font = null
+var hits: Array = []
+var tap_frame := -1
+var saves_mode := ""
+var saves_prev := ""
+var saves_i := 0
+var saves_info: Array = []
+var saves_src := -1
+var chapter_file := ""
+var ngp_on := false
+var ngp_j: Array = []
+var shown_loc := ""
+var set_page := 0
+var menu_items: Array = []
+var menu_title := ""
+var menu_back: int = 0
+var menu_sel := 0
+var note_lines: Array = []
+var note_back: int = 0
+var note_t := 0.0
+var note_done: Callable = Callable()
+var notices: Array = []
+var megan_shown := false
+var info_action: Callable = Callable()
+var info_msg := ""
+var trace: Array = []
+var beat := 0
+var wd_thread: Thread = null
+var wd_run := true
+var wd_fired := false
+var last_wall := 0.0
+var gal: Dictionary = { "scenes": [], "music": [] }
+var gal_dirty := false
+var ingame := false
+var conf_no: Callable = Callable()
+var end_world := ""
+var kb_mode := false
+var kb_frame := -9
+
+
+
+
+
+
+var last_when := 0
+var hand_font: Font = null
+var second: Dictionary = { }
+
+const NOTE_KINDS := ["Something looked wrong", "Text or wording", "Confusing, or I got stuck", "Sound", "Too slow or too fast", "I loved this", "Something else"]
+var jot_kind := ""
+var jot_text := ""
+var jot_img: Image = null
+var jot_back: int = 3
+
+
+
+var dlog: Array = []
+var dnode_id := ""
+var choice_t := 0.0
+var auto_t := 0.0
+var ff_t := 0.0
+var major_ok := false
+var dterm_id := ""
+var dterm_ranges: Array = []
+var pause_back: int = 3
+var codex_back: int = 3
+var log_back: int = 3
+var log_scroll := 0
+var banner_t := 0.0
+var banner_s := ""
+var cam_look := Vector2.ZERO
+var amb: AudioStreamPlayer = null
+var cur_amb := ""
+var amb_want := ""
+var wx := ""
+var mark_t := 0.0
+var marks: Dictionary = { }
+var md_where: Dictionary = { }
+var obj: Dictionary = { }
+var push_t := 0.0
+var obj_show_t := 0.0
+var fx_quick := false
+var tip_i := 0
+var photo_off := Vector2.ZERO
+var photo_cap := 0
+var photo_msg := 0.0
+var photo_path := ""
+
+
+
+var warp_travel := false
+var warp_lines: Array = []
+
+
+
+
+var prev_st := -1
+var st_t := 0.0
+var idle_t := 0.0
+var ease_y: Dictionary = { }
+
+
+
+var map_tex: Dictionary = { }
+var gcol: Dictionary = { }
+var travel: Array = []
+var travel_i := 0
+var jr_tab := 0
+var jr_scroll := 0
+var gal_tab := 0
+var gal_i := 0
+var gal_view := false
+var roll_t := 0.0
+var roll_lines: Array = []
+var jworld_tot: Dictionary = { }
+
+
+
+
+
+
+
+
+var open_t := 0.0
+
+const SOFT := "luaovhksfeqARKNPYJOQ12358 9UyEXS"
+
+
+
+func _c(k: String) -> int:
+	return int(cfg.get(k, CFG_DEF.get(k, 0)))
+
+func _boot_extras() -> void:
+	rfont = font
+	_fix_journal()
+	if ResourceLoader.exists("res://font/opendyslexic.woff"):
+		dys_font = load("res://font/opendyslexic.woff")
+	amb = AudioStreamPlayer.new()
+	amb.volume_db = -60
+	add_child(amb)
+	if AudioServer.get_bus_index("Music") < 0:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, "Music")
+	for p in mus:
+		var mp: AudioStreamPlayer = p
+		mp.bus = "Music"
+	for i in 40:
+		motes.append([randf() * 320.0, randf() * 200.0, randf()])
+	_load_gallery()
+	_index_missions()
+	_apply_cfg()
+	Input.joy_connection_changed.connect(_on_joy)
+	kb_mode = Input.get_connected_joypads().is_empty()
+	for pair in [["esc", KEY_ESCAPE], ["run", KEY_SHIFT], ["map", KEY_M], ["log", KEY_L]]:
+		if not InputMap.has_action(pair[0]):
+			InputMap.add_action(pair[0])
+			var ke := InputEventKey.new()
+			ke.physical_keycode = pair[1]
+			InputMap.action_add_event(pair[0], ke)
+	_check_files()
+	_check_last_run()
+	if ResourceLoader.exists("res://font/caveat.woff"):
+		hand_font = load("res://font/caveat.woff")
+	if FileAccess.file_exists("res://second.json"):
+		var sd = JSON.parse_string(FileAccess.get_file_as_string("res://second.json"))
+		if sd is Dictionary:
+			second = sd
+	if not fx_off and not sim_build:
+		st = St.OPEN
+		open_t = 0.0
+	_tr("boot " + VERSION)
+	if not fx_off:
+		wd_thread = Thread.new()
+		wd_thread.start(_watchdog)
+	_latest_slot()
+
+func _apply_cfg() -> void:
+	rfont = dys_font if (_c("font") == 1 and dys_font != null) else font
+	Engine.max_fps = 40 if _c("fps") == 1 else 0
+	var b: float = 0.7 + 0.06 * _c("bright")
+	if world != null:
+		world.modulate = Color(b, b, b)
+		ui.modulate = Color(b, b, b)
+	var dz: float = [0.25, 0.45, 0.6][clampi(_c("dz"), 0, 2)]
+	for a in ["left", "right", "up", "down"]:
+		InputMap.action_set_deadzone(a, dz)
+	_bind_ab()
+	_apply_volume()
+	if amb != null:
+		amb.volume_db = (-24.0 + _vol_db(_c("amb"))) if _c("amb") > 0 else -80.0
+
+func _bind_ab() -> void:
+	var sw: bool = _c("swap") == 1
+	var want := { "ok": JOY_BUTTON_B if sw else JOY_BUTTON_A, "back": JOY_BUTTON_A if sw else JOY_BUTTON_B }
+	for act in want:
+		for ev in InputMap.action_get_events(act):
+			if ev is InputEventJoypadButton:
+				InputMap.action_erase_event(act, ev)
+		var e := InputEventJoypadButton.new()
+		e.button_index = want[act]
+		InputMap.action_add_event(act, e)
+
+func _gl(letter: String) -> String:
+
+	var l := letter
+	if kb_mode:
+		return str({ "A": "Enter", "B": "Esc", "X": "C", "Y": "H", "L1": "Q", "R1": "E", "Start": "Esc", "Run": "Shift", "Map": "M", "Log": "L" }.get(l, l))
+	if l == "Run":
+		l = "B"
+	elif l == "Map":
+		return "L1"
+	elif l == "Log":
+		return "R1"
+	if _c("swap") == 1:
+		if l == "A":
+			l = "B"
+		elif l == "B":
+			l = "A"
+	var g := _c("glyph")
+	if g == 2:
+		l = str({ "A": "B", "B": "A", "X": "Y", "Y": "X" }.get(l, l))
+	elif g == 1:
+		l = str({ "A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "Start": "Options" }.get(l, l))
+	return l
+
+func _gtxt(s: String) -> String:
+	for k in ["A", "B", "X", "Y", "L1", "R1", "Start", "Run", "Map", "Log"]:
+		s = s.replace("{" + k + "}", _gl(k))
+	return s
+
+func _controls() -> Array:
+	if kb_mode:
+		return ["Arrow keys or W A S D      Move, choose", "Enter or Space      Talk, look, confirm, next line", "Shift (hold)      Run", "Esc      Pause while playing; back in menus",
+			"C or Tab      Codex and missions", "H      Hint; in a conversation, look up a term", "M      Map and travel", "L      Conversation log", "Q and E      Turn pages and tabs; hold E to fast-forward",
+			"Mouse      Click menus, choices and text; right-click goes back", "Typing      Names can be typed straight from the keyboard"]
+	return ["Left stick / D-pad      Move, choose", _gl("A") + "      Talk, look, confirm, next line", _gl("B") + " (hold)      Run", _gl("B") + "      Back; also next line",
+		_gl("X") + "      Codex and missions", _gl("Y") + "      Hint; in a conversation, look up a term", "L1      Map and travel; in a conversation, the log",
+		"R1      Conversation log; hold in a conversation to fast-forward", _gl("Start") + "      Pause", "Touch screen      Tap menus, choices and text"]
+
+func _howto() -> Array:
+	return ["You are an ambassador. There is no combat and no way to lose.", "Walk up to people and things and press " + _gl("A") + ".", "Conversations offer choices. Some of them last; those carry a small diamond.",
+		"Missions and everything you learn are kept in the Codex (" + _gl("X") + ").", "Stuck? " + _gl("Y") + " offers a nudge, a clearer hint, or the answer.",
+		"The arrow at the edge of the screen points to the mission you are tracking.", _gl("Map") + " opens the map. You can travel to places you have already been.",
+		"The game saves by itself after every conversation and every door.", "Stop whenever you like. Chapter endings are good places to rest."]
+
+func _rumble(weak: float, strong: float, dur: float) -> void:
+	if _c("rumble") == 0 or fx_off:
+		return
+	for j in Input.get_connected_joypads():
+		Input.start_joy_vibration(j, weak, strong, dur)
+
+func _tr(s: String) -> void:
+	trace.append("%7.1f %s" % [Time.get_ticks_msec() / 1000.0, s])
+	if trace.size() > 80:
+		trace = trace.slice(trace.size() - 80)
+
+func _docs_dir() -> String:
+	var base := OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	if base == "":
+		var home := OS.get_environment("HOME")
+		base = home.path_join("Documents") if home != "" else OS.get_user_data_dir()
+	var p := base.path_join("Envoy")
+	DirAccess.make_dir_recursive_absolute(p)
+	return p
+
+func _fmt_time(pt: float) -> String:
+	var mins := int(pt / 60.0)
+	return "%dh %02dm" % [mins / 60, mins % 60]
+
+func _fmt_when(unix: int) -> String:
+	if unix <= 0:
+		return ""
+	var bias: int = int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	var dt := Time.get_datetime_dict_from_unix_time(unix + bias)
+	var mon: String = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][int(dt["month"]) - 1]
+	return "%d %s, %02d:%02d" % [int(dt["day"]), mon, int(dt["hour"]), int(dt["minute"])]
+
+func _set_rows() -> Array:
+	var rows: Array = SET_ROWS[SET_PAGES[set_page]].duplicate()
+	rows.append(["@reset", "Reset this page", 0])
+	rows.append(["@back", "Back", 0])
+	return rows
+
+func _leave_options() -> void:
+	_sfx("back", -10)
+	menu_i = menu_keep
+	st = opt_back
+
+func _note(lines: Array, back: int, done: Callable = Callable()) -> void:
+	note_lines = lines
+	note_back = back
+	note_done = done
+	note_t = 0.0
+	st = St.NOTE
+
+func _u_note(d: float) -> void:
+	note_t += d
+	if (note_t > 0.8 or fx_off) and (_just("ok") or _just("back")):
+		_sfx("ok", -10)
+		st = note_back
+		if note_done.is_valid():
+			note_done.call()
+
+func _d_note(c: CanvasItem) -> void:
+	_scene(c, "title", 0.62)
+	var h := 60.0 + note_lines.size() * 24.0
+	var top := 200.0 - h / 2.0
+	c.draw_rect(Rect2(70, top, 500, h), Color(0.09, 0.13, 0.21, 0.72))
+	c.draw_rect(Rect2(70, top, 500, 1.5), Color(C_AMBER, 0.6))
+	c.draw_rect(Rect2(70, top + h - 1.5, 500, 1.5), Color(C_AMBER, 0.6))
+	for i in note_lines.size():
+		var a: float = clampf((note_t - i * 0.3) / 0.6, 0.0, 1.0) if not fx_off else 1.0
+		_ctxt(c, top + 46 + i * 24, str(note_lines[i]), 17 if i == 0 else 15, Color(C_AMBER if i == 0 else C_TEXT, a))
+	if note_t > 0.8:
+		_btn(c, Vector2(290, top + h + 24), "A", "Continue")
+
+func _open_menu(title: String, items: Array, back: int) -> void:
+	menu_title = title
+	menu_items = items
+	menu_back = back
+	menu_sel = 0
+	st = St.MENU
+
+func _u_menu() -> void:
+	if _u_confirm():
+		return
+	var n := menu_items.size()
+	if _rep("down"):
+		menu_sel = (menu_sel + 1) % n
+		_sfx("move", -12)
+	if _rep("up"):
+		menu_sel = (menu_sel + n - 1) % n
+		_sfx("move", -12)
+	if _just("back") or _just("pause"):
+		_sfx("back", -10)
+		st = menu_back
+		return
+	if _just("ok"):
+		_sfx("ok", -10)
+		var cb: Callable = menu_items[mini(menu_sel, n - 1)][1]
+		cb.call()
+
+func _d_menu(c: CanvasItem) -> void:
+	_scene(c, "space_transit", 0.5)
+	_ctxt(c, 46, menu_title, 22, C_TEXT)
+	var n := menu_items.size()
+	_panel(c, Rect2(170, 70, 300, 30 + n * 28))
+	_ebar(c, "list", Rect2(176, 102.0 + menu_sel * 28.0 - 19, 288, 26), Color(1, 1, 1, 0.08))
+	for i in n:
+		var y := 102.0 + i * 28.0
+		_hit(Rect2(176, y - 19, 288, 26), "list", i)
+		_ctxt(c, y, str(menu_items[i][0]), 15, C_AMBER if i == menu_sel else C_DIM)
+	var bx := 250.0
+	bx += _btn(c, Vector2(bx, 384), "A", "Select")
+	_btn(c, Vector2(bx, 384), "B", "Back")
+
+func _slot_path(i: int) -> String:
+	return "user://envoy_save.json" if i == 0 else "user://envoy_save_%d.json" % (i + 1)
+
+func _read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if d is Dictionary and d.has("S") and (d["S"] is Dictionary) and maps.has(d.get("map", "")):
+		return d
+	return null
+
+func _slot_info(i: int) -> Dictionary:
+	var d: Variant = _read_json(_slot_path(i))
+	if d == null:
+		d = _read_json(_slot_path(i) + ".bak")
+	if d == null:
+		return { "ok": false }
+	var s: Dictionary = d["S"]
+	var lk = d.get("look", { })
+	var her: bool = (lk is Dictionary) and int(lk.get("avatar", 0)) == 1
+	return { "ok": true, "name": str(d.get("name", "")), "her": her, "place": str(maps[d["map"]]["name"]), "pt": float(s.get("pt", 0.0)), "when": int(d.get("when", 0)),
+		"done": bool(s.get("earth_done", false)) or bool(s.get("tessera_done", false)), "snaps": s.get("snaps", []), "j": s.get("j", []), "look": lk }
+
+func _refresh_saves() -> void:
+	saves_info = []
+	for i in SLOTS:
+		saves_info.append(_slot_info(i))
+
+func _any_save() -> bool:
+	for inf in saves_info:
+		if inf["ok"]:
+			return true
+	return false
+
+func _any_done() -> bool:
+	for inf in saves_info:
+		if inf["ok"] and inf["done"]:
+			return true
+	return false
+
+func _latest_slot() -> void:
+	_refresh_saves()
+	var best := 0
+	var bw := -1
+	for i in SLOTS:
+		var inf: Dictionary = saves_info[i]
+		if inf["ok"] and int(inf["when"]) > bw:
+			bw = int(inf["when"])
+			best = i
+	_set_slot(best)
+
+func _delete_slot(i: int) -> void:
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return
+	var p := _slot_path(i).get_file()
+	for ext in ["", ".bak", ".tmp"]:
+		if dir.file_exists(p + ext):
+			dir.remove(p + ext)
+	for fn in dir.get_files():
+		if fn.begins_with("envoy_ch_%d_" % (i + 1)):
+			dir.remove(fn)
+	_refresh_saves()
+
+func _copy_slot(a: int, b: int) -> void:
+	_delete_slot(b)
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return
+	dir.copy(_slot_path(a), _slot_path(b))
+	for fn in dir.get_files():
+		if fn.begins_with("envoy_ch_%d_" % (a + 1)):
+			dir.copy("user://" + fn, "user://" + fn.replace("envoy_ch_%d_" % (a + 1), "envoy_ch_%d_" % (b + 1)))
+	_refresh_saves()
+
+func _open_saves(mode: String) -> void:
+	saves_mode = mode
+	_refresh_saves()
+	saves_i = slot
+	st = St.SAVES
+
+func _saves_title() -> String:
+	return { "load": "Load game", "new": "New game: choose a save", "copy": "Copy Save %d to..." % (saves_src + 1), "chapter": "Replay a chapter: choose a save to use",
+		"export": "Export a save", "import": "Import a save" }.get(saves_mode, "Saves")
+
+func _continue_game() -> void:
+	var mid := func ():
+		if _load():
+			st = St.PLAY
+			ingame = true
+			_music(M["music"])
+			var ob := _objective_line()
+			fx_lines = [str(M["name"]), ("Now: " + ob) if ob != "" else "Ambassador " + pname, _tip()]
+		else:
+			st = St.TITLE
+	var after := func ():
+		var line := _away_line()
+		if line != "" and st == St.PLAY:
+			nodes["_away"] = { "who": "quill", "t": line, "to": "" }
+			start_dialog("_away")
+	_fade(mid, 2.4, [], 0.0, after)
+	fx_quick = not fx_off
+
+func _begin_new() -> void:
+	ngp_on = false
+	if _any_done():
+		var src: Dictionary = { }
+		for inf in saves_info:
+			if inf["ok"] and inf["done"] and (src.is_empty() or int(inf["when"]) > int(src["when"])):
+				src = inf
+		ngp_j = (src["j"] as Array).duplicate()
+		var yes := func ():
+			ngp_on = true
+			_to_create()
+		var no := func ():
+			_to_create()
+		_ask("New Game Plus: start with the Codex you have already filled in?", yes, no)
+	else:
+		_to_create()
+
+func _u_saves() -> void:
+	if _u_confirm():
+		return
+	if _rep("down"):
+		saves_i = (saves_i + 1) % SLOTS
+		_sfx("move", -12)
+	if _rep("up"):
+		saves_i = (saves_i + SLOTS - 1) % SLOTS
+		_sfx("move", -12)
+	var inf: Dictionary = saves_info[saves_i]
+	var full: bool = inf["ok"]
+	var who: String = " (%s)" % inf["name"] if full else ""
+	var i := saves_i
+	if _just("back"):
+		_sfx("back", -10)
+		if saves_mode == "copy":
+			saves_mode = saves_prev
+		else:
+			menu_i = 0
+			st = St.TITLE
+			_latest_slot()
+		return
+	if (saves_mode == "load" or saves_mode == "new") and full:
+		if _just("journal"):
+			saves_src = i
+			saves_prev = saves_mode
+			saves_mode = "copy"
+			_sfx("ok", -10)
+			return
+		if _just("hint"):
+			_ask("Delete Save %d%s? This cannot be undone." % [i + 1, who], func ():
+				_delete_slot(i)
+				_latest_slot())
+			return
+	if not _just("ok"):
+		return
+	_sfx("ok", -10)
+	match saves_mode:
+		"load":
+			if full:
+				_set_slot(i)
+				_continue_game()
+		"new":
+			var go := func ():
+				_set_slot(i)
+				_begin_new()
+			if full:
+				_ask("Start a new game in Save %d? The game there%s will be replaced once you begin." % [i + 1, who], go)
+			else:
+				go.call()
+		"copy":
+			if i != saves_src:
+				var cp := func ():
+					_copy_slot(saves_src, i)
+					saves_mode = saves_prev
+				if full:
+					_ask("Replace Save %d%s with a copy of Save %d?" % [i + 1, who, saves_src + 1], cp)
+				else:
+					cp.call()
+		"chapter":
+			var ch := func ():
+				_delete_slot(i)
+				var dir := DirAccess.open("user://")
+				if dir != null:
+					dir.copy(chapter_file, _slot_path(i))
+				_set_slot(i)
+				_continue_game()
+			if full:
+				_ask("Replace Save %d%s with this chapter?" % [i + 1, who], ch)
+			else:
+				ch.call()
+		"export":
+			if full:
+				var dest := _docs_dir().path_join("envoy-save-%d.json" % (i + 1))
+				var dir2 := DirAccess.open("user://")
+				var ok2: bool = dir2 != null and dir2.copy(_slot_path(i), dest) == OK
+				_note(["Save exported" if ok2 else "The save could not be exported", "", dest], St.SAVES)
+		"import":
+			var src := _docs_dir().path_join("envoy-save-%d.json" % (i + 1))
+			var d: Variant = _read_json(src)
+			if d == null:
+				_note(["Nothing to import for Save %d" % (i + 1), "", "Put a file with this name here first:", src], St.SAVES)
+			else:
+				var im := func ():
+					_delete_slot(i)
+					var f := FileAccess.open(_slot_path(i), FileAccess.WRITE)
+					if f:
+						f.store_string(FileAccess.get_file_as_string(src))
+						f.close()
+					_refresh_saves()
+				if full:
+					_ask("Replace Save %d%s with the imported file?" % [i + 1, who], im)
+				else:
+					im.call()
+
+func _d_saves(c: CanvasItem) -> void:
+	_scene(c, "title", 0.6)
+	_ctxt(c, 46, _saves_title(), 22, C_TEXT)
+	for i in SLOTS:
+		var r := Rect2(70, 62 + i * 98, 500, 88)
+		var sel := i == saves_i
+		_hit(r, "slot", i)
+		_panel(c, r)
+		if sel:
+			c.draw_rect(r, Color(C_AMBER, 0.14))
+			c.draw_rect(r, C_AMBER, false, 2.0)
+		var inf: Dictionary = saves_info[i] if i < saves_info.size() else { "ok": false }
+		_txt(c, Vector2(r.position.x + 14, r.position.y + 22), "Save %d" % (i + 1), 13, C_TEAL)
+		if not inf["ok"]:
+			_txt(c, Vector2(r.position.x + 96, r.position.y + 52), "Empty", 18, C_DIM)
+			continue
+		var fc := "ev_f" if (inf["her"] and _has_her()) else "ev"
+		c.draw_texture_rect(_face(fc), Rect2(r.position.x + 14, r.position.y + 28, 52, 52), false)
+		_txt(c, Vector2(r.position.x + 82, r.position.y + 40), "Ambassador " + str(inf["name"]), 18, C_TEXT)
+		_txt(c, Vector2(r.position.x + 82, r.position.y + 60), str(inf["place"]), 14, C_AMBER)
+		_txt(c, Vector2(r.position.x + 82, r.position.y + 78), "Played %s      Last played %s" % [_fmt_time(inf["pt"]), _fmt_when(inf["when"])], 12, C_DIM)
+		if inf["done"]:
+			c.draw_string(font, Vector2(r.position.x + 330, r.position.y + 22), "Story finished", HORIZONTAL_ALIGNMENT_RIGHT, 156, 12, C_TEAL)
+	var bx := 110.0
+	bx += _btn(c, Vector2(bx, 384), "A", "Choose")
+	if saves_mode == "load" or saves_mode == "new":
+		bx += _btn(c, Vector2(bx, 384), "X", "Copy")
+		bx += _btn(c, Vector2(bx, 384), "Y", "Delete")
+	_btn(c, Vector2(bx, 384), "B", "Back")
+
+func _to_title() -> void:
+	menu_i = 0
+	st = St.TITLE
+	ingame = false
+	_latest_slot()
+	_music("title")
+
+func _quit() -> void:
+	wd_run = false
+	if st == St.PLAY:
+		_save()
+	_save_gallery()
+	get_tree().quit()
+
+func _open_extras() -> void:
+	_refresh_saves()
+	var items := [["Gallery  (new on display)" if _gal_any_new() else "Gallery", Callable(self, "_open_gallery")]]
+	if _any_done():
+		items.append(["Replay a chapter", Callable(self, "_open_chapters")])
+	items.append(["Export a save", Callable(self, "_open_saves").bind("export")])
+	items.append(["Import a save", Callable(self, "_open_saves").bind("import")])
+	items.append(["How to play", Callable(self, "_extras_info").bind(0)])
+	items.append(["Credits", Callable(self, "_extras_info").bind(1)])
+	items.append(["Back", Callable(self, "_to_title")])
+	_open_menu("Extras", items, St.TITLE)
+
+func _extras_info(k: int) -> void:
+	if k == 0:
+		_open_info("How to play", _howto(), St.MENU)
+	else:
+		_open_info("Credits", _credits(), St.MENU)
+
+func _open_chapters() -> void:
+	var items := []
+	for i in SLOTS:
+		var inf: Dictionary = saves_info[i]
+		if not inf["ok"] or not inf["done"]:
+			continue
+		for lc in inf["snaps"]:
+			var path := "user://envoy_ch_%d_%s.json" % [i + 1, lc]
+			if FileAccess.file_exists(path):
+				items.append(["%s: %s" % [inf["name"], str(lc).capitalize()], Callable(self, "_pick_chapter").bind(path)])
+	items.append(["Back", Callable(self, "_open_extras")])
+	_open_menu("Replay a chapter", items, St.TITLE)
+
+func _pick_chapter(path: String) -> void:
+	chapter_file = path
+	_open_saves("chapter")
+
+func _flush_trace() -> void:
+	var f := FileAccess.open("user://envoy_trace.log", FileAccess.WRITE)
+	if f:
+		f.store_string("\n".join(PackedStringArray(trace)))
+
+func _watchdog() -> void:
+
+	while wd_run:
+		OS.delay_msec(1000)
+		var b := beat
+		if b > 0 and Time.get_ticks_msec() - b > 8000 and not wd_fired:
+			wd_fired = true
+			var f := FileAccess.open("user://envoy_hang.txt", FileAccess.WRITE)
+			if f:
+				f.store_string("Envoy %s stopped responding at %s\nstate %d, map %s, line %s\n" % [VERSION, Time.get_datetime_string_from_system(), st, map_id, dnode_id])
+				f.close()
+
+func _exit_tree() -> void:
+	wd_run = false
+	if wd_thread != null and wd_thread.is_started():
+		wd_thread.wait_to_finish()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		wd_run = false
+		if st == St.PLAY:
+			_save()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if st == St.PLAY and not fx_off:
+			_save()
+			_open_pause(St.PLAY)
+
+func _on_joy(_device: int, connected: bool) -> void:
+	if not connected and st == St.PLAY and not fx_off:
+		_open_pause(St.PLAY)
+		toasts.append(["Controller disconnected", 5.0])
+
+func _wake_check() -> void:
+	var now := Time.get_unix_time_from_system()
+	if last_wall > 0.0 and now - last_wall > 5.0 and not fx_off:
+		_tr("gap %.0f s" % (now - last_wall))
+		if st == St.PLAY:
+			_open_pause(St.PLAY)
+	last_wall = now
+	if wd_fired:
+
+		wd_fired = false
+		_tr("recovered from a long hitch")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://envoy_hang.txt"))
+
+func _check_files() -> void:
+	if not FileAccess.file_exists("res://manifest.json"):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://manifest.json"))
+	if not (d is Array):
+		return
+	var missing := 0
+	for p in d:
+		if not ResourceLoader.exists("res://" + str(p)):
+			missing += 1
+	if missing > 0:
+		notices.append(["Some game files are missing", "", "%d of %d files could not be found." % [missing, (d as Array).size()], "The download may be incomplete. Please copy the game again."])
+
+func _check_last_run() -> void:
+	if FileAccess.file_exists("user://envoy_hang.txt"):
+		var dir := DirAccess.open("user://")
+		if dir != null:
+			dir.rename("envoy_hang.txt", "envoy_hang_last.txt")
+		notices.append(["Envoy stopped responding last time", "", "Your game is safe. It saves after every conversation and every door.", "A note about what happened has been kept.",
+			"If it happens again, choose Report a problem in the pause menu."])
+
+func _report_lines() -> Array:
+	return ["Version      " + VERSION, "Save      %d, Ambassador %s" % [slot + 1, pname], "Place      %s [%s]" % [str(M.get("name", "")), map_id],
+		"Position      %d, %d" % [int(ppos.x / TS), int(ppos.y / TS)], "Last line      " + dnode_id, "Playtime      " + _fmt_time(float(S.get("pt", 0.0))), "",
+		"Take a photo of this screen, or save a report file to send."]
+
+func _open_report() -> void:
+	_open_info("Report a problem", _report_lines(), St.PAUSE)
+	info_action = func ():
+		var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+		var path := _docs_dir().path_join("envoy-report-%s.txt" % stamp)
+		var txt := "\n".join(PackedStringArray(_report_lines().slice(0, 6))) + "\n\nRecent events:\n" + "\n".join(PackedStringArray(trace)) + "\n"
+		for extra in ["user://envoy_hang_last.txt", "user://logs/godot.log"]:
+			if FileAccess.file_exists(extra):
+				var body := FileAccess.get_file_as_string(extra)
+				txt += "\n---- %s ----\n%s\n" % [extra, body.substr(maxi(0, body.length() - 6000))]
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		if f:
+			f.store_string(txt)
+			f.close()
+			info_msg = "Saved: " + path
+		else:
+			info_msg = "The report could not be saved. A photo of this screen will do."
+
+func _load_gallery() -> void:
+	if FileAccess.file_exists("user://envoy_gallery.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("user://envoy_gallery.json"))
+		if d is Dictionary and d.get("scenes") is Array and d.get("music") is Array:
+			gal = d
+			for bad in ["oum_arrival", "lowtide_night", "woven_light"]:
+				gal["scenes"].erase(bad)
+			if not (gal.get("seen") is Array):
+				var sn := []
+				for x in gal["scenes"]:
+					sn.append("s:" + str(x))
+				for x in gal["music"]:
+					sn.append("m:" + str(x))
+				gal["seen"] = sn
+				gal_dirty = true
+
+func _save_gallery() -> void:
+	if not gal_dirty:
+		return
+	gal_dirty = false
+	var f := FileAccess.open("user://envoy_gallery.json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(gal))
+
+func _gal_new(key: String) -> bool:
+	return not (gal.get("seen", []) as Array).has(key)
+
+func _gal_any_new() -> bool:
+	for x in gal["scenes"]:
+		if _gal_new("s:" + str(x)):
+			return true
+	for x in gal["music"]:
+		if _gal_new("m:" + str(x)):
+			return true
+	return false
+
+func _gal_mark(key: String) -> void:
+	if not (gal.get("seen") is Array):
+		gal["seen"] = []
+	if not gal["seen"].has(key):
+		gal["seen"].append(key)
+		gal_dirty = true
+
+func _gal_add(kind: String, n: String) -> void:
+	if sim_mode or n == "" or fx_off:
+		return
+	var a: Array = gal[kind]
+	if not a.has(n):
+		a.append(n)
+		gal_dirty = true
+
+func _away_line() -> String:
+	if not _flag("has_quill") or last_when <= 0 or sim_mode:
+		return ""
+	var hours := (Time.get_unix_time_from_system() - float(last_when)) / 3600.0
+	last_when = 0
+	var days := int(hours / 24.0)
+	var pick := randi() % 2
+	if hours < 20.0:
+		return ""
+	if hours < 48.0:
+		return ["A day, by my count. I kept the hours, then let them go. It seemed unkind to hold them.", "You were away a day. Nothing moved that should not have. I checked twice, which is once more than I needed to."][pick]
+	if days <= 7:
+		return ["%d days. I have kept your place in the log, and the kettle at a temperature I would call hopeful.", "%d days, Ambassador. I rehearsed several greetings. This is the short one."][pick] % days
+	return ["%d days. I rounded down. Everything is where you left it, including me.", "It has been %d days. I mention it only because I am the one who mentions things."][pick] % days
+
+func _open_notes() -> void:
+	var items := []
+	items.append(["Just mark this moment (no typing)", Callable(self, "_jot_quick")])
+	for k in NOTE_KINDS:
+		items.append([k, Callable(self, "_jot_start").bind(k)])
+	items.append(["Back", Callable(self, "_jot_cancel")])
+	jot_back = pause_back
+	_open_menu("Leave a note", items, St.PAUSE)
+
+func _jot_quick() -> void:
+	jot_kind = "Marked moment"
+	jot_text = ""
+	_jot_save()
+
+func _jot_cancel() -> void:
+	st = St.PAUSE
+
+func _jot_start(kind: String) -> void:
+	jot_kind = kind
+	jot_text = ""
+	st = St.JOT
+
+func _notes_path() -> String:
+	return _docs_dir().path_join("envoy-notes.txt")
+
+func _notes_count() -> int:
+	var p := _notes_path()
+	if not FileAccess.file_exists(p):
+		return 0
+	return FileAccess.get_file_as_string(p).count("\n#")
+
+func _jot_save() -> void:
+	var n := _notes_count() + 1
+	var p := _notes_path()
+	var old := FileAccess.get_file_as_string(p) if FileAccess.file_exists(p) else "ENVOY: notes from play. Send this file (and the pictures beside it) back to Claude.\n"
+	var pic := ""
+	if jot_img != null and not jot_img.is_empty():
+		pic = "envoy-note-%d.jpg" % n
+		var im: Image = jot_img.duplicate()
+		if im.get_width() > 1280:
+			im.resize(1280, int(1280.0 * im.get_height() / im.get_width()))
+		im.save_jpg(_docs_dir().path_join(pic), 0.82)
+	var last := ""
+	if dlog.size() > 0:
+		last = (str(dlog[-1][0]) + ": " if str(dlog[-1][0]) != "" else "") + str(dlog[-1][1]).left(160)
+	var entry := "\n#%d  %s  [%s]  v%s\n" % [n, Time.get_datetime_string_from_system().replace("T", " ").left(16), jot_kind, VERSION]
+	entry += "Where: %s [%s] at %d,%d. Save %d, %s, %s played.\n" % [str(M.get("name", "")), map_id, int(ppos.x / TS), int(ppos.y / TS), slot + 1, pname, _fmt_time(float(S.get("pt", 0.0)))]
+	entry += "Last line: [%s] %s\n" % [dnode_id, last]
+	if jot_text.strip_edges() != "":
+		entry += "Note: %s\n" % jot_text.strip_edges()
+	if pic != "":
+		entry += "Picture: %s\n" % pic
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	if f:
+		f.store_string(old + entry)
+		f.close()
+		toasts.append(["Note %d saved, in Documents, in the Envoy folder" % n, 5.0])
+	else:
+		toasts.append(["The note could not be saved", 5.0])
+	_tr("note %d %s" % [n, jot_kind])
+	st = jot_back
+
+func _u_jot() -> void:
+	if Engine.get_process_frames() - kb_frame <= 1:
+		return
+	if _just("ok"):
+		_sfx("ok", -10)
+		_jot_save()
+	elif _just("back"):
+		_sfx("back", -10)
+		st = St.PAUSE
+
+func _d_jot(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.04, 0.05, 0.11, 0.92))
+	_panel(c, Rect2(90, 96, 460, 208))
+	_ctxt(c, 128, "Leave a note", 20, C_TEXT)
+	_ctxt(c, 152, jot_kind, 14, C_AMBER)
+	_ctxt(c, 178, "The place, the last line and a picture of the screen are saved with it.", 12, C_DIM)
+	c.draw_rect(Rect2(114, 196, 412, 52), Color(1, 1, 1, 0.07))
+	if jot_text == "":
+		_txt(c, Vector2(124, 226), "Add a few words with a keyboard if you like (Steam + X on a Deck)", 12, C_DIM)
+	else:
+		_wrap(c, Vector2(124, 216), 392, jot_text + ("_" if int(time * 2.0) % 2 == 0 else ""), 13, C_TEXT)
+	var bx := 220.0
+	bx += _btn(c, Vector2(bx, 280), "A", "Save note")
+	_btn(c, Vector2(bx, 280), "B", "Cancel")
+
+func _held(a: String) -> bool:
+	return fx_phase == 0 and Input.is_action_pressed(a)
+
+func _hit(r: Rect2, kind: String, i: int) -> void:
+	hits.append([r, kind, i])
+
+func _key_name(k: InputEventKey) -> void:
+
+	kb_frame = Engine.get_process_frames()
+	if k.keycode == KEY_BACKSPACE:
+		if name_buf.length() > 0:
+			name_buf = name_buf.substr(0, name_buf.length() - 1)
+			_sfx("back", -12)
+	elif k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER:
+		if not k.echo:
+			_name_done()
+	elif k.keycode == KEY_ESCAPE:
+		if not k.echo:
+			if pname == "" and not create_return:
+				name_edit = false
+				_to_title()
+			else:
+				name_edit = false
+	elif k.unicode >= 32 and k.unicode != 127:
+		var ch := String.chr(k.unicode)
+		if ch == " " or ch == "-" or ch == "'" or ch.to_lower() != ch.to_upper():
+			_name_add(ch.to_upper())
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventKey:
+		var k := ev as InputEventKey
+		if k.pressed:
+			kb_mode = true
+			if st == St.CREATE and name_edit and fx_phase == 0:
+				_key_name(k)
+			elif st == St.JOT:
+				kb_frame = Engine.get_process_frames()
+				if k.keycode == KEY_BACKSPACE:
+					jot_text = jot_text.substr(0, maxi(0, jot_text.length() - 1))
+				elif (k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER) and not k.echo:
+					_jot_save()
+				elif k.keycode == KEY_ESCAPE and not k.echo:
+					st = St.PAUSE
+				elif k.unicode >= 32 and k.unicode != 127 and jot_text.length() < 240:
+					jot_text += String.chr(k.unicode)
+		return
+	if ev is InputEventJoypadButton or (ev is InputEventJoypadMotion and absf((ev as InputEventJoypadMotion).axis_value) > 0.5):
+		kb_mode = false
+		return
+	var mb := ev as InputEventMouseButton
+	if mb == null or not mb.pressed or fx_phase != 0:
+		return
+	kb_mode = true
+	if mb.button_index == MOUSE_BUTTON_RIGHT:
+		virt.append("back")
+		return
+	if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		if st != St.PLAY:
+			virt.append("up" if mb.button_index == MOUSE_BUTTON_WHEEL_UP else "down")
+		return
+	if mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var p: Vector2 = mb.position
+	for h in hits:
+		var r: Rect2 = h[0]
+		if r.has_point(p):
+			match str(h[1]):
+				"menu": menu_i = int(h[2])
+				"choice": dsel = int(h[2])
+				"conf": conf_i = int(h[2])
+				"opt": opt_i = int(h[2])
+				"list": menu_sel = int(h[2])
+				"slot": saves_i = int(h[2])
+				"create": create_row = int(h[2])
+			virt.append("ok")
+			tap_frame = Engine.get_process_frames()
+			return
+	if st in [St.DIALOG, St.CARDS, St.SUMMARY, St.NOTE, St.OPEN] and confirm.is_empty() and not (st == St.DIALOG and dmode == "choice"):
+		virt.append("ok")
+		tap_frame = Engine.get_process_frames()
+
+func _tip() -> String:
+	tip_i = (tip_i + 1 + randi() % 3) % TIPS.size()
+	return _gtxt(TIPS[tip_i])
+
+func _log_add(who: String, txt: String) -> void:
+	dlog.append([who, txt])
+	if dlog.size() > 120:
+		dlog = dlog.slice(dlog.size() - 120)
+
+func _nw(id: String) -> void:
+	var d: Dictionary = S.get("nw", { })
+	d[id] = 1
+	S["nw"] = d
+
+func _has_new(tab: String) -> bool:
+	var d: Dictionary = S.get("nw", { })
+	for id in d:
+		if tab == "":
+			return true
+		if tab == "Missions" and mdata.has(id):
+			return true
+		if jdata.has(id) and jdata[id]["cat"] == tab:
+			return true
+	return false
+
+func _amb(n: String) -> void:
+	if n == cur_amb or amb == null:
+		return
+	cur_amb = n
+	if amb.playing:
+		amb.stop()
+	if n == "":
+		return
+	var s = _stream(n, "ogg")
+	if s == null:
+		return
+	amb.stream = s
+	amb.volume_db = (-24.0 + _vol_db(_c("amb"))) if _c("amb") > 0 else -80.0
+	amb.play()
+
+func _gshare(chars: String) -> float:
+	var g: String = M.get("ground", "")
+	if g == "":
+		return 0.0
+	var n := 0
+	for ch in chars:
+		n += g.count(ch)
+	return float(n) / float(g.length())
+
+func _map_mood() -> void:
+
+	wx = ""
+	amb_want = ""
+	if M.has("bg"):
+		amb_want = "amb_hum" if str(M.get("music", "")) in ["ship", "concord", "exchange", "mags"] else "amb_room"
+		return
+	if M.get("suit", false):
+		amb_want = "amb_hum"
+		return
+	if _gshare("s43") > 0.15:
+		wx = "snow"
+		amb_want = "amb_wind"
+	elif _gshare("AL") > 0.1:
+		wx = "ember"
+		amb_want = "amb_wind"
+	elif _gshare("JMOQ") > 0.2:
+		wx = "rain"
+		amb_want = "amb_rain"
+	elif _gshare("wrcSHX0eq") > 0.12:
+		wx = "mist"
+		amb_want = "amb_water"
+	elif _gshare("N5") > 0.2:
+		wx = "dust"
+		amb_want = "amb_wind"
+	else:
+		wx = "motes"
+		amb_want = "amb_air"
+	if map_id == "campus":
+		wx = ""
+
+func _step_sfx() -> String:
+	if M.has("bg"):
+		return "step"
+	var ch := _gch(int(ppos.x / TS), int((ppos.y - 2.0) / TS))
+	if ch in "wrcSHXe0":
+		return "step_wet"
+	if ch in "s43":
+		return "step_snow"
+	if ch in "lgaohJMOQ98uNAfF":
+		return "step_soft"
+	return "step_hard"
+
+func _d_warp(c: CanvasItem) -> void:
+	if not warp_travel:
+		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.02, 0.02, 0.06, clampf(1.0 - absf(warp_t - 0.3) / 0.3, 0, 1)))
+		return
+	var a := clampf(warp_t / 0.3, 0.0, 1.0) if warp_t < 2.8 else clampf((3.2 - warp_t) / 0.4, 0.0, 1.0)
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.02, 0.02, 0.06, a))
+	if warp_done and warp_lines.size() > 1:
+		var la := clampf(minf((warp_t - 0.4) / 0.5, (2.8 - warp_t) / 0.5), 0.0, 1.0)
+		c.draw_rect(Rect2(250, 204, 140, 1), Color(C_AMBER, la * 0.7))
+		c.draw_string(font, Vector2(0, 190), str(warp_lines[0]), HORIZONTAL_ALIGNMENT_CENTER, 640, 26, Color(C_TEXT, la))
+		c.draw_string(font, Vector2(0, 228), str(warp_lines[1]), HORIZONTAL_ALIGNMENT_CENTER, 640, 14, Color(C_AMBER, la))
+
+func _nudge(v: Vector2, amt: float) -> void:
+
+	var horiz := absf(v.x) > absf(v.y)
+	var fwd := Vector2(signf(v.x) * 10.0, 0) if horiz else Vector2(0, signf(v.y) * 10.0)
+	for k in [3.0, 6.0, 9.0]:
+		for sg in [-1.0, 1.0]:
+			var side := Vector2(0, sg * k) if horiz else Vector2(sg * k, 0)
+			var stepv := side.normalized() * minf(amt, k)
+			if not _blocked(ppos + side + fwd) and not _blocked(ppos + side + fwd * 0.5) and not _blocked(ppos + side) and not _blocked(ppos + stepv):
+				ppos += stepv
+				return
+
+func _make_way(v: Vector2) -> void:
+
+	var dir := Vector2(signf(v.x), 0) if absf(v.x) > absf(v.y) else Vector2(0, signf(v.y))
+	var box := Rect2(ppos.x - 6, ppos.y - 6, 12, 6)
+	box.position += dir * 7.0
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if e["kind"] != "npc" or int(e.get("wander", 0)) == 0 or not _vis(e) or not _zone(a).intersects(box):
+			continue
+		var perp := Vector2(dir.y, dir.x)
+		for cand in [a["pos"] + perp * 24.0, a["pos"] - perp * 24.0, a["pos"] + dir * 24.0]:
+			var np: Vector2 = cand
+			if not _blocked(np, a) and np.distance_to(ppos) > 16.0:
+				a["target"] = np
+				a["t"] = 4.0
+				return
+
+func _hint_menu() -> void:
+	if fx_off:
+		_hint(1)
+		return
+	nodes["_hm"] = { "who": "quill" if _flag("has_quill") else "sys", "t": "How much help would you like?", "ch": [
+		{ "t": "A nudge", "to": "!hint:0" }, { "t": "A clearer hint", "to": "!hint:1" }, { "t": "Just tell me where to go", "to": "!hint:2" }, { "t": "Never mind", "to": "" }] }
+	start_dialog("_hm")
+
+func _hint(level: int) -> void:
+	var who := "quill" if _flag("has_quill") else "sys"
+	if level == 1:
+		nodes["_hint"] = { "who": who, "t": Story.hint(S), "to": "" }
+		var qn: String = { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill", "tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs" }.get(str(S.get("loc", "")), "_hint")
+		start_dialog(qn)
+		return
+	var p := _pinned()
+	var t := ""
+	if level == 0:
+		t = ("Keep this in mind: %s. %s" % [mdata[p]["title"], mdata[p]["text"]]) if p != "" else Story.hint(S)
+	else:
+		var wh := _where_text()
+		t = Story.hint(S) + ((" " + wh) if wh != "" else "")
+	nodes["_hint"] = { "who": who, "t": t, "to": "" }
+	start_dialog("_hint")
+
+func _pinned() -> String:
+	if not S.has("m"):
+		return ""
+	var p := str(S.get("pin", ""))
+	if p != "" and int(S["m"].get(p, -1)) == 0:
+		return p
+	var last := ""
+	for id in S["m"]:
+		if int(S["m"][id]) == 0:
+			last = id
+	return last
+
+func _objective_line() -> String:
+	var p := _pinned()
+	return str(mdata[p]["title"]) if p != "" and mdata.has(p) else ""
+
+func _idx_eff(s: String, mid: String, i: int, depth: int) -> void:
+	if not s.begins_with("md:"):
+		return
+	var k := s.substr(3)
+	var arr: Array = md_where.get(k, [])
+	for it in arr:
+		if it[0] == mid and it[1] == i:
+			return
+	arr.append([mid, i, depth])
+	md_where[k] = arr
+
+func _index_missions() -> void:
+
+	md_where = { }
+	for mid in maps:
+		var ents: Array = maps[mid]["ents"]
+		for i in ents.size():
+			var e: Dictionary = ents[i]
+			var start := str(e.get("node", ""))
+			if start == "":
+				continue
+			var seen := { }
+			var queue := [[start, 0]]
+			var n := 0
+			while not queue.is_empty() and n < 160:
+				var it: Array = queue.pop_front()
+				var id: String = str(it[0])
+				var dp: int = it[1]
+				if id == "" or seen.has(id) or dp > 30:
+					continue
+				seen[id] = true
+				if id.begins_with("!"):
+					if id.begins_with("!mini:") and id.contains(">"):
+						queue.append([id.split(">")[1], dp + 1])
+					continue
+				var nd = nodes.get(id)
+				if nd == null:
+					continue
+				n += 1
+				for s in nd.get("set", []):
+					_idx_eff(str(s), mid, i, dp)
+				for b in nd.get("branch", []):
+					queue.append([str(b[1]), dp + 1])
+				for ch in nd.get("ch", []):
+					for s2 in ch.get("set", []):
+						_idx_eff(str(s2), mid, i, dp + 1)
+					queue.append([str(ch.get("to", "")), dp + 1])
+				queue.append([str(nd.get("to", "")), dp + 1])
+
+func _objective_target() -> Dictionary:
+	var p := _pinned()
+	if p == "" or not md_where.has(p) or sim_mode:
+		return { }
+	var cands: Array = md_where[p]
+	var best := -1
+	var bd := 9999
+	var where := { }
+	for it in cands:
+		var e: Dictionary = maps[it[0]]["ents"][it[1]]
+		if not _cond(e.get("if", "")):
+			continue
+		where[it[0]] = true
+		if it[0] == map_id and int(it[2]) < bd:
+			bd = int(it[2])
+			best = int(it[1])
+	if best >= 0 and best < actors.size():
+		var a: Dictionary = actors[best]
+		var e2: Dictionary = a["e"]
+		var nm := str(e2.get("label", "it"))
+		return { "here": true, "pos": _zone(a).get_center() if e2["kind"] != "npc" else a["pos"] + Vector2(0, -14), "label": nm }
+	if where.is_empty():
+		return { }
+
+	var seen := { map_id: true }
+	var queue := []
+	for i in actors.size():
+		var e3: Dictionary = actors[i]["e"]
+		if e3["kind"] == "door" and _vis(e3) and not seen.has(e3["to"]):
+			seen[e3["to"]] = true
+			queue.append([e3["to"], i])
+	while not queue.is_empty():
+		var it2: Array = queue.pop_front()
+		if where.has(it2[0]):
+			var da: Dictionary = actors[it2[1]]
+			return { "here": false, "pos": _zone(da).get_center(), "label": str(maps[da["e"]["to"]]["name"]), "dest": str(maps[it2[0]]["name"]) }
+		for e4 in maps[it2[0]]["ents"]:
+			if e4["kind"] == "door" and _cond(e4.get("if", "")) and not seen.has(e4["to"]):
+				seen[e4["to"]] = true
+				queue.append([e4["to"], it2[1]])
+	return { }
+
+func _where_text() -> String:
+	var o := _objective_target()
+	if o.is_empty():
+		return ""
+	obj_show_t = 45.0
+	mark_t = 0.0
+	if o["here"]:
+		return "It is here, in %s. I have marked the spot for you." % str(M["name"])
+	if str(o["dest"]) == str(o["label"]):
+		return "Make for %s. I have marked the way." % str(o["dest"])
+	return "Make for %s, by way of %s. I have marked the way." % [str(o["dest"]), str(o["label"])]
+
+func _leaf(id: String) -> String:
+	var guard := 0
+	while guard < 12:
+		guard += 1
+		var n = nodes.get(id)
+		if n == null or not n.has("branch"):
+			return id
+		var nx := ""
+		for b in n["branch"]:
+			if _cond(b[0]):
+				nx = str(b[1])
+				break
+		if nx == "" or nx.begins_with("!"):
+			return id + ">" + nx
+		id = nx
+	return id
+
+func _scan_marks() -> void:
+	marks = { }
+	if sim_mode or not S.has("j"):
+		return
+	var sn: Dictionary = S.get("sn", { })
+	for i in actors.size():
+		var e: Dictionary = actors[i]["e"]
+		if str(e.get("node", "")) == "" or e["kind"] == "door" or e.get("auto", false) or not _vis(e):
+			continue
+		if _has_more(str(e["node"]), sn):
+			marks[i] = true
+
+func _page_start() -> void:
+	auto_t = 0.0
+	if dpages.is_empty():
+		return
+	var who: String = dnode.get("who", "sys")
+	var txt: String = dpages[dpage]
+	var nm: String = str(Story.WHO[who][0]) if Story.WHO.has(who) else ""
+	_log_add(nm, txt)
+	if who != "sys" and nm != "" and not sim_mode and S.has("j") and not dnode_id.begins_with("_"):
+		var pp: Dictionary = S.get("ppl", { })
+		var rec: Array = pp.get(who, [str(M.get("name", "")), ""])
+		rec[1] = txt.left(150)
+		pp[who] = rec
+		S["ppl"] = pp
+	_find_terms(txt)
+
+func _find_terms(txt: String) -> void:
+	dterm_id = ""
+	dterm_ranges = []
+	if not S.has("j"):
+		return
+	for id in S["j"]:
+		var e: Dictionary = jdata.get(id, { })
+		if not (str(e.get("cat", "")) in ["People", "Worlds", "Species", "Artifacts"]):
+			continue
+		var t: String = e["title"]
+		if t.begins_with("The "):
+			t = t.substr(4)
+		if t.length() < 3:
+			continue
+		var at := txt.find(t)
+		if at < 0:
+			continue
+		var before := txt.substr(at - 1, 1) if at > 0 else " "
+		var after := txt.substr(at + t.length(), 1) if at + t.length() < txt.length() else " "
+		if before.to_lower() != before.to_upper() or after.to_lower() != after.to_upper():
+			continue
+		dterm_ranges.append([at, at + t.length()])
+		if dterm_id == "":
+			dterm_id = id
+
+func _open_term() -> void:
+	var cat: String = jdata[dterm_id]["cat"]
+	tab_i = maxi(0, TABS.find(cat))
+	j_sel = 0
+	var list := _codex_list()
+	for i in list.size():
+		if list[i].get("id", "") == dterm_id:
+			j_sel = i
+	codex_back = St.DIALOG
+	st = St.CODEX
+	_sfx("journal", -12)
+
+const LOCK_KEYS := ["reg", "rill", "maren", "bk_astrid", "k_dren", "u_mim", "mf", "tz_sefa", "tz_who", "sluice", "offer", "sedge_up"]
+
+func _major(c: Dictionary) -> bool:
+	if c.has("last"):
+		return bool(c["last"])
+	for s in c.get("set", []):
+		var t := str(s)
+		var at := t.find("=")
+		if at > 0 and (t.substr(0, at) in MAJOR_KEYS or t.substr(0, at) in LOCK_KEYS) and not t.substr(at + 1).is_valid_int():
+			return true
+	return false
+
+func _ckey(c: Dictionary) -> String:
+	return str(hash(dnode_id + "|" + str(c.get("t", ""))))
+
+func _pause_items() -> Array:
+	if pause_back == St.PLAY:
+		return ["Resume", "Save game", "Map and travel", "Codex and missions", "Journey so far", "Conversation log", "Photo mode", "Settings", "Leave a note", "Report a problem", "Save and quit to title"]
+	return ["Resume", "Conversation log", "Leave a note", "Settings"]
+
+func _open_pause(back: int) -> void:
+	pause_back = back
+	menu_i = 0
+	if not fx_off:
+		jot_img = get_viewport().get_texture().get_image()
+	st = St.PAUSE
+	_sfx("move", -12)
+
+func _ebar(c: CanvasItem, key: String, r: Rect2, col: Color) -> void:
+
+	var y: float = float(ease_y.get(key, r.position.y))
+	if fx_off or absf(y - r.position.y) > 150.0:
+		y = r.position.y
+	else:
+		y = lerpf(y, r.position.y, clampf(get_process_delta_time() * 26.0, 0.0, 1.0))
+	ease_y[key] = y
+	c.draw_rect(Rect2(r.position.x, y, r.size.x, r.size.y), col)
+
+func _idle_life(_d: float) -> void:
+
+	for i in actors.size():
+		var a: Dictionary = actors[i]
+		var e: Dictionary = a["e"]
+		if e["kind"] != "npc" or not _vis(e) or a == talking:
+			continue
+		var wanders: bool = int(e.get("wander", 0)) > 0
+		if wanders and (a["pos"] as Vector2).distance_to(a["target"]) > 0.5:
+			continue
+		var dv: Vector2 = ppos - a["pos"]
+		var gt: float = float(a.get("glance", 0.0))
+		if dv.length() < 60.0:
+			gt += _d
+			if not marks.has(i) or gt < 1.4:
+				a["face"] = ("r" if dv.x > 0 else "l") if absf(dv.x) > absf(dv.y) else ("d" if dv.y > 0 else "u")
+			elif not wanders:
+				a["face"] = e.get("face", "d")
+			a["glance"] = gt
+		elif gt > 0.0:
+			a["glance"] = 0.0
+			if not wanders:
+				a["face"] = e.get("face", "d")
+
+func _credits() -> Array:
+	var out: Array = CREDITS.duplicate()
+	out.append("Reading font option: OpenDyslexic by Abbie Gonzalez, SIL Open Font License 1.1.")
+	out.append("Hand lettering: Caveat by Impallari Type, SIL Open Font License 1.1.")
+	return out
+
+func _open_log(back: int) -> void:
+	log_back = back
+	log_scroll = 0
+	st = St.LOG
+	_sfx("journal", -12)
+
+func _u_log() -> void:
+	var n := dlog.size()
+	if _rep("up"):
+		log_scroll = mini(maxi(0, n - 1), log_scroll + 1)
+	if _rep("down"):
+		log_scroll = maxi(0, log_scroll - 1)
+	if _rep("left"):
+		log_scroll = mini(maxi(0, n - 1), log_scroll + 6)
+	if _rep("right"):
+		log_scroll = maxi(0, log_scroll - 6)
+	if _just("back") or _just("ok") or _just("tabl") or _just("tabr") or _just("pause"):
+		_sfx("back", -10)
+		st = log_back
+
+func _d_log(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.04, 0.05, 0.11, 1.0))
+	_panel(c, Rect2(20, 16, 600, 368))
+	_txt(c, Vector2(36, 42), "Conversation log", 18, C_AMBER)
+	c.draw_line(Vector2(34, 52), Vector2(606, 52), Color(C_AMBER, 0.5))
+	if dlog.is_empty():
+		_txt(c, Vector2(40, 84), "Nothing has been said yet.", 15, C_DIM)
+	var size := _rsize(14)
+	var y := 348.0
+	var i := dlog.size() - 1 - log_scroll
+	while i >= 0 and y > 70.0:
+		var e: Array = dlog[i]
+		var who := str(e[0])
+		var h := _rich(null, Vector2.ZERO, 440.0, str(e[1]), 0, size, C_TEXT)
+		y -= h + 6.0
+		if y < 58.0:
+			break
+		_txt(c, Vector2(36, y + 13), who, 13, C_TEAL if who == "You" else C_AMBER)
+		_rich(c, Vector2(150, y), 440.0, str(e[1]), 99999, size, C_DIM if who == "" else C_TEXT)
+		i -= 1
+	var bx := 330.0
+	bx += _btn(c, Vector2(bx, 368), "<>", "Page")
+	_btn(c, Vector2(bx, 368), "B", "Close")
+
+func _gc(ch: String) -> Color:
+	if not gcol.has(ch):
+		var col := Color(0.3, 0.35, 0.42)
+		if GT.has(ch):
+			var im: Image = _img(GT[ch]).get_image()
+			if im != null and not im.is_empty():
+				if im.is_compressed():
+					im.decompress()
+				im.resize(8, 8, Image.INTERPOLATE_BILINEAR)
+				var acc := Vector3.ZERO
+				for y in 8:
+					for x in 8:
+						var p := im.get_pixel(x, y)
+						acc += Vector3(p.r, p.g, p.b)
+				col = Color(acc.x / 64.0, acc.y / 64.0, acc.z / 64.0)
+		gcol[ch] = col
+	return gcol[ch]
+
+func _map_texture() -> Texture2D:
+	if M.has("bg"):
+		return _img("room/%s.jpg" % M["bg"])
+	if not map_tex.has(map_id):
+		var w := int(M["w"])
+		var h := int(M["h"])
+		var im := Image.create(w * 4, h * 4, false, Image.FORMAT_RGBA8)
+		for ty in h:
+			for tx in w:
+				var col := _gc(_gch(tx, ty))
+				if _solid_at(tx, ty):
+					col = col.darkened(0.5)
+				im.fill_rect(Rect2i(tx * 4, ty * 4, 4, 4), col)
+		map_tex[map_id] = ImageTexture.create_from_image(im)
+	return map_tex[map_id]
+
+func _travel_list() -> void:
+	travel = []
+	var seen := { map_id: true }
+	var queue := [map_id]
+	var vis: Dictionary = S.get("vis", { })
+	while not queue.is_empty():
+		var cur: String = queue.pop_front()
+		for e in maps[cur]["ents"]:
+			if e["kind"] != "door" or not _cond(e.get("if", "")):
+				continue
+			var to: String = e["to"]
+			if seen.has(to) or not vis.has(to):
+				continue
+			seen[to] = true
+			travel.append([to, float(e["tx"]), float(e["ty"]), str(e.get("face", "d")), str(maps[to]["name"])])
+			queue.append(to)
+
+func _open_map() -> void:
+	if sim_mode:
+		return
+	_travel_list()
+	travel_i = 0
+	st = St.MAP
+	_sfx("journal", -12)
+
+func _u_map() -> void:
+	var n := travel.size()
+	if n > 0:
+		if _rep("down"):
+			travel_i = (travel_i + 1) % n
+			_sfx("move", -12)
+		if _rep("up"):
+			travel_i = (travel_i + n - 1) % n
+			_sfx("move", -12)
+		if _rep("right"):
+			travel_i = mini(n - 1, travel_i + 8)
+		if _rep("left"):
+			travel_i = maxi(0, travel_i - 8)
+		if _just("ok"):
+			var t: Array = travel[travel_i]
+			st = St.PLAY
+			_tr("travel " + str(t[0]))
+			warp(t[0], t[1], t[2], t[3])
+			return
+	if _just("back") or _just("tabl") or _just("pause"):
+		_sfx("back", -10)
+		st = St.PLAY
+
+func _d_map(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.04, 0.05, 0.11, 1.0))
+	_panel(c, Rect2(14, 14, 612, 372))
+	_txt(c, Vector2(30, 40), str(M["name"]), 18, C_AMBER)
+	var ws := Vector2(576, 384) if M.has("bg") else Vector2(float(M["w"]) * TS, float(M["h"]) * TS)
+	var sc := minf(376.0 / ws.x, 300.0 / ws.y)
+	var org := Vector2(30 + (376.0 - ws.x * sc) / 2.0, 56 + (300.0 - ws.y * sc) / 2.0)
+	c.draw_texture_rect(_map_texture(), Rect2(org, ws * sc), false)
+	c.draw_rect(Rect2(org, ws * sc), C_LINE, false, 1.5)
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if e["kind"] == "door" and _vis(e):
+			var dp: Vector2 = org + _zone(a).get_center() * sc
+			c.draw_rect(Rect2(dp - Vector2(3, 3), Vector2(6, 6)), C_AMBER)
+	if not obj.is_empty():
+		var op: Vector2 = org + (obj["pos"] as Vector2) * sc
+		c.draw_arc(op, 6.0, 0, TAU, 16, C_TEAL, 2.0)
+	var pp := org + ppos * sc
+	c.draw_circle(pp, 4.5, Color(0.05, 0.08, 0.2, 0.9))
+	c.draw_circle(pp, 3.0, Color(1, 1, 1, 0.6 + 0.4 * sin(time * 5.0)))
+	_txt(c, Vector2(30, 374), "You", 12, C_TEXT)
+	c.draw_circle(Vector2(62, 370), 3.0, Color.WHITE)
+	c.draw_rect(Rect2(84, 367, 6, 6), C_AMBER)
+	_txt(c, Vector2(96, 374), "Ways out", 12, C_DIM)
+	if _c("compass") == 1:
+		c.draw_arc(Vector2(166, 370), 5.0, 0, TAU, 14, C_TEAL, 2.0)
+		_txt(c, Vector2(178, 374), "Tracked mission", 12, C_DIM)
+	_txt(c, Vector2(424, 40), "Travel", 16, C_TEXT)
+	c.draw_line(Vector2(424, 48), Vector2(610, 48), Color(C_AMBER, 0.5))
+	if travel.is_empty():
+		_wrap(c, Vector2(424, 72), 186, "Places you have visited, and can reach from here, will be listed.", 13, C_DIM)
+	var first := maxi(0, travel_i - 9)
+	var y := 70.0
+	for i in range(first, travel.size()):
+		if i == travel_i:
+			_ebar(c, "travel", Rect2(420, y - 15, 194, 22), Color(C_AMBER, 0.2))
+		c.draw_string(font, Vector2(428, y), str(travel[i][4]), HORIZONTAL_ALIGNMENT_LEFT, 182, 13, C_TEXT if i == travel_i else C_DIM)
+		y += 23
+		if y > 340:
+			break
+	var bx := 424.0
+	if not travel.is_empty():
+		bx += _btn(c, Vector2(bx, 368), "A", "Go")
+	_btn(c, Vector2(bx, 368), "B", "Close")
+
+func _journey_lines() -> Array:
+	var out := []
+	var ob := _objective_line()
+	if ob != "":
+		out.append(["Now: " + ob, 2])
+		out.append(["", 0])
+	if jr_tab == 0:
+		if _flag("launched"):
+			var e0: Dictionary = Story.ending(S)
+			out.append([str(e0.get("title", "The Choosing")), 1])
+			for ln in e0.get("lines", []):
+				out.append([str(ln), 0])
+			out.append(["", 0])
+		for w in WORLD_ORDER:
+			if _flag(w + "_done"):
+				var e: Dictionary = Story.world_ending(w, S)
+				out.append([str(e.get("title", str(w).capitalize())), 1])
+				for ln2 in e.get("lines", []):
+					out.append([str(ln2), 0])
+				out.append(["", 0])
+		if out.is_empty():
+			out.append(["Nothing is settled yet. What you decide will be kept here.", 2])
+	elif jr_tab == 1:
+		var pp: Dictionary = S.get("ppl", { })
+		for who in pp:
+			if not Story.WHO.has(who):
+				continue
+			var rec: Array = pp[who]
+			var said := str(rec[1])
+			if said.length() > 84:
+				said = said.left(82) + "..."
+			out.append([str(Story.WHO[who][0]), 1])
+			out.append(["Met at " + str(rec[0]), 2])
+			out.append(["\"" + said + "\"", 0])
+			out.append(["", 0])
+		if out.is_empty():
+			out.append(["You have not spoken to anyone yet.", 2])
+	else:
+		if jworld_tot.is_empty():
+			for id in jdata:
+				var wn: String = str(jdata[id].get("world", ""))
+				jworld_tot[wn] = int(jworld_tot.get(wn, 0)) + 1
+		var have := { }
+		for id2 in S["j"]:
+			var wn2: String = str(jdata[id2].get("world", ""))
+			have[wn2] = int(have.get(wn2, 0)) + 1
+		var done := 0
+		for id3 in S["m"]:
+			if int(S["m"][id3]) == 1:
+				done += 1
+		out.append(["Ambassador " + pname, 1])
+		out.append(["Time on the road: " + _fmt_time(float(S.get("pt", 0.0))), 0])
+		out.append(["Worlds answered: %d" % int(S.get("worlds", 0)), 0])
+		out.append(["Missions completed: %d of %d taken on" % [done, S["m"].size()], 0])
+		out.append(["Codex: %d of %d entries" % [S["j"].size(), jdata.size()], 0])
+		out.append(["", 0])
+		out.append(["What you have learned, place by place", 1])
+		for wn3 in have:
+			if wn3 != "":
+				out.append(["%s: %d of %d" % [wn3, have[wn3], int(jworld_tot.get(wn3, 0))], 0])
+	return out
+
+func _u_journey() -> void:
+	var n := _journey_lines().size()
+	var tb := (1 if (_just("tabr") or _just("right")) else 0) - (1 if (_just("tabl") or _just("left")) else 0)
+	if tb != 0:
+		jr_tab = (jr_tab + tb + 3) % 3
+		jr_scroll = 0
+		_sfx("move", -12)
+	if _rep("down"):
+		jr_scroll = mini(maxi(0, n - 12), jr_scroll + 1)
+	if _rep("up"):
+		jr_scroll = maxi(0, jr_scroll - 1)
+	if _just("back") or _just("pause"):
+		_sfx("back", -10)
+		st = St.PLAY
+
+func _d_journey(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.04, 0.05, 0.11, 1.0))
+	_panel(c, Rect2(20, 16, 600, 368))
+	var x := 34.0
+	var tabs := ["Decisions", "People", "Progress"]
+	for i in 3:
+		var w: float = font.get_string_size(tabs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18
+		if i == jr_tab:
+			c.draw_rect(Rect2(x, 26, w, 24), C_AMBER)
+		_txt(c, Vector2(x + 9, 43), tabs[i], 14, C_INK if i == jr_tab else C_DIM)
+		x += w + 6
+	c.draw_line(Vector2(34, 54), Vector2(606, 54), Color(C_AMBER, 0.5))
+	var lines := _journey_lines()
+	var y := 80.0
+	for i in range(jr_scroll, lines.size()):
+		var ln: Array = lines[i]
+		var style: int = ln[1]
+		c.draw_string(font, Vector2(44, y), str(ln[0]), HORIZONTAL_ALIGNMENT_LEFT, 552, 16 if style == 1 else 14, C_AMBER if style == 1 else (C_DIM if style == 2 else C_TEXT))
+		y += 22
+		if y > 350:
+			break
+	if lines.size() > 12:
+		_txt(c, Vector2(44, 372), "Up and down to scroll", 12, C_DIM)
+	var bx := 400.0
+	bx += _btn(c, Vector2(bx, 368), "<>", "Tabs")
+	_btn(c, Vector2(bx, 368), "B", "Close")
+
+func _open_gallery() -> void:
+	gal_tab = 0
+	gal_i = 0
+	gal_view = false
+	st = St.GALLERY
+
+func _u_gallery() -> void:
+	var list: Array = gal["scenes"] if gal_tab == 0 else gal["music"]
+	var n := list.size()
+	if gal_view:
+		if _just("ok") or _just("back"):
+			gal_view = false
+		if _just("right") and n > 0:
+			gal_i = (gal_i + 1) % n
+		if _just("left") and n > 0:
+			gal_i = (gal_i + n - 1) % n
+		if gal_view and n > 0:
+			_gal_mark("s:" + str(list[gal_i]))
+		return
+	if _just("tabl") or _just("tabr"):
+		gal_tab = 1 - gal_tab
+		gal_i = 0
+		_sfx("move", -12)
+		return
+	if n > 0:
+		var stepv := 4 if gal_tab == 0 else 1
+		if _rep("down"):
+			gal_i = mini(n - 1, gal_i + stepv)
+		if _rep("up"):
+			gal_i = maxi(0, gal_i - stepv)
+		if gal_tab == 0:
+			if _rep("right"):
+				gal_i = mini(n - 1, gal_i + 1)
+			if _rep("left"):
+				gal_i = maxi(0, gal_i - 1)
+		if _just("ok"):
+			_sfx("ok", -10)
+			if gal_tab == 0:
+				gal_view = true
+				_gal_mark("s:" + str(list[gal_i]))
+			else:
+				_music(str(list[gal_i]))
+				_gal_mark("m:" + str(list[gal_i]))
+	if _just("back") or _just("pause"):
+		_sfx("back", -10)
+		_music("title")
+		_save_gallery()
+		if not menu_items.is_empty() and str(menu_items[0][0]).begins_with("Gallery"):
+			menu_items[0][0] = "Gallery  (new on display)" if _gal_any_new() else "Gallery"
+		st = St.MENU if not menu_items.is_empty() else St.TITLE
+
+func _d_gallery(c: CanvasItem) -> void:
+	var list: Array = gal["scenes"] if gal_tab == 0 else gal["music"]
+	if gal_view and gal_tab == 0 and gal_i < list.size():
+		c.draw_texture_rect(_img("scene/%s.jpg" % str(list[gal_i])), Rect2(0, 0, 640, 400), false)
+		return
+	_scene(c, "space_transit", 0.6)
+	_ctxt(c, 46, "Gallery", 22, C_TEXT)
+	var x := 240.0
+	for i in 2:
+		var lab: String = ["Scenes", "Music"][i]
+		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
+		if i == gal_tab:
+			c.draw_rect(Rect2(x, 58, w, 24), C_AMBER)
+		_txt(c, Vector2(x + 11, 75), lab, 14, C_INK if i == gal_tab else C_DIM)
+		x += w + 8
+	if list.is_empty():
+		_ctxt(c, 200, "Nothing here yet. Scenes and music are added as you play.", 14, C_DIM)
+	elif gal_tab == 0:
+		var first := (gal_i / 12) * 12
+		for k in range(first, mini(list.size(), first + 12)):
+			var r := Rect2(38 + ((k - first) % 4) * 142, 92 + ((k - first) / 4) * 90, 134, 82)
+			c.draw_texture_rect(_img("scene/%s.jpg" % str(list[k])), r, false)
+			c.draw_rect(r, C_AMBER if k == gal_i else C_LINE, false, 3.0 if k == gal_i else 1.0)
+			if _gal_new("s:" + str(list[k])):
+				c.draw_rect(Rect2(r.position.x + 4, r.position.y + 4, 36, 15), C_AMBER)
+				_txt(c, Vector2(r.position.x + 9, r.position.y + 16), "NEW", 11, C_INK)
+		_ctxt(c, 368, "%d of %d found" % [gal_i + 1, list.size()], 12, C_DIM)
+	else:
+		_panel(c, Rect2(200, 88, 240, 270))
+		var first2 := maxi(0, gal_i - 9)
+		for k in range(first2, mini(list.size(), first2 + 11)):
+			var y := 114.0 + (k - first2) * 23.0
+			var on: bool = str(list[k]) == cur_music
+			_ctxt(c, y, ("> " if on else "") + str(list[k]).capitalize() + ("  · new" if _gal_new("m:" + str(list[k])) else ""), 14, C_AMBER if k == gal_i else (C_TEAL if on else C_DIM))
+	var bx := 230.0
+	bx += _btn(c, Vector2(bx, 384), "A", "View" if gal_tab == 0 else "Play")
+	bx += _btn(c, Vector2(bx, 384), "B", "Back")
+	_txt(c, Vector2(bx, 389), "%s / %s" % [_gl("L1"), _gl("R1")], 12, C_DIM)
+
+func _u_photo(d: float) -> void:
+	if photo_cap > 0:
+		photo_cap -= 1
+		if photo_cap == 0:
+			var img := get_viewport().get_texture().get_image()
+			var dirp := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+			if dirp == "":
+				var home := OS.get_environment("HOME")
+				dirp = home.path_join("Pictures") if home != "" else OS.get_user_data_dir()
+			dirp = dirp.path_join("Envoy")
+			DirAccess.make_dir_recursive_absolute(dirp)
+			photo_path = dirp.path_join("envoy-%s.png" % Time.get_datetime_string_from_system().replace(":", "-"))
+			photo_msg = 3.5 if img.save_png(photo_path) == OK else 0.0
+			_sfx("scan", -8)
+		return
+	var v := Input.get_vector("left", "right", "up", "down")
+	photo_off = (photo_off + v * 170.0 * d).clamp(Vector2(-240, -160), Vector2(240, 160))
+	if _just("ok"):
+		photo_cap = 3
+	elif _just("back") or _just("pause"):
+		st = St.PLAY
+
+func _d_photo(c: CanvasItem) -> void:
+	if photo_cap > 0:
+		return
+	var bx := 220.0
+	c.draw_rect(Rect2(204, 374, 232, 24), Color(0.07, 0.06, 0.14, 0.7))
+	bx += _btn(c, Vector2(bx, 384), "A", "Take photo")
+	_btn(c, Vector2(bx, 384), "B", "Back")
+	if photo_msg > 0.0:
+		c.draw_rect(Rect2(120, 14, 400, 24), Color(0.07, 0.06, 0.14, 0.85))
+		_ctxt(c, 31, "Saved in Pictures, in the Envoy folder", 13, Color(C_TEXT, clampf(photo_msg, 0.0, 1.0)))
+
+func _start_roll(full: bool) -> void:
+	var lasting := 0
+	for k in MAJOR_KEYS:
+		if S.has(k) and S[k] is String:
+			lasting += 1
+	roll_lines = [["ENVOY", 2], ["", 0], ["Ambassador " + pname, 1], ["", 0],
+		["Time on the road: " + _fmt_time(float(S.get("pt", 0.0))), 0], ["Worlds answered: %d" % int(S.get("worlds", 0)), 0],
+		["Codex: %d of %d entries" % [S["j"].size(), jdata.size()], 0], ["People spoken to: %d" % (S.get("ppl", { }) as Dictionary).size(), 0],
+		["Choices that will last: %d" % lasting, 0], ["", 0], ["", 0]]
+	if full:
+		for ln in _credits():
+			roll_lines.append([str(ln), 0])
+		roll_lines.append(["", 0])
+		roll_lines.append(["", 0])
+	roll_lines.append(["Thank you for playing.", 1])
+	if pname.to_lower() == "megan":
+		roll_lines.append(["", 0])
+		roll_lines.append(["For Megan.", 1])
+	roll_t = 0.0
+	st = St.ROLL
+	_sfx("sting_chapter", -8)
+
+func _u_roll(d: float) -> void:
+	roll_t += d * (4.0 if _held("ok") else 1.0)
+	var end := (roll_lines.size() * 28.0 + 460.0) / 30.0
+	if roll_t > end or (roll_t > 1.5 and (_just("back") or _just("pause"))):
+		st = St.PLAY
+		_music(M["music"])
+
+func _d_roll(c: CanvasItem) -> void:
+	_stars(c)
+	for i in roll_lines.size():
+		var y := 420.0 - roll_t * 30.0 + i * 28.0
+		if y < -20.0 or y > 430.0:
+			continue
+		var style: int = roll_lines[i][1]
+		var a := clampf(minf(y / 60.0, (410.0 - y) / 60.0), 0.0, 1.0)
+		c.draw_string(font, Vector2(0, y), str(roll_lines[i][0]), HORIZONTAL_ALIGNMENT_CENTER, 640, 44 if style == 2 else (18 if style == 1 else 14), Color(C_AMBER if style == 1 else C_TEXT, a))
+	_txt(c, Vector2(500, 392), "Hold " + _gl("A") + ": faster", 11, Color(C_DIM, 0.6))
+
+func _rsize(base: int) -> int:
+	var s := base + (3 if _c("tsize") == 1 else 0)
+	if rfont != font:
+		s -= 2
+	return s
+
+func _panel_a(c: CanvasItem, r: Rect2, a: float) -> void:
+	c.draw_rect(r, Color(C_BG, a))
+	c.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.5)), Color(0.14, 0.21, 0.29, 0.25 * a))
+	c.draw_rect(r, C_LINE, false, 2.0)
+	c.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1.5), Color(C_AMBER, 0.55))
+
+func _rich(c: CanvasItem, pos: Vector2, w: float, s: String, n: int, size: int, col: Color, ranges: Array = []) -> float:
+
+	var lh: float = rfont.get_height(size) + 1.0
+	var asc: float = rfont.get_ascent(size)
+	var sp: float = rfont.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var x := 0.0
+	var y := 0.0
+	var i := 0
+	for para in s.split("\n"):
+		for word in para.split(" "):
+			var ww: float = rfont.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			if x > 0.0 and x + ww > w:
+				x = 0.0
+				y += lh
+			if c != null and i < n and word != "":
+				var shown: String = word if i + word.length() <= n else word.substr(0, n - i)
+				var wc := col
+				for r in ranges:
+					if i >= int(r[0]) and i < int(r[1]):
+						wc = C_AMBER
+				c.draw_string(rfont, pos + Vector2(x, y + asc), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, size, wc)
+			x += ww + sp
+			i += word.length() + 1
+		x = 0.0
+		y += lh
+	return y
+
+func _scene_pan(c: CanvasItem, n: String) -> void:
+
+	if fx_off:
+		_scene(c, n)
+		return
+	var nn := _scene_name(n)
+	if st in [St.CARDS, St.DIALOG, St.SUMMARY] and ingame:
+		_gal_add("scenes", nn)
+	var t := _img("scene/%s.jpg" % nn)
+	var sz := t.get_size()
+	var z := 0.05 + 0.02 * sin(time * 0.11)
+	var ox := sz.x * z * (0.5 + 0.5 * sin(time * 0.07))
+	var oy := sz.y * z * (0.5 + 0.5 * cos(time * 0.09))
+	c.draw_texture_rect_region(t, Rect2(0, 0, 640, 400), Rect2(ox, oy, sz.x * (1.0 - z), sz.y * (1.0 - z)))
+	if n == "space_transit" and _c("flash") == 1:
+		for i in 16:
+			var m: Array = motes[i]
+			var sx: float = fposmod(float(m[0]) * 2.0 - time * (200.0 + float(m[2]) * 320.0), 720.0) - 40.0
+			var sy: float = float(m[1]) * 2.0
+			c.draw_line(Vector2(sx, sy), Vector2(sx + 26.0 + float(m[2]) * 40.0, sy), Color(1, 1, 1, 0.1 + 0.16 * float(m[2])), 1.0)
+
+func _draw_world_fx(c: CanvasItem, cam: Vector2) -> void:
+	var k: float = _cs()
+	if st == St.PLAY or st == St.DIALOG:
+
+		for a in actors:
+			var e: Dictionary = a["e"]
+			if e["kind"] != "door" or not _vis(e):
+				continue
+			var z := _zone(a)
+			var dv: Vector2 = { "u": Vector2(0, -1), "d": Vector2(0, 1), "l": Vector2(-1, 0), "r": Vector2(1, 0) }.get(e.get("dir", "u"), Vector2(0, -1))
+			var p := z.get_center() + dv * (3.0 * sin(time * 3.0))
+			var sd := Vector2(-dv.y, dv.x)
+			c.draw_colored_polygon(PackedVector2Array([p + dv * 6.0, p - dv * 3.0 + sd * 6.0, p - dv * 3.0 - sd * 6.0]), Color(C_AMBER, 0.42 + 0.2 * sin(time * 3.0)))
+
+		for i in marks:
+			if int(i) >= actors.size():
+				continue
+			var a2: Dictionary = actors[i]
+			var e2: Dictionary = a2["e"]
+			if e2["kind"] == "npc":
+				var bp: Vector2 = a2["pos"] + Vector2(11.0 * k, -CH * k + 8.0 + sin(time * 2.0 + float(i)) * 1.5)
+				c.draw_circle(bp, 6.5, Color(0.96, 0.97, 1.0, 0.92))
+				c.draw_colored_polygon(PackedVector2Array([bp + Vector2(-5, 4), bp + Vector2(-8, 9), bp + Vector2(-1, 6)]), Color(0.96, 0.97, 1.0, 0.92))
+				for dx in [-3.0, 0.0, 3.0]:
+					c.draw_circle(bp + Vector2(dx, 0), 1.0, C_INK)
+			elif _c("marks") == 1:
+				var zc := _zone(a2).get_center() + Vector2(0, -8)
+				var tw := 0.35 + 0.35 * sin(time * 3.0 + float(i) * 1.7)
+				c.draw_line(zc + Vector2(-4, 0), zc + Vector2(4, 0), Color(1, 1, 0.9, tw), 1.5)
+				c.draw_line(zc + Vector2(0, -4), zc + Vector2(0, 4), Color(1, 1, 0.9, tw), 1.5)
+
+		if st == St.PLAY and near != null:
+			var nz := _zone(near)
+			var np: Vector2 = Vector2(nz.get_center().x, nz.position.y) + Vector2(0, (-CH * k + 2.0) if near["e"]["kind"] == "npc" else -12.0)
+			np.y += sin(time * 5.0) * 2.0
+			c.draw_colored_polygon(PackedVector2Array([np + Vector2(-6, -7), np + Vector2(6, -7), np + Vector2(0, 1)]), C_AMBER)
+			c.draw_polyline(PackedVector2Array([np + Vector2(-6, -7), np + Vector2(6, -7), np + Vector2(0, 1), np + Vector2(-6, -7)]), C_INK, 1.0)
+
+		if st == St.DIALOG and talking != null and str(dnode.get("who", "sys")) != "sys":
+			var tp: Vector2 = talking["pos"]
+			c.draw_set_transform(tp + Vector2(0, -2), 0.0, Vector2(k, 0.4 * k))
+			c.draw_arc(Vector2.ZERO, 13.0, 0, TAU, 28, Color(C_AMBER, 0.55), 2.0)
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var txt: String = dpages[dpage] if dpage < dpages.size() else ""
+			var em := ""
+			if txt.ends_with("?"):
+				em = "?"
+			elif txt.ends_with("!"):
+				em = "!"
+			elif txt.ends_with("..."):
+				em = "..."
+			if em != "" and dmode == "text":
+				var ep: Vector2 = tp + Vector2(12.0 * k, -CH * k + 6.0)
+				c.draw_circle(ep, 8.0, Color(0.96, 0.97, 1.0, 0.95))
+				c.draw_colored_polygon(PackedVector2Array([ep + Vector2(-6, 5), ep + Vector2(-9, 11), ep + Vector2(-1, 7)]), Color(0.96, 0.97, 1.0, 0.95))
+				c.draw_string(font, ep + Vector2(-8, 5), em, HORIZONTAL_ALIGNMENT_CENTER, 16, 13, C_INK)
+
+	if wx != "" and not fx_off:
+		var n := 24 if _c("fps") == 1 else 48
+		for i in n:
+			var m: Array = motes[i % motes.size()]
+			var s0: float = float(m[0]) * 2.0 + i * 13.0
+			var s1: float = float(m[1]) * 2.0 + i * 7.0
+			var s2: float = float(m[2])
+			match wx:
+				"snow":
+					var p1 := Vector2(fposmod(s0 + sin(time * 0.7 + i) * 14.0 + time * 9.0, 640.0), fposmod(s1 + time * (24.0 + s2 * 20.0), 400.0))
+					c.draw_circle(cam + p1, 1.3 + s2 * 1.3, Color(1, 1, 1, 0.6))
+				"rain":
+					var p2 := Vector2(fposmod(s0 - time * 60.0, 640.0), fposmod(s1 + time * (380.0 + s2 * 120.0), 400.0))
+					c.draw_line(cam + p2, cam + p2 + Vector2(-2, 9), Color(0.8, 0.9, 1.0, 0.22), 1.0)
+				"dust":
+					var p3 := Vector2(fposmod(s0 + time * (60.0 + s2 * 70.0), 640.0), fposmod(s1 + sin(time + i) * 10.0, 400.0))
+					c.draw_circle(cam + p3, 1.2, Color(0.95, 0.85, 0.65, 0.2))
+				"ember":
+					var p4 := Vector2(fposmod(s0 + sin(time * 0.9 + i) * 12.0, 640.0), fposmod(s1 - time * (18.0 + s2 * 22.0), 400.0))
+					c.draw_circle(cam + p4, 1.0 + s2 * 0.6, Color(1.0, 0.6, 0.25, 0.25 + 0.3 * absf(sin(time * 2.0 + i))))
+				_:
+					if i % 2 == 0:
+						var p5 := Vector2(fposmod(s0 + time * (5.0 + s2 * 8.0), 640.0), fposmod(s1 + sin(time * 0.6 + s0) * 9.0 - time * 2.5, 400.0))
+						c.draw_circle(cam + p5, 0.9 + s2 * 0.8, Color(1, 1, 0.9, 0.14 + 0.16 * s2) if wx == "motes" else Color(0.9, 0.97, 1.0, 0.1 + 0.12 * s2))
+
+	if str(S.get("loc", "")).begins_with("r_") and not M.has("bg"):
+		c.draw_rect(Rect2(cam, Vector2(640, 400)), Color(1.0, 0.55, 0.3, 0.1))
+
+func _u_open(d: float) -> void:
+	open_t += d
+	if open_t > 10.2 or (open_t > 0.6 and (_just("ok") or _just("back") or _just("pause"))):
+		st = St.TITLE
+
+func _seg(t: float, a: float, b: float, fade: float = 0.6) -> float:
+	return clampf(minf((t - a) / fade, (b - t) / fade), 0.0, 1.0)
+
+func _d_open(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.02, 0.02, 0.06))
+	var t := open_t
+	var a1 := _seg(t, 0.7, 3.3)
+	if a1 > 0.0:
+		c.draw_string(font, Vector2(0, 204), "a game by Ev", HORIZONTAL_ALIGNMENT_CENTER, 640, 18, Color(C_TEXT, a1))
+	var a2 := _seg(t, 3.6, 6.9)
+	if a2 > 0.0:
+		var hf: Font = hand_font if hand_font != null else font
+		c.draw_string(hf, Vector2(0, 210), "for Megan", HORIZONTAL_ALIGNMENT_CENTER, 640, 46, Color(C_TEXT, a2))
+		var w: float = hf.get_string_size("for Megan", HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
+		var grow := clampf((t - 4.1) / 1.2, 0.0, 1.0)
+		grow = 1.0 - pow(1.0 - grow, 3.0)
+		c.draw_line(Vector2(320 - w / 2.0, 226), Vector2(320 - w / 2.0 + w * grow, 224), Color(C_AMBER, a2 * 0.9), 1.5, true)
+	if t > 7.0:
+		var a3 := clampf((t - 7.0) / 1.8, 0.0, 1.0)
+		c.draw_texture_rect(_img("scene/title.jpg"), Rect2(0, 0, 640, 400), false, Color(1, 1, 1, a3))
+		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.06, 0.09, 0.18, 0.35 * a3))
+		var word := "ENVOY"
+		var full: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+		var x := 320.0 - full / 2.0
+		for i in word.length():
+			var la := clampf((t - 7.6 - i * 0.28) / 0.7, 0.0, 1.0)
+			c.draw_string(font, Vector2(x, 130.0 + (1.0 - la) * 6.0), word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(C_TEXT, la))
+			x += font.get_string_size(word.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x - font.get_string_size(word.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+
+func _feather(c: CanvasItem, tx: int, ty: int, dx: int, dy: int, tex: Texture2D) -> void:
+	var px := float(tx * TS)
+	var py := float(ty * TS)
+	var wd := 10.0
+	var near := Color(1, 1, 1, 0.85)
+	var far := Color(1, 1, 1, 0.0)
+	var p := PackedVector2Array()
+	var cols := PackedColorArray()
+	if dy == -1:
+		p = PackedVector2Array([Vector2(px, py), Vector2(px + TS, py), Vector2(px + TS, py + wd), Vector2(px, py + wd)])
+		cols = PackedColorArray([near, near, far, far])
+	elif dy == 1:
+		p = PackedVector2Array([Vector2(px, py + TS - wd), Vector2(px + TS, py + TS - wd), Vector2(px + TS, py + TS), Vector2(px, py + TS)])
+		cols = PackedColorArray([far, far, near, near])
+	elif dx == -1:
+		p = PackedVector2Array([Vector2(px, py), Vector2(px + wd, py), Vector2(px + wd, py + TS), Vector2(px, py + TS)])
+		cols = PackedColorArray([near, far, far, near])
+	else:
+		p = PackedVector2Array([Vector2(px + TS - wd, py), Vector2(px + TS, py), Vector2(px + TS, py + TS), Vector2(px + TS - wd, py + TS)])
+		cols = PackedColorArray([far, near, near, far])
+	var ox := float((tx * 48) % 768)
+	var oy := float((ty * 48) % 768)
+	var uv := PackedVector2Array()
+	for q in p:
+		uv.append(Vector2((ox + (q.x - px) * 2.0) / 768.0, (oy + (q.y - py) * 2.0) / 768.0))
+	c.draw_polygon(p, cols, uv, tex)
+
+const CODEX_ART := {
+	"a_relic": "@the_relic", "bk_p_astrid": "astrid", "bk_p_ravi": "ravi", "bk_p_tobias": "tobias", "bk_w": "@brink_aurora", "cs_p_osei": "osei",
+	"cs_p_petrov": "petrov", "cs_p_thessaly": "thessaly", "cs_w": "@station_coalition", "ea_p_adeyemi": "speaker", "ea_p_ruiz": "ruiz", "ea_p_sato":
+	"sato", "ea_p_sefa": "sefa", "ea_p_tanaka": "tanaka", "ea_p_voss": "voss", "ea_w": "@assembly_in_session", "em_p_dolores": "dolores", "em_p_kwame":
+	"kwame", "em_p_lune": "lune", "em_w": "@ember_dock", "g_p_bix": "bix", "g_p_bolo": "bolo", "g_p_fenn": "fenn", "g_p_odo": "odo", "g_p_tik": "tik",
+	"g_p_tully": "tully", "g_p_vesh": "vesh", "g_p_wamba": "wamba", "g_sp_jubb": "jubb", "g_sp_nim": "nim", "g_w_gala": "@gala_arrival", "h_p_corrin":
+	"corrin", "h_p_orlo": "orlo", "h_p_ovessa": "ovessa", "h_p_pipit": "pipit", "h_p_quillon": "quillon", "h_p_sorrel": "sorrel", "h_p_tuck": "tuck",
+	"h_sp_auren": "auren", "h_sp_choir": "choir", "h_w_halcyon": "@halcyon_arrival", "k_p_asha": "asha", "k_p_brannoc": "brannoc", "k_p_coss": "coss",
+	"k_p_dren": "dren", "k_p_halane": "halane", "k_p_ime": "ime", "k_p_ket": "ket", "k_p_luma": "luma", "k_p_pell": "pell", "k_sp_soot": "sw", "k_sp_vey":
+	"vey", "k_w_kiln": "@kiln_arrival", "mr_p_mags": "mags", "mr_p_tumm": "tumm", "mr_p_wynn": "wynn", "mr_w": "@station_drifter", "mx_p_ilve": "ilve",
+	"mx_p_maris": "maris", "mx_w": "@station_varr", "p_baru": "baru", "p_bex": "bex", "p_dagh": "dagh", "p_hale": "hale", "p_hesk": "hesk", "p_ines":
+	"ines", "p_kiran": "kiran", "p_maren": "maren", "p_noor": "noor", "p_ok": "ok", "p_orrin": "orrin", "p_pim": "pim", "p_quill": "quill", "p_rill":
+	"rill", "p_sael": "sael", "p_sisi": "sisi", "p_thond": "thond", "p_tii": "tii", "p_tomas": "tomas", "p_wen": "wen", "qm_w": "@quiet_moon_vault",
+	"r_rank": "@campus_dawn", "r_wall": "@quiet_wall", "sp_ilu": "ilu", "sp_korr": "korr", "sp_varr": "ilve", "ty_p_halima": "halima", "ty_w":
+	"@tycho_earthrise", "tz_p_keeper": "tkeeper", "tz_w": "@tessera_arrival", "u_p_dab": "dab", "u_p_ishe": "ishe", "u_p_kesh": "kesh", "u_p_mim": "mim",
+	"u_p_orrel": "orrel", "u_p_sennah": "sennah", "u_p_tavi": "tavi", "u_sp_oumi": "oumi", "u_w_oum": "@far_pool", "vd_p_ansah": "ansah", "vd_p_bao":
+	"bao", "vd_p_lindholm": "lindholm", "vd_p_okafor": "okafor", "vd_p_thane": "thane", "vd_w_verdance": "@verdance_arrival", "w_earth": "@campus_dawn",
+	"w_sedge": "@sedge_arrival", "s_human": "%hero", "u_p_fear": "sennah", "vd_sp_lumen": "%lumen_other_a",
+	"ea_p_parents": "@family_table"
+}
+
+
+
+
+var talk_src := ""
+var hud_node: Control = null
+var hud_a := 0.0
+var hud_idle := 0.0
+var hud_show := 6.0
+var hud_nw := -1
+var hud_sb: StyleBoxFlat = null
+var hud_w := 190.0
+var hud_key: StyleBoxFlat = null
+
+func _unstick() -> void:
+
+
+	if not _blocked(ppos):
+		return
+	for r in range(2, 80, 2):
+		for k in 16:
+			var p: Vector2 = ppos + Vector2(float(r), 0.0).rotated(TAU * float(k) / 16.0)
+			if not _blocked(p):
+				ppos = p
+				_tr("unstuck %d px on %s" % [r, map_id])
+				return
+
+func _mark_after_talk() -> void:
+
+
+	var src := talk_src
+	talk_src = ""
+	if src == "" or sim_mode or not S.has("j"):
+		return
+	var sn: Dictionary = S.get("sn", { })
+	sn[_leaf(src)] = 1
+	S["sn"] = sn
+	mark_t = 0.0
+
+func _has_more(node: String, sn: Dictionary) -> bool:
+
+	var lf := _leaf(node)
+	if not sn.has(lf):
+		return true
+	if lf.find(">") >= 0:
+		return false
+	var n = nodes.get(lf)
+	if not (n is Dictionary):
+		return false
+	var ak: Dictionary = S.get("ak", { })
+	for ch in _choices(n):
+		var to := str(ch.get("to", ""))
+		if to == "" or to.begins_with("!"):
+			continue
+		if not ak.has(str(hash(lf + "|" + str(ch.get("t", ""))))):
+			return true
+	return false
+
+func _codex_plain(c: CanvasItem, e: Dictionary) -> void:
+	_txt(c, Vector2(282, 86), e["title"], 18, C_AMBER)
+	if e["sub"] != "":
+		_txt(c, Vector2(282, 104), str(e["sub"]).to_upper(), 11, C_TEAL)
+	_rich(c, Vector2(282, 114), 320.0, str(e["text"]), 99999, _rsize(15), C_TEXT)
+
+func _hud_frame(d: float) -> void:
+
+
+	if ui == null:
+		return
+	if hud_node == null:
+		hud_node = Control.new()
+		hud_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud_node.size = Vector2(640, 400)
+		hud_node.draw.connect(func (): _d_hud_hints(hud_node))
+		ui.add_child(hud_node)
+	var mode := _c("hudhint")
+	var want := 0.0
+	if st == St.PLAY and not sim_mode:
+		var moving := Input.get_vector("left", "right", "up", "down").length() > 0.1
+		hud_idle = 0.0 if moving else hud_idle + d
+		hud_show = maxf(0.0, hud_show - d)
+		var nwc: int = (S.get("nw", { }) as Dictionary).size() if S.get("nw") is Dictionary else 0
+		if hud_nw >= 0 and nwc > hud_nw:
+			hud_show = maxf(hud_show, 5.0)
+		hud_nw = nwc
+		if mode == 1 or fx_off:
+			want = 1.0
+		elif mode == 0 and (hud_show > 0.0 or hud_idle > 3.0):
+			want = 1.0
+	hud_a = move_toward(hud_a, want, d * (4.0 if want > hud_a else 1.5))
+	hud_node.visible = hud_a > 0.01
+	hud_node.modulate = Color(1, 1, 1, hud_a)
+	hud_node.queue_redraw()
+
+func _hud_chip(c: CanvasItem, x: float, key: String, label: String) -> float:
+
+	var lw: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	if kb_mode or key in ["A", "B", "X", "Y"]:
+		_btn(c, Vector2(x + 9.0, 384), key, label)
+		if kb_mode:
+			var k: String = _gl(key) if key in ["A", "B", "X", "Y"] else key
+			return maxf(18.0, font.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0) + 5.0 + lw
+		return 23.0 + lw
+
+	if hud_key == null:
+		hud_key = StyleBoxFlat.new()
+		hud_key.bg_color = C_AMBER
+		hud_key.set_corner_radius_all(5)
+		hud_key.anti_aliasing = true
+	var kw: float = font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
+	c.draw_style_box(hud_key, Rect2(x, 375, kw, 18))
+	c.draw_string(font, Vector2(x, 388), key, HORIZONTAL_ALIGNMENT_CENTER, kw, 11, C_INK)
+	_txt(c, Vector2(x + kw + 5.0, 389), label, 13, C_TEXT)
+	return kw + 5.0 + lw
+
+func _hud_pill(c: CanvasItem, r: Rect2) -> void:
+	if hud_sb == null:
+		hud_sb = StyleBoxFlat.new()
+		hud_sb.bg_color = Color(0.05, 0.07, 0.14, 0.72)
+		hud_sb.set_corner_radius_all(13)
+		hud_sb.border_color = Color(C_AMBER, 0.3)
+		hud_sb.border_width_top = 1
+		hud_sb.anti_aliasing = true
+	c.draw_style_box(hud_sb, r)
+
+func _d_hud_hints(c: CanvasItem) -> void:
+	if st != St.PLAY or hud_a <= 0.01:
+		return
+	var gap := 16.0
+	var x0 := 640.0 - 18.0 - hud_w
+	_hud_pill(c, Rect2(x0 - 14.0, 371, hud_w + 28.0, 26))
+	var x := x0
+	if _has_new(""):
+		c.draw_circle(Vector2(x - 6.0, 384), 2.5, C_TEAL)
+	x += _hud_chip(c, x, "X", "Codex") + gap
+	x += _hud_chip(c, x, "Y", "Hint") + gap
+	x += _hud_chip(c, x, _gl("Map"), "Map")
+	hud_w = x - x0
+
+
+
+func _room_under(c: CanvasItem) -> void:
+
+	if map_id == "ship" and _flag("relic_set") and not _flag("frag_gone"):
+		_draw_cradle_relic(c)
+
+func _draw_cradle_relic(c: CanvasItem) -> void:
+	var gp := Vector2(455.0, 226.0)
+	var pulse := 0.5 if fx_off else 0.5 + 0.5 * sin(time * 1.6)
+	for i in 5:
+		c.draw_circle(gp, 24.0 - i * 4.5 + pulse * 2.0, Color(0.45, 0.95, 0.9, 0.03 + i * 0.022))
+	var pts := PackedVector2Array([gp + Vector2(-7, 1), gp + Vector2(-4, -3), gp + Vector2(3, -4), gp + Vector2(7, -1), gp + Vector2(5, 3), gp + Vector2(-3, 4)])
+	c.draw_colored_polygon(pts, Color(0.06, 0.09, 0.13))
+	var ring := pts.duplicate()
+	ring.append(pts[0])
+	c.draw_polyline(ring, Color(0.55, 0.92, 0.95, 0.55), 1.0)
+	c.draw_arc(gp + Vector2(0.5, 0.0), 2.6, -2.6, 1.7, 12, Color(0.65, 1.0, 0.95, 0.55 + 0.45 * pulse), 1.0)
+	c.draw_line(gp + Vector2(-3, -2), gp + Vector2(1, -3), Color(1, 1, 1, 0.35), 1.0)
+	if not fx_off:
+		for i in 3:
+			var t := fposmod(time * 0.45 + i * 0.33, 1.0)
+			var mp := gp + Vector2(sin(time * 1.3 + i * 2.1) * 5.0, -4.0 - t * 18.0)
+			c.draw_circle(mp, 0.9, Color(0.75, 1.0, 0.95, 0.55 * (1.0 - t)))
+
+
+
+
+
+const SCENE_ALIAS := { "lowtide_night": "far_pool", "woven_light": "woven_light_c", "oum_arrival": "far_pool" }
+const JCAT_FIX := { "u_greet": "Records", "u_weave": "Records" }
+const WORLD_JNAMES := { "sedge": ["Sedge"], "oum": ["Oum"], "kiln": ["Kiln"], "halcyon": ["Halcyon Deep"], "gala": ["Gala"], "verdance": ["Verdance"],
+	"tycho": ["Tycho Relay"], "quiet": ["The Quiet Moon"], "brink": ["Brink"], "ember": ["Ember Dock"], "concord": ["Concord Station"],
+	"exchange": ["The Meridian Exchange"], "mags": ["Mags' Rest"], "earth": ["Earth"], "tessera": ["Tessera"] }
+const CX_ROWS := 13
+const CX_TOP := 78.0
+const CX_RH := 22.0
+const CX_BOTTOM := 352.0
+var cx_page := 0
+var cx_key := ""
+var cx_cache: Dictionary = { }
+
+func _scene_name(n: String) -> String:
+	n = str(SCENE_ALIAS.get(n, n))
+	var hv: String = n + ("_f" if _hero() == "ev_f" else "_m")
+	if ResourceLoader.exists("res://hd/scene/%s.jpg" % hv):
+		n = hv
+	return n
+
+func _fix_journal() -> void:
+	for id in JCAT_FIX:
+		if jdata.has(id):
+			jdata[id]["cat"] = JCAT_FIX[id]
+	for id in jdata:
+		if str(jdata[id].get("world", "")) == "Wren":
+			jdata[id]["world"] = "The Wren"
+
+
+
+func _codex_list() -> Array:
+	var out := []
+	var tab: String = TABS[tab_i]
+	var nw: Dictionary = S.get("nw", { })
+	if tab == "Missions":
+		var pin := _pinned()
+		var names := ["Active", "Optional", "Complete"]
+		for want in [0, 1, 2]:
+			var part := []
+			for id in S["m"]:
+				if not mdata.has(id):
+					continue
+				var done: bool = int(S["m"][id]) == 1
+				var opt: bool = bool(mdata[id].get("opt", false))
+				var grp := 2 if done else (1 if opt else 0)
+				if grp != want:
+					continue
+				var it := { "id": id, "title": str(mdata[id]["title"]), "text": str(mdata[id]["text"]), "sub": str(names[grp]) + ("  ·  tracked" if id == pin else ""),
+					"new": nw.has(id), "m": not done, "grp": names[grp], "done": done, "pin": id == pin }
+				if id == pin:
+					part.push_front(it)
+				else:
+					part.append(it)
+			out.append_array(part)
+		return out
+	var order := []
+	var by := { }
+	for id in S["j"]:
+		if not jdata.has(id):
+			continue
+		var e: Dictionary = jdata[id]
+		if str(e["cat"]) != tab:
+			continue
+		var g := str(e.get("world", ""))
+		if not by.has(g):
+			by[g] = []
+			order.append(g)
+		by[g].append({ "id": id, "title": str(e["title"]), "text": str(e["text"]), "sub": g, "new": nw.has(id), "m": false, "grp": "" if tab == "Worlds" else g })
+	for g in order:
+		out.append_array(by[g])
+	return out
+
+func _codex_rows(list: Array) -> Array:
+	var rows := []
+	var counts := { }
+	for e in list:
+		var g := str(e.get("grp", ""))
+		counts[g] = int(counts.get(g, 0)) + 1
+	var last := ""
+	for i in list.size():
+		var g2 := str(list[i].get("grp", ""))
+		if g2 != "" and g2 != last:
+			rows.append({ "hdr": g2, "n": int(counts[g2]) })
+		last = g2
+		rows.append({ "i": i })
+	return rows
+
+func _codex_art_for(e: Dictionary) -> Array:
+	if bool(e.get("m", false)) or e.has("pin"):
+		return []
+	var id := str(e.get("id", ""))
+	var v: String = str(CODEX_ART.get(id, ""))
+	if v == "" and jdata.has(id) and str(jdata[id].get("cat", "")) == "People":
+		for k in Story.WHO:
+			if str(Story.WHO[k][0]) == str(e.get("title", "")) and str(Story.WHO[k][1]) != "":
+				v = str(k)
+				break
+	if v == "":
+		return []
+	if v.begins_with("%"):
+		var fn := v.substr(1)
+		if fn == "hero":
+			fn = _hero()
+		if not ResourceLoader.exists("res://hd/face/%s.jpg" % fn):
+			return []
+		return ["face", _face(fn)]
+	if v.begins_with("@"):
+		var sname := v.substr(1)
+		var nn := _scene_name(sname)
+		if id == "a_relic":
+			var seen: Array = gal.get("scenes", [])
+			if not (seen.has(sname) or seen.has(nn)):
+				return []
+		if not ResourceLoader.exists("res://hd/scene/%s.jpg" % nn):
+			return []
+		return ["scene", _img("scene/%s.jpg" % nn)]
+	if not Story.WHO.has(v):
+		return []
+	var f := str(Story.WHO[v][1])
+	if f == "" or not ResourceLoader.exists("res://hd/face/%s.jpg" % f):
+		return []
+	return ["face", _face(f)]
+
+func _cx_layout(e: Dictionary) -> Dictionary:
+	var art := _codex_art_for(e)
+	var kind: String = "" if art.is_empty() else str(art[0])
+	var top := 114.0
+	var first := 114.0
+	if kind == "face":
+		top = 162.0
+		first = 162.0
+	elif kind == "scene":
+		first = 222.0
+	return { "art": art, "kind": kind, "first": first, "top": top }
+
+func _cx_pages(e: Dictionary) -> Array:
+	var lay := _cx_layout(e)
+	var size := _rsize(15)
+	var text := str(e["text"])
+	var key := "%d|%d|%s|%d|%s" % [text.hash(), size, str(lay["kind"]), int(rfont == font), str(e.get("id", ""))]
+	if cx_cache.has(key):
+		return cx_cache[key]
+	var pages := []
+	var avail: float = CX_BOTTOM - float(lay["first"])
+	var cur := ""
+	for word in text.split(" "):
+		var cand: String = word if cur == "" else cur + " " + word
+		if cur != "" and _rich(null, Vector2.ZERO, 320.0, cand, 0, size, C_TEXT) > avail:
+			pages.append(cur)
+			cur = word
+			avail = CX_BOTTOM - float(lay["top"])
+		else:
+			cur = cand
+	if cur != "" or pages.is_empty():
+		pages.append(cur)
+
+	if pages.size() > 1 and _rich(null, Vector2.ZERO, 320.0, str(pages[-1]), 0, size, C_TEXT) <= size * 1.8:
+		var prev: String = pages[-2]
+		var room: float = CX_BOTTOM - float(lay["top"])
+		var cut := prev.rfind(". ")
+		var moved: String = ""
+		if cut > prev.length() / 3:
+			moved = prev.substr(cut + 2) + " " + str(pages[-1])
+			if _rich(null, Vector2.ZERO, 320.0, moved, 0, size, C_TEXT) <= room:
+				pages[-2] = prev.substr(0, cut + 1)
+				pages[-1] = moved
+				moved = "ok"
+		if moved != "ok":
+			var words: PackedStringArray = prev.split(" ")
+			var tail: String = str(pages[-1])
+			var k := words.size()
+			while k > 4 and _rich(null, Vector2.ZERO, 320.0, tail, 0, size, C_TEXT) <= size * 1.8:
+				k -= 1
+				tail = words[k] + " " + tail
+			pages[-2] = " ".join(words.slice(0, k))
+			pages[-1] = tail
+	cx_cache[key] = pages
+	return pages
+
+func _cx_group_jump(list: Array, dir: int) -> void:
+	if list.is_empty():
+		return
+	var g := str(list[j_sel].get("grp", ""))
+	var i := j_sel
+	if dir > 0:
+		while i < list.size() and str(list[i].get("grp", "")) == g:
+			i += 1
+		j_sel = mini(i, list.size() - 1)
+	else:
+		while i > 0 and str(list[i].get("grp", "")) == g:
+			i -= 1
+		var g2 := str(list[i].get("grp", ""))
+		while i > 0 and str(list[i - 1].get("grp", "")) == g2:
+			i -= 1
+		j_sel = i
+
+func _u_codex() -> void:
+	var list := _codex_list()
+	var n := list.size()
+	if _just("tabr") or _just("tabl"):
+		tab_i = (tab_i + (1 if _just("tabr") else TABS.size() - 1)) % TABS.size()
+		j_sel = 0
+		cx_page = 0
+		_sfx("move", -12)
+		return
+	if n > 0:
+		j_sel = clampi(j_sel, 0, n - 1)
+		var before := j_sel
+		if _rep("down"):
+			j_sel = (j_sel + 1) % n
+			_sfx("move", -12)
+		if _rep("up"):
+			j_sel = (j_sel + n - 1) % n
+			_sfx("move", -12)
+		var pages := _cx_pages(list[j_sel])
+		var dx := (1 if _rep("right") else 0) - (1 if _rep("left") else 0)
+		if dx != 0:
+			if pages.size() > 1:
+				var np := clampi(cx_page + dx, 0, pages.size() - 1)
+				if np != cx_page:
+					cx_page = np
+					_sfx("move", -12)
+			elif TABS[tab_i] != "Worlds":
+				_cx_group_jump(list, dx)
+				_sfx("move", -12)
+		if j_sel != before:
+			cx_page = 0
+		var e: Dictionary = list[j_sel]
+		if e["new"]:
+			var nw: Dictionary = S.get("nw", { })
+			nw.erase(e["id"])
+			S["nw"] = nw
+		if _just("ok") and e["m"]:
+			S["pin"] = e["id"]
+			j_sel = 0
+			cx_page = 0
+			mark_t = 0.0
+			_sfx("ok", -10)
+	if _just("back") or _just("journal"):
+		st = codex_back
+		_sfx("back", -10)
+
+func _d_codex(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.03, 0.02, 0.08, 0.8))
+	_panel(c, Rect2(20, 16, 600, 368))
+	var x := 34.0
+	for i in TABS.size():
+		var w: float = font.get_string_size(TABS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18
+		if i == tab_i:
+			c.draw_rect(Rect2(x, 26, w, 24), C_AMBER)
+		_txt(c, Vector2(x + 9, 43), TABS[i], 14, C_INK if i == tab_i else C_DIM)
+		if _has_new(TABS[i]):
+			c.draw_circle(Vector2(x + w - 4, 30), 3.0, C_TEAL)
+		x += w + 6
+	c.draw_line(Vector2(34, 54), Vector2(606, 54), Color(C_AMBER, 0.5))
+	var list := _codex_list()
+	if list.is_empty():
+		_txt(c, Vector2(40, 84), "Nothing recorded here yet.", 15, C_DIM)
+	j_sel = clampi(j_sel, 0, maxi(0, list.size() - 1))
+	var rows := _codex_rows(list)
+	var sel_row := 0
+	for r in rows.size():
+		if rows[r].has("i") and int(rows[r]["i"]) == j_sel:
+			sel_row = r
+	var first := clampi(sel_row - 6, 0, maxi(0, rows.size() - CX_ROWS))
+	if sel_row > 0 and first == sel_row - 6 and rows[first].has("i") and first > 0 and rows[first - 1].has("hdr"):
+		first -= 1
+	var y := CX_TOP
+	for r in range(first, mini(rows.size(), first + CX_ROWS)):
+		var row: Dictionary = rows[r]
+		if row.has("hdr"):
+			_txt(c, Vector2(36, y + 1), str(row["hdr"]).to_upper(), 11, C_TEAL)
+			c.draw_string(font, Vector2(150, y + 1), str(row["n"]), HORIZONTAL_ALIGNMENT_RIGHT, 100, 11, Color(C_TEAL, 0.7))
+			c.draw_line(Vector2(36, y + 6), Vector2(250, y + 6), Color(C_TEAL, 0.22))
+		else:
+			var i: int = int(row["i"])
+			var it: Dictionary = list[i]
+			var sel := i == j_sel
+			if sel:
+				_ebar(c, "codex%d" % tab_i, Rect2(32, y - 14, 222, 21), Color(C_AMBER, 0.2))
+			var ix := 46.0 if str(it.get("grp", "")) != "" else 40.0
+			if it["new"]:
+				c.draw_circle(Vector2(ix - 7, y - 3), 2.5, C_TEAL)
+			elif bool(it.get("pin", false)):
+				c.draw_colored_polygon(PackedVector2Array([Vector2(ix - 10, y - 7), Vector2(ix - 4, y - 3), Vector2(ix - 10, y + 1)]), C_TEAL)
+			elif bool(it.get("done", false)):
+				c.draw_polyline(PackedVector2Array([Vector2(ix - 11, y - 3), Vector2(ix - 8, y), Vector2(ix - 3, y - 7)]), Color(C_DIM, 0.8), 1.5)
+			var col := C_TEXT if sel else (Color(C_DIM, 0.75) if bool(it.get("done", false)) else C_DIM)
+			c.draw_string(font, Vector2(ix, y + 2), str(it["title"]), HORIZONTAL_ALIGNMENT_LEFT, 254 - ix, 14, col)
+		y += CX_RH
+	if rows.size() > CX_ROWS:
+		var th := 290.0
+		var bh := maxf(24.0, th * float(CX_ROWS) / float(rows.size()))
+		var by := 64.0 + (th - bh) * float(first) / float(rows.size() - CX_ROWS)
+		c.draw_rect(Rect2(259, 64, 3, th), Color(1, 1, 1, 0.06))
+		c.draw_rect(Rect2(259, by, 3, bh), Color(C_AMBER, 0.55))
+	if not list.is_empty():
+		var noun := "mission" if TABS[tab_i] == "Missions" else "entry"
+		var plural := "missions" if TABS[tab_i] == "Missions" else "entries"
+		_txt(c, Vector2(36, 373), "%d %s" % [list.size(), noun if list.size() == 1 else plural], 11, Color(C_DIM, 0.8))
+	c.draw_line(Vector2(266, 62), Vector2(266, 372), Color(C_AMBER, 0.3))
+	var bx := 290.0
+	var pages := []
+	if not list.is_empty():
+		var e: Dictionary = list[j_sel]
+		pages = _cx_pages(e)
+		cx_page = clampi(cx_page, 0, pages.size() - 1)
+		_d_codex_detail(c, e)
+		if e["m"]:
+			bx += _btn(c, Vector2(bx, 368), "A", "Track")
+		if pages.size() > 1:
+			bx += _btn(c, Vector2(bx, 368), "<>", "Page %d of %d" % [cx_page + 1, pages.size()])
+	_txt(c, Vector2(bx - 6, 373), "%s / %s: tabs" % [_gl("L1"), _gl("R1")], 12, C_DIM)
+	bx += 92.0
+	_btn(c, Vector2(bx, 368), "B", "Close")
+
+func _d_codex_detail(c: CanvasItem, e: Dictionary) -> void:
+	var lay := _cx_layout(e)
+	var pages := _cx_pages(e)
+	var pg := clampi(cx_page, 0, pages.size() - 1)
+	var tsz := _rsize(15)
+	var kind: String = lay["kind"]
+	var ty: float = float(lay["first"]) if pg == 0 else float(lay["top"])
+	if kind == "face":
+		var r := Rect2(282, 66, 84, 84)
+		c.draw_rect(r.grow(2.0), Color(0.03, 0.04, 0.09, 0.9))
+		c.draw_texture_rect(lay["art"][1], r, false)
+		c.draw_rect(r, C_LINE, false, 1.5)
+		c.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1.5), Color(C_AMBER, 0.55))
+		var tl := _rich(null, Vector2.ZERO, 224.0, str(e["title"]), 0, 18, C_AMBER)
+		var ty0 := 76.0 if tl > 30.0 else 86.0
+		_rich_font(c, Vector2(380, ty0), 224.0, str(e["title"]), 18, C_AMBER)
+		if str(e["sub"]) != "":
+			_txt(c, Vector2(380, ty0 + tl + 12.0), str(e["sub"]).to_upper(), 11, C_TEAL)
+	else:
+		_txt(c, Vector2(282, 86), str(e["title"]), 18, C_AMBER)
+		if str(e["sub"]) != "":
+			_txt(c, Vector2(282, 104), str(e["sub"]).to_upper(), 11, C_TEAL)
+		if kind == "scene" and pg == 0:
+			var t: Texture2D = lay["art"][1]
+			var sz := t.get_size()
+			var rr := Rect2(282, 116, 320, 96)
+			var src_h := sz.x * rr.size.y / rr.size.x
+			c.draw_texture_rect_region(t, rr, Rect2(0, (sz.y - src_h) * 0.45, sz.x, src_h))
+			c.draw_rect(rr, C_LINE, false, 1.5)
+	_rich(c, Vector2(282, ty), 320.0, str(pages[pg]), 99999, tsz, C_TEXT)
+	if pages.size() > 1:
+		var dx := 602.0 - pages.size() * 10.0
+		for i in pages.size():
+			c.draw_circle(Vector2(dx + i * 10.0 + 4.0, 356.0), 2.5 if i == pg else 2.0, C_AMBER if i == pg else Color(C_DIM, 0.5))
+
+func _rich_font(c: CanvasItem, pos: Vector2, w: float, s: String, size: int, col: Color) -> void:
+	var lh: float = font.get_height(size) + 1.0
+	var line := ""
+	var y := pos.y
+	for word in s.split(" "):
+		var cand: String = word if line == "" else line + " " + word
+		if line != "" and font.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w:
+			c.draw_string(font, Vector2(pos.x, y + font.get_ascent(size)), line, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+			y += lh
+			line = word
+		else:
+			line = cand
+	if line != "":
+		c.draw_string(font, Vector2(pos.x, y + font.get_ascent(size)), line, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+
+func _create_rows() -> Array:
+	var rows := []
+	if _has_her() and not create_return:
+		rows.append("look")
+	rows.append_array(["name", "track", "suit", "done"])
+	return rows
+
+func _to_create() -> void:
+	sim_mode = false
+	create_return = false
+	pname = ""
+	megan_shown = false
+	name_edit = false
+	name_buf = ""
+	name_cur = Vector2i(0, 0)
+	create_row = _create_rows().find("name")
+	st = St.CREATE
+
+func _start_name() -> void:
+	name_edit = true
+	name_buf = pname
+	name_cur = Vector2i(0, 0)
+
+func _switch_hero() -> void:
+	look["avatar"] = 1 - int(look.get("avatar", 0))
+	_sfx("move", -12)
+
+func _u_create() -> void:
+	if Engine.get_process_frames() - kb_frame <= 1:
+		return
+	var rows := _create_rows()
+	if name_edit:
+		if _has_her() and not create_return and not kb_mode and (_just("tabl") or _just("tabr")):
+			_switch_hero()
+			return
+		_u_name()
+		return
+	var n := rows.size()
+	create_row = clampi(create_row, 0, n - 1)
+	if _rep("down"):
+		create_row = (create_row + 1) % n
+		_sfx("move", -12)
+	if _rep("up"):
+		create_row = (create_row + n - 1) % n
+		_sfx("move", -12)
+	var key: String = rows[create_row]
+	var dx := (1 if _just("right") else 0) - (1 if _just("left") else 0)
+	if dx != 0:
+		if key == "look":
+			_switch_hero()
+		elif key == "track" and not create_return:
+			look["track"] = (look["track"] + dx + TRACKS.size()) % TRACKS.size()
+			_sfx("move", -12)
+		elif key == "suit":
+			look["suit"] = (look["suit"] + dx + SUITS.size()) % SUITS.size()
+			_sfx("move", -12)
+	if _has_her() and not create_return and (_just("tabl") or _just("tabr")):
+		_switch_hero()
+	if _just("back") and not create_return:
+		_to_title()
+		return
+	if _just("ok"):
+		_sfx("ok")
+		if key == "name":
+			_start_name()
+		elif key == "look":
+			_switch_hero()
+		elif key != "done":
+			create_row = n - 1
+		elif create_return:
+			st = St.PLAY
+			_save()
+		elif pname.strip_edges() == "":
+			create_row = rows.find("name")
+			_start_name()
+		else:
+			var after_cards := func ():
+				var into := func ():
+					st = St.PLAY
+					ingame = true
+					_music(M["music"])
+				var wake := func ():
+					start_dialog("wake")
+				_fade(into, 2.2, ["Selection Day", "Cradle Campus, Rift Valley"], 1.0, wake)
+			var begin := func ():
+				_clear_save()
+				_new_state()
+				ingame = true
+				if ngp_on:
+					S["j"] = ngp_j.duplicate()
+					S["ngp"] = true
+				var cc := []
+				for t in Story.INTRO:
+					cc.append(["sys", t[0], t[1]])
+				_show_cards(cc, after_cards)
+			_fade(begin)
+
+func _d_create(c: CanvasItem) -> void:
+	_scene(c, "space_transit", 0.55)
+	_ctxt(c, 40, "Outreach Service: Candidate File", 20, C_TEXT)
+	var can_switch := _has_her() and not create_return
+	if name_edit:
+		_txt(c, Vector2(48, 100), "Name", 16, C_AMBER)
+		c.draw_rect(Rect2(110, 80, 250, 30), Color(1, 1, 1, 0.1))
+		_txt(c, Vector2(120, 101), name_buf + ("_" if int(time * 2.5) % 2 == 0 and name_buf.length() < NAME_MAX else ""), 18, C_TEXT)
+		for ry in 3:
+			for rx in 10:
+				var ch: String = NAME_ROWS[ry][rx]
+				var cell := Rect2(48 + rx * 34, 130 + ry * 38, 30, 32)
+				var on := name_cur.y == ry and name_cur.x == rx
+				c.draw_rect(cell, C_AMBER if on else Color(1, 1, 1, 0.08))
+				var lab := ch
+				if ch == " ":
+					lab = "_"
+				elif ch == "<":
+					lab = "Del"
+				c.draw_string(font, Vector2(cell.position.x, cell.position.y + 22), lab, HORIZONTAL_ALIGNMENT_CENTER, 30, 12 if ch == "<" else 16, C_INK if on else C_TEXT)
+		var don := name_cur.y == 3
+		c.draw_rect(Rect2(48, 250, 336, 32), C_AMBER if don else Color(1, 1, 1, 0.1))
+		c.draw_string(font, Vector2(48, 272), "Done", HORIZONTAL_ALIGNMENT_CENTER, 336, 16, C_INK if don else C_DIM)
+		_wrap(c, Vector2(48, 306), 350, "Enter your name. This is what people will call you. You can change it later at the mirror in your room.", 13, C_DIM)
+		var bx := 48.0
+		bx += _btn(c, Vector2(bx, 378), "A", "Pick")
+		bx += _btn(c, Vector2(bx, 378), "B", "Delete")
+		bx += _btn(c, Vector2(bx, 378), "X", "Space")
+		_txt(c, Vector2(bx, 383), _gl("Start") + ": done", 13, C_DIM)
+		if kb_mode:
+			c.draw_rect(Rect2(40, 366, 360, 26), Color(0.09, 0.13, 0.21, 1.0))
+			_txt(c, Vector2(48, 383), "Type your name on the keyboard, then press Enter", 13, C_TEXT)
+	else:
+		var rows := _create_rows()
+		var labels := { "look": "Ambassador", "name": "Name", "track": "Training", "suit": "Field suit" }
+		var y := 92.0
+		var desc_y := 0.0
+		for i in rows.size():
+			var key: String = rows[i]
+			if key == "done":
+				continue
+			var sel := create_row == i
+			var locked: bool = create_return and key == "track"
+			if sel:
+				c.draw_rect(Rect2(36, y - 23, 370, 32), Color(1, 1, 1, 0.07))
+			_hit(Rect2(36, y - 23, 370, 32), "create", i)
+			_txt(c, Vector2(48, y), labels[key], 16, C_AMBER if sel else C_DIM)
+			var v := ""
+			match key:
+				"look":
+					v = "%d of 2" % (int(look.get("avatar", 0)) + 1)
+				"name":
+					v = pname if pname != "" else "(not chosen yet)"
+				"track":
+					v = TRACKS[look["track"]][1]
+				"suit":
+					v = SUITS[look["suit"]][0]
+			if sel and key == "name":
+				v = ("%s to %s a name" % [_gl("A"), "type" if kb_mode else "choose"]) if pname == "" else pname + "   (%s: edit)" % _gl("A")
+			elif sel and not locked:
+				v = "<  " + v + "  >"
+			_txt(c, Vector2(170, y), v, 16, C_DIM if locked else C_TEXT)
+			if key == "track":
+				desc_y = y
+			y += 36.0
+		_wrap(c, Vector2(48, y + 4), 350, TRACKS[look["track"]][2], 14, C_DIM)
+		_wrap(c, Vector2(48, y + 48), 350, "The field suit is for worlds where the air won't have you.", 13, C_DIM)
+		var bsel := create_row == rows.size() - 1
+		_hit(Rect2(48, 334, 150, 32), "create", rows.size() - 1)
+		c.draw_rect(Rect2(48, 334, 150, 32), C_AMBER if bsel else Color(1, 1, 1, 0.1))
+		c.draw_string(font, Vector2(48, 356), "Done" if create_return else "Begin", HORIZONTAL_ALIGNMENT_CENTER, 150, 17, C_INK if bsel else C_DIM)
+	_panel(c, Rect2(424, 66, 190, 262))
+	c.draw_texture_rect(_face(_hero()), Rect2(449, 78, 140, 140), false)
+	if can_switch:
+		var hint := "%s / %s: change ambassador" % [_gl("L1"), _gl("R1")]
+		if kb_mode:
+			hint = "Done, then < > on Ambassador" if name_edit else "< > on Ambassador: change"
+		c.draw_string(font, Vector2(424, 344), hint, HORIZONTAL_ALIGNMENT_CENTER, 190, 12, C_DIM)
+	var fr := int(time * 3) % 4
+	c.draw_texture_rect_region(_char(_hero()), Rect2(440, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
+	c.draw_texture_rect_region(_char("field_suit"), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96), Color(SUITS[look["suit"]][1]).lerp(Color.WHITE, 0.45))
+	if not name_edit:
+		_btn(c, Vector2(430, 378), "A", "Next")
+
+
+
+func _summary_rows() -> Array:
+	var title := str(end_info.get("title", ""))
+	var rows := []
+	for line in end_info.get("lines", []):
+		var s := str(line)
+		if s.begins_with("Codex entries"):
+			continue
+		if title != "" and s.ends_with(": " + title):
+			continue
+		var at := s.find(": ")
+		if at > 0:
+			rows.append([s.substr(0, at), s.substr(at + 2)])
+		else:
+			rows.append(["", s])
+	return rows
+
+func _sum_wrap(v: String, sz: int, w: float) -> Array:
+	if font.get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x <= w:
+		return [v]
+	var out := []
+	var cur := ""
+	for word in v.split(" "):
+		var cand: String = word if cur == "" else cur + " " + word
+		if cur != "" and font.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > w:
+			out.append(cur)
+			cur = word
+		else:
+			cur = cand
+	if cur != "":
+		out.append(cur)
+	return out
+
+func _summary_extra(rows: Array, sz: int) -> int:
+	var n := 0
+	for r in rows:
+		if str(r[0]) != "":
+			n += _sum_wrap(str(r[1]), sz, 280.0).size() - 1
+	return n
+
+func _summary_learned() -> String:
+	var have := 0
+	var tot := 0
+	if end_world == "":
+		for id in Story.journal():
+			tot += 1
+			if S["j"].has(id):
+				have += 1
+	else:
+		var names: Array = WORLD_JNAMES.get(end_world.trim_prefix("r_"), [])
+		if names.is_empty():
+			return ""
+		for id in jdata:
+			if str(jdata[id].get("world", "")) in names:
+				tot += 1
+				if S["j"].has(id):
+					have += 1
+	if tot == 0:
+		return ""
+	return "Learned here: %d of %d Codex entries" % [have, tot]
+
+func _d_summary(c: CanvasItem) -> void:
+	_scene(c, end_info.get("scene", "space_transit"), 0.55)
+	c.draw_rect(Rect2(60, 44, 520, 314), Color(0.05, 0.07, 0.14, 0.62))
+	c.draw_rect(Rect2(60, 44, 520, 1.5), Color(C_AMBER, 0.6))
+	_ctxt(c, 70, str(end_info.get("head", "END OF CHAPTER ONE")), 13, C_TEAL)
+	_ctxt(c, 106, str(end_info.get("title", "The Choosing")), 28, C_TEXT)
+	_ctxt(c, 128, "Ambassador " + pname, 13, C_AMBER)
+	c.draw_line(Vector2(250, 140), Vector2(390, 140), Color(C_AMBER, 0.4))
+	var rows := _summary_rows()
+	var sz := 14 if rows.size() <= 7 else 13
+	var tall := rows.size() + _summary_extra(rows, sz)
+	if tall > 8:
+		sz = 12
+		tall = rows.size() + _summary_extra(rows, sz)
+	var lh := 23.0 if tall <= 6 else (20.0 if tall <= 8 else 18.0)
+	var y := 166.0 + maxf(0.0, (164.0 - tall * lh) / 2.0)
+	for r in rows:
+		if str(r[0]) == "":
+			_ctxt(c, y, str(r[1]), sz, C_TEXT, 80, 480)
+		else:
+			c.draw_string(font, Vector2(80, y), str(r[0]), HORIZONTAL_ALIGNMENT_RIGHT, 196, sz, C_AMBER)
+			var parts := _sum_wrap(str(r[1]), sz, 280.0)
+			for k in parts.size():
+				c.draw_string(font, Vector2(290, y + k * (sz + 3)), str(parts[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, sz, C_TEXT)
+			y += (parts.size() - 1) * (sz + 3)
+		y += lh
+	var learned := _summary_learned()
+	if learned != "":
+		_ctxt(c, 338, learned, 12, C_DIM)
+	_ctxt(c, 378, "Your choices travel with you. The game is saved; this is a good place to stop.", 12, C_DIM)
+	var sbx := 300.0
+	sbx += _btn(c, Vector2(sbx, 392), "B", "Save and quit to title")
+	_btn(c, Vector2(sbx + 8, 392), "A", "Continue")
+
+func _u_summary() -> void:
+	if _just("back"):
+		var q := func ():
+			st = St.PLAY
+			end_world = ""
+			_save()
+			_to_title()
+		_fade(q, 0.3)
+		return
+	if not _just("ok"):
+		return
+	var roll := 0
+	if not fx_off:
+		if end_world in Story.Earth.PLACES and not _flag("rolled"):
+			S["rolled"] = true
+			roll = 1
+		elif end_world in Story.Tessera.PLACES and not _flag("rolled2"):
+			S["rolled2"] = true
+			roll = 2
+	var go := func ():
+		st = St.PLAY
+		_music(M["music"])
+		end_world = ""
+		_save()
+		if roll > 0:
+			_start_roll(roll == 1)
+	_fade(go, 0.3)
