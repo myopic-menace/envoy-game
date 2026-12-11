@@ -87,6 +87,24 @@ func _t() -> void:
 	ok(px_in(1) == 40.0, "refused replace leaves the slot")
 	ok(not _replace_slot(1, "{not json"), "broken source refused")
 	ok(px_in(1) == 40.0, "broken source leaves the slot")
+	# failure at the very last step, after the new save was written and validated
+	S["loc"] = "kiln"
+	ppos.x = 77.0
+	var other := JSON.stringify({ "v": 2, "S": S, "map": map_id, "px": 77.0, "py": ppos.y, "face": "d", "look": look, "name": "Ev", "when": 1 })
+	var dir0 := DirAccess.open("user://")
+	dir0.copy(_slot_path(1), _slot_path(1) + ".bak")
+	fail_install = true
+	ok(not _replace_slot(1, other), "replace that fails at install reports failure")
+	fail_install = false
+	ok(px_in(1) == 40.0, "failed install puts the old save back")
+	ok(_read_json(_slot_path(1) + ".bak") != null, "failed install keeps the old backup")
+	ok(FileAccess.file_exists(chf), "failed install keeps the slot's chapters")
+	ok(not FileAccess.file_exists(_slot_path(1) + ".new") and not FileAccess.file_exists(_slot_path(1) + ".old"), "failed install leaves no stray files")
+	_set_slot(1)
+	ok(_load() and ppos.x == 40.0, "old slot still loads after a failed install")
+	ok(_replace_slot(1, other) and px_in(1) == 77.0, "replace succeeds once install works")
+	ok(not FileAccess.file_exists(chf), "chapters cleared only after a successful replace")
+	ok(not FileAccess.file_exists(_slot_path(1) + ".bak"), "old backup cleared after a successful replace")
 	# --- copy from a backup-only source ---
 	wipe()
 	play_at(0, 50.0, "sedge")

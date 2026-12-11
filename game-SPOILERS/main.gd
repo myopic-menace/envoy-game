@@ -794,6 +794,7 @@ var fx_lines: Array = []
 var card_in := 9.0
 var saved_t := 0.0
 var fail_saves := false # tests only: make every save fail
+var fail_install := false # tests only: fail a slot replace after the new save has been written and checked
 var confirm: Dictionary = { }
 var conf_i := 1
 var opt_i := 0
@@ -2618,15 +2619,32 @@ func _replace_slot(i: int, txt: String, keep_ch := false) -> bool:
 	if _read_json(nw) == null:
 		dir.remove(nw.get_file())
 		return false
-	if keep_ch:
-		for ext in ["", ".bak", ".tmp"]:
-			if dir.file_exists(path.get_file() + ext):
-				dir.remove(path.get_file() + ext)
-	else:
-		_delete_slot(i)
-	if dir.rename(nw.get_file(), path.get_file()) != OK or _read_json(path) == null:
+	# Set the old primary aside (not deleted) so it can be put back if installing the new one fails.
+	var p := path.get_file()
+	if dir.file_exists(p + ".old"):
+		dir.remove(p + ".old")
+	var had := dir.file_exists(p)
+	if had and dir.rename(p, p + ".old") != OK:
+		dir.remove(nw.get_file())
+		return false
+	var ok := not fail_install and dir.rename(nw.get_file(), p) == OK and _read_json(path) != null
+	if not ok:
+		if dir.file_exists(p):
+			dir.remove(p)
+		if had:
+			dir.rename(p + ".old", p)
+		if dir.file_exists(nw.get_file()):
+			dir.remove(nw.get_file())
 		_refresh_saves()
 		return false
+	# The new save is installed and reads back: only now clear what belonged to the old one.
+	for ext in [".old", ".bak", ".tmp"]:
+		if dir.file_exists(p + ext):
+			dir.remove(p + ext)
+	if not keep_ch:
+		for fn in dir.get_files():
+			if fn.begins_with("envoy_ch_%d_" % (i + 1)):
+				dir.remove(fn)
 	_refresh_saves()
 	return true
 
