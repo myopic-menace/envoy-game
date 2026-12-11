@@ -14,13 +14,29 @@
 Collision is the engine's: feet box 12 x 6 units, room floors, rectangles, solid tiles,
 people and closed gates. Positions are checked on a quarter-tile grid.
 """
-import json, sys, os
+import argparse
+import json
+import os
 from collections import deque
 
+parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+parser.add_argument('game_dir', nargs='?', default='.', help='directory containing maps.json')
+parser.add_argument('--map', dest='map_id', help='audit only this map ID')
+parser.add_argument('--all', action='store_true', help='include thin strips as well as shortcuts')
+args = parser.parse_args()
+G = args.game_dir
+only = args.map_id
 T = 24.0
-G = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '.'
-only = sys.argv[sys.argv.index('--map') + 1] if '--map' in sys.argv else None
-maps = json.load(open(os.path.join(G, 'maps.json')))['maps']
+try:
+    with open(os.path.join(G, 'maps.json'), encoding='utf-8') as map_file:
+        maps = json.load(map_file)['maps']
+except (OSError, ValueError, KeyError, TypeError) as exc:
+    parser.error(f'cannot load maps.json: {exc}')
+if not isinstance(maps, dict) or not maps:
+    parser.error('maps.json must contain a non-empty maps object')
+if only is not None and only not in maps:
+    parser.error('unknown map ID supplied to --map')
+
 Q = 4  # cells per tile
 
 def npc_zone(e):
@@ -210,7 +226,7 @@ for mid, m in sorted(maps.items()):
                         dist[n] = dist[(cx_, cy_)] + 1; dq.append(n)
             detour = dist.get(b, 10 ** 6) / Q
         kind = 'SHORTCUT' if detour is not None and detour > span * 1.8 + 2.0 else 'THIN STRIP'
-        if kind == 'THIN STRIP' and '--all' not in sys.argv:
+        if kind == 'THIN STRIP' and not args.all:
             continue
         report.append((mid, kind, 'open floor narrower than the player, %.1f tiles long%s, tiles x %.1f-%.1f, y %.1f-%.1f' % (span, (', walking round it takes %.0f tiles' % detour) if detour is not None and detour < 10 ** 5 else ', no way round', min(xs) / R, (max(xs) + 1) / R, min(ys) / R, (max(ys) + 1) / R)))
     # people who can appear on the player
