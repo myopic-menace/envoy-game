@@ -640,7 +640,11 @@ func _commit_save(path: String, txt: String) -> bool:
 			if had:
 				dir.copy(path + ".bak", path)
 			return false
-	return _read_json(path) != null
+	var installed := _read_json(path) != null
+	# Keep the recovery file until both the normal primary and backup are verified.
+	if installed and bak_ok and dir.file_exists(path.get_file() + ".old"):
+		dir.remove(path.get_file() + ".old")
+	return installed
 
 func _save_failed() -> void:
 	_tr("save failed")
@@ -650,11 +654,13 @@ func _save_failed() -> void:
 	toasts.append(["Couldn't save. Your last save is unchanged.", 5.0])
 
 func _load() -> bool:
-	var d: Variant = _read_json(SAVE_PATH)
-	if d == null:
-		d = _read_json(SAVE_PATH + ".bak")
-		if d == null:
-			return false
+	var source := _read_slot(SAVE_PATH)
+	if source.is_empty():
+		return false
+	var d: Dictionary = source["data"]
+	if source["path"] == SAVE_PATH + ".old":
+		toasts.append(["Recovered your save after an interrupted replacement", 6.0])
+	elif source["path"] == SAVE_PATH + ".bak":
 		toasts.append(["Restored from the backup save", 6.0])
 	S = d["S"]
 	pname = str(d.get("name", S.get("name", "Ev")))
@@ -2543,12 +2549,20 @@ func _read_json(path: String) -> Variant:
 		return d
 	return null
 
+# .old is a former primary kept for rollback; .new was only staged, never committed.
+func _read_slot(path: String) -> Dictionary:
+	for ext in ["", ".old", ".bak"]:
+		var candidate: String = path + ext
+		var d: Variant = _read_json(candidate)
+		if d != null:
+			return { "path": candidate, "data": d }
+	return { }
+
 func _slot_info(i: int) -> Dictionary:
-	var d: Variant = _read_json(_slot_path(i))
-	if d == null:
-		d = _read_json(_slot_path(i) + ".bak")
-	if d == null:
+	var source := _read_slot(_slot_path(i))
+	if source.is_empty():
 		return { "ok": false }
+	var d: Dictionary = source["data"]
 	var s: Dictionary = d["S"]
 	var lk = d.get("look", { })
 	var her: bool = (lk is Dictionary) and int(lk.get("avatar", 0)) == 1
@@ -2583,25 +2597,26 @@ func _latest_slot() -> void:
 			best = i
 	_set_slot(best)
 
-func _delete_slot(i: int) -> void:
+func _delete_slot(i: int) -> bool:
 	var dir := DirAccess.open("user://")
 	if dir == null:
-		return
+		return false
 	var p := _slot_path(i).get_file()
-	for ext in ["", ".bak", ".tmp"]:
-		if dir.file_exists(p + ext):
-			dir.remove(p + ext)
+	# Clear fallbacks first; don't delete a primary and leave a fallback to reappear.
+	for ext in [".new", ".tmp", ".bak", ".old", ""]:
+		if dir.file_exists(p + ext) and dir.remove(p + ext) != OK:
+			_refresh_saves()
+			return false
 	for fn in dir.get_files():
 		if fn.begins_with("envoy_ch_%d_" % (i + 1)):
 			dir.remove(fn)
 	_refresh_saves()
+	return true
 
-# The text of slot i's save as Load would use it: the primary, or the backup when the primary is unreadable.
+# Copy and export should use the same verified file as Load.
 func _slot_text(i: int) -> String:
-	for p in [_slot_path(i), _slot_path(i) + ".bak"]:
-		if _read_json(p) != null:
-			return FileAccess.get_file_as_string(p)
-	return ""
+	var source := _read_slot(_slot_path(i))
+	return "" if source.is_empty() else FileAccess.get_file_as_string(source["path"])
 
 # Replaces slot i with txt. Nothing in the slot is touched until the new save is written and reads
 # back; then the old save, its backup and (unless keep_ch) its chapter snapshots are removed.
@@ -2619,20 +2634,28 @@ func _replace_slot(i: int, txt: String, keep_ch := false) -> bool:
 	if _read_json(nw) == null:
 		dir.remove(nw.get_file())
 		return false
-	# Set the old primary aside (not deleted) so it can be put back if installing the new one fails.
 	var p := path.get_file()
-	if dir.file_exists(p + ".old"):
-		dir.remove(p + ".old")
-	var had := dir.file_exists(p)
-	if had and dir.rename(p, p + ".old") != OK:
+	var old := p + ".old"
+	var moved_primary := false
+	if _read_json(path) != null:
+		# The current primary is valid, so a stale rollback can now be discarded.
+		if dir.file_exists(old) and dir.remove(old) != OK:
+			dir.remove(nw.get_file())
+			return false
+		if dir.rename(p, old) != OK:
+			dir.remove(nw.get_file())
+			return false
+		moved_primary = true
+	elif dir.file_exists(p) and dir.remove(p) != OK:
+		# An unreadable primary must not overwrite the only good rollback copy.
 		dir.remove(nw.get_file())
 		return false
 	var ok := not fail_install and dir.rename(nw.get_file(), p) == OK and _read_json(path) != null
 	if not ok:
 		if dir.file_exists(p):
 			dir.remove(p)
-		if had:
-			dir.rename(p + ".old", p)
+		if moved_primary:
+			dir.rename(old, p) # If this fails, Load still reads the retained .old.
 		if dir.file_exists(nw.get_file()):
 			dir.remove(nw.get_file())
 		_refresh_saves()
@@ -2738,8 +2761,10 @@ func _u_saves() -> void:
 			return
 		if _just("hint"):
 			_ask("Delete Save %d%s? This cannot be undone." % [i + 1, who], func ():
-				_delete_slot(i)
-				_latest_slot())
+				if _delete_slot(i):
+					_latest_slot()
+				else:
+					_note(["The save could not be deleted", "", "Check that its files can be written."], St.SAVES))
 			return
 	if not _just("ok"):
 		return
@@ -2786,7 +2811,8 @@ func _u_saves() -> void:
 			if full:
 				var dest := _docs_dir().path_join("envoy-save-%d.json" % (i + 1))
 				var dir2 := DirAccess.open("user://")
-				var ok2: bool = dir2 != null and dir2.copy(_slot_path(i), dest) == OK
+				var source := _read_slot(_slot_path(i))
+				var ok2: bool = dir2 != null and not source.is_empty() and dir2.copy(source["path"], dest) == OK
 				_note(["Save exported" if ok2 else "The save could not be exported", "", dest], St.SAVES)
 		"import":
 			var src := _docs_dir().path_join("envoy-save-%d.json" % (i + 1))
