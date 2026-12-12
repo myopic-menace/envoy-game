@@ -4424,19 +4424,33 @@ func _scene_pan(c: CanvasItem, n: String) -> void:
 			var sy: float = float(m[1]) * 2.0
 			c.draw_line(Vector2(sx, sy), Vector2(sx + 26.0 + float(m[2]) * 40.0, sy), Color(1, 1, 1, 0.1 + 0.16 * float(m[2])), 1.0)
 
+# Wayfinding is functional HUD art: keep the shape readable against both pale
+# and dark paintings, even at the resting end of the optional movement.
+func _door_cue_points(a: Dictionary) -> PackedVector2Array:
+	var e: Dictionary = a["e"]
+	if e["kind"] != "door" or not _vis(e):
+		return PackedVector2Array()
+	var z := _zone(a)
+	var dv: Vector2 = { "u": Vector2(0, -1), "d": Vector2(0, 1), "l": Vector2(-1, 0), "r": Vector2(1, 0) }.get(e.get("dir", "u"), Vector2(0, -1))
+	var bob := 3.0 * sin(time * 3.0) if not fx_off and _c("flash") == 1 else 0.0
+	var p := z.get_center() + dv * bob
+	var side := Vector2(-dv.y, dv.x)
+	return PackedVector2Array([p + dv * 7.0, p - dv * 4.0 + side * 6.0, p - dv * 4.0 - side * 6.0])
+
+func _draw_door_cues(c: CanvasItem) -> void:
+	for a in actors:
+		var points := _door_cue_points(a)
+		if points.is_empty():
+			continue
+		c.draw_colored_polygon(points, C_AMBER)
+		points.append(points[0])
+		c.draw_polyline(points, C_INK, 2.0, true)
+
 func _draw_world_fx(c: CanvasItem, cam: Vector2) -> void:
 	var k: float = _cs()
 	if st == St.PLAY or st == St.DIALOG:
 
-		for a in actors:
-			var e: Dictionary = a["e"]
-			if e["kind"] != "door" or not _vis(e):
-				continue
-			var z := _zone(a)
-			var dv: Vector2 = { "u": Vector2(0, -1), "d": Vector2(0, 1), "l": Vector2(-1, 0), "r": Vector2(1, 0) }.get(e.get("dir", "u"), Vector2(0, -1))
-			var p := z.get_center() + dv * (3.0 * sin(time * 3.0))
-			var sd := Vector2(-dv.y, dv.x)
-			c.draw_colored_polygon(PackedVector2Array([p + dv * 6.0, p - dv * 3.0 + sd * 6.0, p - dv * 3.0 - sd * 6.0]), Color(C_AMBER, 0.42 + 0.2 * sin(time * 3.0)))
+		_draw_door_cues(c)
 
 		for i in marks:
 			if int(i) >= actors.size():
