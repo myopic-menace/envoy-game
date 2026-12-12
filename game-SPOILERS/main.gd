@@ -2682,9 +2682,19 @@ func _read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null
 	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if d is Dictionary and d.has("S") and (d["S"] is Dictionary) and maps.has(d.get("map", "")):
-		return d
-	return null
+	if not (d is Dictionary) or not (d.get("S") is Dictionary):
+		return null
+	var map_key: Variant = d.get("map")
+	if not (map_key is String) or not maps.has(map_key):
+		return null
+	# A generation is only recoverable if it can supply a usable player position.
+	for key in ["px", "py"]:
+		var coordinate: Variant = d.get(key)
+		if (not (coordinate is float) and not (coordinate is int)) or not is_finite(float(coordinate)):
+			return null
+	if not (d.get("face", "d") is String):
+		return null
+	return d
 
 # .old is a former primary kept for rollback; .new was only staged, never committed.
 func _read_slot(path: String) -> Dictionary:
