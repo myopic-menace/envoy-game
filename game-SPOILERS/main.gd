@@ -3315,9 +3315,18 @@ func _input(ev: InputEvent) -> void:
 	for h in hits:
 		var r: Rect2 = h[0]
 		if r.has_point(p):
+			if str(h[1]) == "map-close":
+				if st == St.MAP:
+					virt.append("back")
+					tap_frame = Engine.get_process_frames()
+					return
+				continue
+			if str(h[1]) == "travel" and st != St.MAP:
+				continue
 			match str(h[1]):
 				"menu": menu_i = int(h[2])
 				"choice": dsel = int(h[2])
+				"travel": travel_i = int(h[2])
 				"conf": conf_i = int(h[2])
 				"opt": opt_i = int(h[2])
 				"list": menu_sel = int(h[2])
@@ -3923,8 +3932,10 @@ func _d_map(c: CanvasItem) -> void:
 	var first := maxi(0, travel_i - 9)
 	var y := 70.0
 	for i in range(first, travel.size()):
+		var row := Rect2(420, y - 15, 194, 22)
+		_hit(row, "travel", i)
 		if i == travel_i:
-			_ebar(c, "travel", Rect2(420, y - 15, 194, 22), Color(C_AMBER, 0.2))
+			_ebar(c, "travel", row, Color(C_AMBER, 0.2))
 		c.draw_string(font, Vector2(428, y), str(travel[i][4]), HORIZONTAL_ALIGNMENT_LEFT, 182, 13, C_TEXT if i == travel_i else C_DIM)
 		y += 23
 		if y > 340:
@@ -3932,6 +3943,7 @@ func _d_map(c: CanvasItem) -> void:
 	var bx := 424.0
 	if not travel.is_empty():
 		bx += _btn(c, Vector2(bx, 368), "A", "Go")
+	_hit(Rect2(bx - 10, 354, 96, 28), "map-close", 0)
 	_btn(c, Vector2(bx, 368), "B", "Close")
 
 func _journey_lines() -> Array:
