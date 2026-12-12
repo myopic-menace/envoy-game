@@ -131,9 +131,11 @@ static func nodes() -> Dictionary:
 	n["cs_th_r2"] = { "branch": [["gala==lost", "cs_th_g_lost"], ["gala==lease", "cs_th_g_lost"], ["gala_done", "cs_th_g_won"], ["", "cs_th_r3"]] }
 	n["cs_th_g_lost"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Gala, Factor Vesh took a canyon. He writes that it was the least satisfying profit of his career, and asks whether one is permitted to give a thing back. One is not. I have told him to live with it.", "to": "cs_th_r3" }
 	n["cs_th_g_won"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Gala, Factor Vesh read eleven thousand rules and lost to people who cannot see over a table. He has asked for a posting 'somewhere with fewer amendments'.", "to": "cs_th_r3" }
-	n["cs_th_r3"] = { "branch": [["verdance==cleared", "cs_th_v_cl"], ["verdance_done", "cs_th_v_ok"], ["", "cs_th_r4"]] }
+	n["cs_th_r3"] = { "branch": [["verdance==cleared", "cs_th_v_cl"], ["verdance==stay", "cs_th_v_stay"], ["verdance==recognised & vd_shaky", "cs_th_v_appeal"], ["verdance==recognised", "cs_th_v_ok"], ["", "cs_th_r4"]] }
 	n["cs_th_v_cl"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Verdance you gave us the forest. Surveyor Thane has resigned. I thought you should know that it was one of ours who could not bear it.", "to": "cs_th_r4" }
 	n["cs_th_v_ok"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Verdance you took a forest out of our ledgers. Surveyor Thane struck it through himself, in ink. I am told that is not done. I have promoted him.", "to": "cs_th_r4" }
+	n["cs_th_v_stay"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Verdance you bought ten years without paying us a thing. Our factors have written the date in the margin. I hope you have written it down somewhere too.", "to": "cs_th_r4" }
+	n["cs_th_v_appeal"] = { "who": "thessaly", "bg": "two_envoys", "t": "Verdance is marked inhabited, pending appeal. Our cutters wait in orbit. I am told neither side has stopped looking for the next piece of evidence.", "to": "cs_th_r4" }
 	n["cs_th_r4"] = { "branch": [["halcyon==silence", "cs_th_h_sil"], ["halcyon_done", "cs_th_h_ok"], ["", "cs_th_2"]] }
 	n["cs_th_h_sil"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Halcyon young Orlo sold twelve buoys and a silence. He has not sold anything since. He sits in my outer office and listens to recordings. I do not know what to do with him.", "to": "cs_th_2" }
 	n["cs_th_h_ok"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Halcyon young Orlo sold nothing, and came home asking what a song would pay in. I have given him a ship and told him to go and find out. It is the first interesting question a factor has asked me in a decade.", "to": "cs_th_2" }
@@ -142,11 +144,14 @@ static func nodes() -> Dictionary:
 		"Consider. We always pay. We never stay. And we have never once told a people what they ought to want. Can your Service say the same?"], "ch": [
 		{ "t": "No. We can't. It's what keeps me awake.", "set": ["th_r+1", "th_honest"], "to": "cs_th_honest" },
 		{ "t": "We go where we are asked.", "to": "cs_th_asked" },
-		{ "t": "You'd have cut down a forest with people in it.", "if": "verdance_done", "set": ["th_accuse"], "to": "cs_th_accuse" },
-		{ "t": "You sell people the thing that harms them. Politely.", "if": "!verdance_done", "set": ["th_accuse"], "to": "cs_th_accuse" }] }
+		{ "t": "You'd have cut down a forest with people in it.", "if": "verdance_done & !verdance==cleared", "set": ["th_accuse"], "to": "cs_th_accuse" },
+		{ "t": "I signed the ruling. You still asked for the concession.", "if": "verdance_done & verdance==cleared", "set": ["th_accuse"], "to": "cs_th_accuse_cleared" },
+		{ "t": "You sell people the thing that harms them. Politely.", "if": "!verdance_done", "set": ["th_accuse"], "to": "cs_th_accuse_general" }] }
 	n["cs_th_honest"] = { "who": "thessaly", "bg": "two_envoys", "t": "...I had six replies prepared, Ambassador, and none of them was to that. Thank you. I will tell you what keeps me awake, then, since we are trading: that my people cannot tell the difference between a price and a value, and I am paid not to teach them.", "to": "cs_th_3" }
 	n["cs_th_asked"] = { "who": "thessaly", "bg": "two_envoys", "t": "They ask because your first ambassadors taught them that asking works. A people who have learned to ask Earth are a people who have learned something about themselves. I don't say it is a bad lesson. I say it is yours, and you wrote it.", "to": "cs_th_3" }
 	n["cs_th_accuse"] = { "who": "thessaly", "bg": "two_envoys", "t": "Yes. And been stopped, by you, at no cost to yourselves. It is very comfortable to be the conscience and never the purse. I don't resent it. I only note who pays for the tea.", "to": "cs_th_3" }
+	n["cs_th_accuse_cleared"] = { "who": "thessaly", "t": "We did. Yours is the signature that made it lawful, not the hand that drew the boundary. I don't confuse the two. I don't think either of us gets to put the paper down.", "to": "cs_th_3" }
+	n["cs_th_accuse_general"] = { "who": "thessaly", "t": "Politeness can hide a price. So can a gift. It is very comfortable to be the conscience and never the purse. I don't resent it. I only note who pays for the tea.", "to": "cs_th_3" }
 	n["cs_th_3"] = { "who": "thessaly", "bg": "two_envoys", "set": ["j:cs_r_protocol"], "t": [
 		"I asked you here to propose something our masters would never sign. So I shan't ask them.",
 		"Wherever one of us is called, the other is told. No world meets only you. No world meets only me. You lose your head start. I lose mine. And every people out there gets to look at both of us before they choose."], "ch": [
