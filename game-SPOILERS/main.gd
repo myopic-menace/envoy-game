@@ -38,6 +38,11 @@ const SUIT_DESIGNS := [["Moonstone", "suit_moonstone"], ["Blue Hour", "suit_blue
 const SUIT_LEGACY := ["suit_moonstone", "suit_blue_hour", "suit_garnet_dust", "suit_juniper", "suit_moonstone", "suit_blue_hour"]
 # Sheets whose front/back stride must not be mirrored (an asymmetric collar would jump shoulders).
 const NO_FLIP := ["suit_garnet_dust"]
+const STARTER_OUTFITS := [
+	["Classic", ""],
+	["Daybreak", "daybreak"], ["Fieldnote", "fieldnote"], ["Blue Hour", "blue_hour"],
+	["Origami", "origami"], ["Black Iris", "black_iris"], ["Ivory Mantle", "ivory_mantle"],
+]
 const SUITS := [["Bone", "ece6da"], ["Sky", "9ec9e8"], ["Coral", "e88b6f"], ["Sage", "9fc49a"], ["Violet", "b79be6"], ["Charcoal", "5e5c6c"]]
 const VISORS := [["Midnight", "1c2440"], ["Amber", "d9902f"], ["Teal", "2aa7a0"], ["Rose", "c0507a"]]
 const PACKS := [["Gold", "d9a441"], ["Red", "c0453a"], ["Blue", "3f6fc0"], ["Grey", "8a8a92"]]
@@ -62,7 +67,7 @@ class UINode extends Control:
 
 var st: int = St.TITLE
 var S := { }
-var look := { "avatar": 0, "track": 0, "suit": 0, "visor": 0, "pack": 0, "suit_d": "" }
+var look := { "avatar": 0, "track": 0, "suit": 0, "visor": 0, "pack": 0, "suit_d": "", "outfit": "" }
 var font: Font
 var nodes := { }
 var jdata := { }
@@ -256,6 +261,44 @@ func _has_her() -> bool:
 
 func _hero() -> String:
 	return "ev_f" if int(look.get("avatar", 0)) == 1 and _has_her() else "ev"
+
+var cached_outfit_choices: Array = []
+
+func _outfit_choices() -> Array:
+	if not cached_outfit_choices.is_empty():
+		return cached_outfit_choices
+	cached_outfit_choices = [STARTER_OUTFITS[0]]
+	for i in range(1, STARTER_OUTFITS.size()):
+		var prefix := "res://hd/figs/outfit_%s_" % STARTER_OUTFITS[i][1]
+		if ResourceLoader.exists(prefix + "m.png") and ResourceLoader.exists(prefix + "f.png"):
+			cached_outfit_choices.append(STARTER_OUTFITS[i])
+	return cached_outfit_choices
+
+func _outfit_index(choices: Array) -> int:
+	var id = look.get("outfit", "")
+	for i in choices.size():
+		if choices[i][1] == id:
+			return i
+	return 0
+
+func _outfit_name() -> String:
+	var choices := _outfit_choices()
+	return choices[_outfit_index(choices)][0]
+
+func _cycle_outfit(direction: int) -> void:
+	var choices := _outfit_choices()
+	look["outfit"] = choices[posmod(_outfit_index(choices) + direction, choices.size())][1]
+	_sfx("move", -12)
+
+func _outfit_sheet() -> String:
+	var choices := _outfit_choices()
+	var id: String = choices[_outfit_index(choices)][1]
+	if id.is_empty():
+		return _hero()
+	return "outfit_%s_%s" % [id, "f" if _hero() == "ev_f" else "m"]
+
+func _player_sheet(needs_suit: bool) -> String:
+	return _suit_sheet() if needs_suit else _outfit_sheet()
 
 func _char(n: String) -> Texture2D:
 	return _img("figs/%s.png" % n)
@@ -671,6 +714,9 @@ func _load() -> bool:
 	for k in look.keys():
 		if k == "suit_d":
 			look[k] = str(lk.get(k, ""))
+		elif k == "outfit":
+			var value = lk.get(k, "")
+			look[k] = value if value is String else ""
 		else:
 			look[k] = int(lk.get(k, 0))
 	_make_player()
@@ -1622,19 +1668,35 @@ func _gch(x: int, y: int) -> String:
 		return M.get("base", "l")
 	return M["ground"][y * int(M["w"]) + x]
 
+# Outfit sheets retain their handedness. A third 96 px row, when present,
+# supplies an authored second stride rather than mirroring the first stride.
+func _walk_sheet_is_outfit(t: Texture2D) -> bool:
+	return t.resource_path.get_file().begins_with("outfit_")
+
+func _walk_sheet_cell(t: Texture2D) -> float:
+	return 96.0 if _walk_sheet_is_outfit(t) or t.get_height() <= 192 else t.get_height() / 2.0
+
+func _walk_sheet_row(t: Texture2D, fr: int) -> int:
+	if fr == 3 and _walk_sheet_is_outfit(t) and t.get_height() == 288:
+		return 2
+	return fr % 2
+
+func _walk_sheet_mirrored(t: Texture2D, face: String, fr: int) -> bool:
+	return fr == 3 and face in ["d", "u"] and not _walk_sheet_is_outfit(t) and not NO_FLIP.has(t.resource_path.get_file().get_basename())
+
 func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int) -> void:
 
 	var k: float = _cs()
 	c.draw_set_transform(pos + Vector2(0, -2), 0.0, Vector2(k, 0.38 * k))
 	c.draw_circle(Vector2.ZERO, 9.0, Color(0.05, 0.08, 0.2, 0.26))
 	var col: int = { "d": 0, "l": 1, "r": 2, "u": 3 }.get(face, 0)
-	var row := 1 if fr % 2 == 1 else 0
-	var flip := fr == 3 and (face == "d" or face == "u") and not NO_FLIP.has(t.resource_path.get_file().get_basename())
-	var bob := -1.0 if row == 1 else 0.0
+	var row := _walk_sheet_row(t, fr)
+	var flip := _walk_sheet_mirrored(t, face, fr)
+	var bob := -1.0 if row != 0 else 0.0
 
 	var breathe: float = 1.0 + (0.012 * sin(time * 2.1 + pos.x * 0.05) if (fr == 0 and not fx_off) else 0.0)
 	c.draw_set_transform(pos + Vector2(0, bob), 0.0, Vector2(-k if flip else k, k * breathe))
-	var cell: float = 96.0 if t.get_height() <= 192 else t.get_height() / 2.0
+	var cell := _walk_sheet_cell(t)
 	var hh: float = CH * cell / 96.0
 	c.draw_texture_rect_region(t, Rect2(-CH / 2, -hh + 2, CH, hh), Rect2(col * 96, row * cell, 96, cell))
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -1800,7 +1862,7 @@ func draw_world(c: CanvasItem) -> void:
 	var pf := 0
 	if walk_t > 0.0:
 		pf = int(walk_t / 0.13) % 4
-	list.append([ppos.y, "char", _char(_suit_sheet() if M.get("suit", false) else _hero()), ppos, facing, pf])
+	list.append([ppos.y, "char", _char(_player_sheet(M.get("suit", false))), ppos, facing, pf])
 	for li in list.size():
 		list[li][0] = float(list[li][0]) + li * 0.0001
 	list.sort_custom(func (a, b): return a[0] < b[0])
@@ -1922,7 +1984,7 @@ func draw_ui(c: CanvasItem) -> void:
 		St.MENU: _d_menu(c)
 		St.JOT: _d_jot(c)
 		St.OPEN: _d_open(c)
-	if st in [St.PLAY, St.DIALOG]:
+	if st in [St.PLAY, St.DIALOG] or (st == St.CREATE and create_return):
 		var y := 28.0
 		for t in toasts.slice(maxi(0, toasts.size() - 4)):
 			var w: float = font.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20
@@ -4868,12 +4930,16 @@ func _create_rows() -> Array:
 	var rows := []
 	if _has_her() and not create_return:
 		rows.append("look")
-	rows.append_array(["name", "track", "suit", "done"])
+	rows.append_array(["name", "track"])
+	if _outfit_choices().size() > 1:
+		rows.append("outfit")
+	rows.append_array(["suit", "done"])
 	return rows
 
 func _to_create() -> void:
 	sim_mode = false
 	create_return = false
+	look["outfit"] = ""
 	pname = ""
 	megan_shown = false
 	name_edit = false
@@ -4917,6 +4983,8 @@ func _u_create() -> void:
 		elif key == "track" and not create_return:
 			look["track"] = (look["track"] + dx + TRACKS.size()) % TRACKS.size()
 			_sfx("move", -12)
+		elif key == "outfit":
+			_cycle_outfit(dx)
 		elif key == "suit":
 			var si := 0
 			for k in SUIT_DESIGNS.size():
@@ -4935,11 +5003,13 @@ func _u_create() -> void:
 			_start_name()
 		elif key == "look":
 			_switch_hero()
+		elif key == "outfit":
+			_cycle_outfit(1)
 		elif key != "done":
 			create_row = n - 1
 		elif create_return:
-			st = St.PLAY
-			_save()
+			if _save():
+				st = St.PLAY
 		elif pname.strip_edges() == "":
 			create_row = rows.find("name")
 			_start_name()
@@ -4999,7 +5069,7 @@ func _d_create(c: CanvasItem) -> void:
 			_txt(c, Vector2(48, 383), "Type your name on the keyboard, then press Enter", 13, C_TEXT)
 	else:
 		var rows := _create_rows()
-		var labels := { "look": "Ambassador", "name": "Name", "track": "Training", "suit": "Field suit" }
+		var labels := { "look": "Ambassador", "name": "Name", "track": "Training", "outfit": "Outfit", "suit": "Field suit" }
 		var y := 92.0
 		var desc_y := 0.0
 		for i in rows.size():
@@ -5020,6 +5090,8 @@ func _d_create(c: CanvasItem) -> void:
 					v = pname if pname != "" else "(not chosen yet)"
 				"track":
 					v = TRACKS[look["track"]][1]
+				"outfit":
+					v = _outfit_name()
 				"suit":
 					v = _suit_name()
 			if sel and key == "name":
@@ -5031,7 +5103,8 @@ func _d_create(c: CanvasItem) -> void:
 				desc_y = y
 			y += 36.0
 		_wrap(c, Vector2(48, y + 4), 350, TRACKS[look["track"]][2], 14, C_DIM)
-		_wrap(c, Vector2(48, y + 48), 350, "The field suit is for worlds where the air won't have you.", 13, C_DIM)
+		var clothes_hint := "Outfits are cosmetic. Field suits are worn when required." if rows.has("outfit") else "The field suit is for worlds where the air won't have you."
+		_wrap(c, Vector2(48, y + 42), 350, clothes_hint, 13, C_DIM)
 		var bsel := create_row == rows.size() - 1
 		_hit(Rect2(48, 334, 150, 32), "create", rows.size() - 1)
 		c.draw_rect(Rect2(48, 334, 150, 32), C_AMBER if bsel else Color(1, 1, 1, 0.1))
@@ -5044,10 +5117,12 @@ func _d_create(c: CanvasItem) -> void:
 			hint = "Done, then < > on Ambassador" if name_edit else "< > on Ambassador: change"
 		c.draw_string(font, Vector2(424, 344), hint, HORIZONTAL_ALIGNMENT_CENTER, 190, 12, C_DIM)
 	var fr := int(time * 3) % 4
-	c.draw_texture_rect_region(_char(_hero()), Rect2(440, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
+	var outfit_tex := _char(_outfit_sheet())
+	c.draw_texture_rect_region(outfit_tex, Rect2(440, 226, 80, 80), Rect2(0, _walk_sheet_row(outfit_tex, fr) * 96, 96, 96))
 	c.draw_texture_rect_region(_char(_suit_sheet()), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
 	if not name_edit:
-		_btn(c, Vector2(430, 378), "A", "Next")
+		var confirm_label := "Change outfit" if create_row == _create_rows().find("outfit") else "Next"
+		_btn(c, Vector2(430, 378), "A", confirm_label)
 
 
 
