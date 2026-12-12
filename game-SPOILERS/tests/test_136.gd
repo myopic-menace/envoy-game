@@ -16,6 +16,10 @@ func wipe() -> void:
 	for fn in dir.get_files():
 		if fn.begins_with("envoy_save") or fn.begins_with("envoy_ch_"):
 			dir.remove(fn)
+func write_fixture(path: String, txt: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(txt)
+	f.close()
 func px_in(i: int) -> float:
 	var d: Variant = _read_json(_slot_path(i))
 	return -1.0 if d == null else float(d["px"])
@@ -105,6 +109,54 @@ func _t() -> void:
 	ok(_replace_slot(1, other) and px_in(1) == 77.0, "replace succeeds once install works")
 	ok(not FileAccess.file_exists(chf), "chapters cleared only after a successful replace")
 	ok(not FileAccess.file_exists(_slot_path(1) + ".bak"), "old backup cleared after a successful replace")
+	# Recovery from process stop after moving the primary, before installing .new.
+	wipe()
+	play_at(0, 100.0, "sedge")
+	pname = "Latest committed save"
+	ok(_save(), "restart fixture has a committed primary")
+	var interrupted := _slot_path(0)
+	var gap_dir := DirAccess.open("user://")
+	var old_data: Dictionary = _read_json(interrupted)
+	var older := old_data.duplicate(true)
+	older["name"] = "Older backup"
+	older["px"] = 90.0
+	var staged := old_data.duplicate(true)
+	staged["name"] = "Uncommitted replacement"
+	staged["px"] = 200.0
+	ok(gap_dir.rename(interrupted, interrupted + ".old") == OK, "primary moved aside before interruption")
+	write_fixture(interrupted + ".bak", JSON.stringify(older))
+	write_fixture(interrupted + ".new", JSON.stringify(staged))
+	ok(_slot_info(0).get("name") == "Latest committed save", "listing prefers the former primary to the backup or staging file")
+	ok(_read_slot(interrupted).get("path") == interrupted + ".old", "load, copy and export resolve the former primary")
+	ok(_load() and ppos.x == 100.0, "an interrupted replacement can still Continue")
+	ok(_copy_slot(0, 1) and px_in(1) == 100.0, "copy uses the recovered primary, never the staging file")
+	write_fixture(interrupted, JSON.stringify(staged))
+	ok(_load() and ppos.x == 200.0, "valid installed primary still takes precedence over rollback")
+	write_fixture(interrupted, "{not a save")
+	fail_install = true
+	ok(not _replace_slot(0, JSON.stringify(staged)), "retry after interruption still reports an install failure")
+	fail_install = false
+	ok(FileAccess.file_exists(interrupted + ".old") and _load() and ppos.x == 100.0, "failed retry never overwrites the sole current recovery copy")
+	ok(FileAccess.file_exists(interrupted + ".bak"), "failed retry does not erase the older backup")
+	ok(_replace_slot(0, JSON.stringify(staged)) and _load() and ppos.x == 200.0, "successful import-style replacement installs the new save")
+	ok(not FileAccess.file_exists(interrupted + ".old") and not FileAccess.file_exists(interrupted + ".new"), "successful install retires transaction files")
+	gap_dir.remove(interrupted)
+	write_fixture(interrupted + ".old", "invalid")
+	write_fixture(interrupted + ".bak", JSON.stringify(older))
+	ok(_load() and ppos.x == 90.0, "unreadable recovery falls back to the verified backup")
+	gap_dir.remove(interrupted + ".bak")
+	write_fixture(interrupted + ".new", JSON.stringify(staged))
+	ok(not _load() and not _slot_info(0)["ok"], "a staging file alone is never loaded")
+	write_fixture(interrupted + ".old", JSON.stringify(old_data))
+	ok(_load() and ppos.x == 100.0, "former primary alone remains usable")
+	ok(_save() and FileAccess.file_exists(interrupted + ".old"), "saving a recovered slot protects the last good fallback")
+	ppos.x = 110.0
+	ok(_save() and not FileAccess.file_exists(interrupted + ".old"), "a later verified normal backup retires the stale recovery file")
+	gap_dir.rename(interrupted, interrupted + ".old")
+	write_fixture(interrupted + ".new", JSON.stringify(staged))
+	ok(_delete_slot(0), "explicit Delete succeeds on a recovered slot")
+	ok(not FileAccess.file_exists(interrupted + ".old") and not FileAccess.file_exists(interrupted + ".new") and not FileAccess.file_exists(interrupted + ".bak"), "Delete clears rollback, staging and backup")
+	ok(not _load() and not _slot_info(0)["ok"], "deleted recovery files cannot resurrect the save")
 	# --- copy from a backup-only source ---
 	wipe()
 	play_at(0, 50.0, "sedge")
