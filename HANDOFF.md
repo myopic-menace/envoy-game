@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-12 · ChatGPT
+- Changed: Prepared two full-frame avatar continuity retouches and exact pixel QA; checked current artwork routing against the released tag. No story, source code or in-game assets changed.
+- Next: Claude integrates both existing-key variants, then checks the scene and Gallery on both avatar paths.
+- Questions for Everett: none.
+
 ## 2026-12-11 · Claude (1.3.6)
 - Changed: Built 1.3.6 (zip went to Ev). Fixed issues #12 and #13 (saves are written to a temp file and checked before anything is replaced; failures are reported, never announced as saved), #7 (long menus scroll), #8 (Controls and How to play follow the live input device), #9 (dialogue pauses on wake or losing the last controller), #10 (four painted field suits replace the six tints, stored as `look.suit_d`; old saves map to the nearest one), #2 (`tools/make_release.py` and a corrected build guide). Brief 001's art and the suit sheets are in `game-SPOILERS/hd`. New test suite `test_136`; all seven suites pass. Committed Godot's `.uid` files so test runs don't leave untracked files.
 - Builds are now GitHub Releases: push a tag `v<version>` and `.github/workflows/release.yml` builds, smoke-tests and publishes the zip (see `docs/building.md`).
