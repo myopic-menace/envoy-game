@@ -1461,7 +1461,7 @@ func _u_warp(d: float) -> void:
 		_save()
 		if not M.has("bg") and not _flag("tip_run") and not sim_mode:
 			S["tip_run"] = true
-			toasts.append([_gtxt("Hold {B} to run"), 6.0])
+			toasts.append([_run_hint(), 6.0, "run"])
 		if map_id == "campus" and not _flag("seen_campus"):
 			start_dialog("campus_first")
 
@@ -1900,6 +1900,22 @@ func _txt(c: CanvasItem, pos: Vector2, s: String, size: int = 15, col: Color = C
 func _ctxt(c: CanvasItem, y: float, s: String, size: int = 15, col: Color = C_TEXT, x: float = 0, w: float = 640) -> void:
 	c.draw_string(font, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_CENTER, w, size, col)
 
+const CHOICE_W := 530.0
+
+# Splits s into lines no wider than w at this font and size, breaking between words.
+func _fit_lines(f: Font, s: String, w: float, size: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	var cur := ""
+	for word in s.split(" "):
+		var t := word if cur == "" else cur + " " + word
+		if cur != "" and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w:
+			out.append(cur)
+			cur = word
+		else:
+			cur = t
+	out.append(cur)
+	return out
+
 func _wrap(c: CanvasItem, pos: Vector2, w: float, s: String, size: int = 15, col: Color = C_TEXT) -> void:
 	c.draw_multiline_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, size, -1, col)
 
@@ -1987,6 +2003,8 @@ func draw_ui(c: CanvasItem) -> void:
 	if st in [St.PLAY, St.DIALOG] or (st == St.CREATE and create_return):
 		var y := 28.0
 		for t in toasts.slice(maxi(0, toasts.size() - 4)):
+			if t.size() > 2 and t[2] == "run":
+				t[0] = _run_hint() # follows a device switch while it shows
 			var w: float = font.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20
 			var a: float = clampf(t[1], 0, 1)
 			c.draw_rect(Rect2(628 - w, y, w, 24), Color(0.07, 0.06, 0.14, 0.9 * a))
@@ -2150,24 +2168,37 @@ func _d_dialog(c: CanvasItem) -> void:
 	if dmode == "choice":
 		var n := dchoices.size()
 		var rh := float(size + 9)
-		var h := n * rh + 12.0
-		var r := Rect2(16, box.position.y - 4 - h, 608, h)
+		var lh := float(size + 4)
+		# A choice too long for one line (Large Text) wraps onto more lines; its row grows to fit.
+		var lines := []
+		var hs := []
+		var h := 12.0
+		for ch in dchoices:
+			var ls := _fit_lines(rfont, str(ch["t"]), CHOICE_W, size)
+			lines.append(ls)
+			hs.append(rh + (ls.size() - 1) * lh)
+			h += hs[-1]
+		var r := Rect2(16, maxf(4.0, box.position.y - 4 - h), 608, h)
 		_panel_a(c, r, maxf(ba, 0.9))
 		var ak: Dictionary = S.get("ak", { })
+		var y := r.position.y + 6
 		for i in n:
-			var y := r.position.y + 6 + i * rh
 			var ch: Dictionary = dchoices[i]
-			_hit(Rect2(r.position.x + 4, y, r.size.x - 8, rh), "choice", i)
+			var rhi: float = hs[i]
+			_hit(Rect2(r.position.x + 4, y, r.size.x - 8, rhi), "choice", i)
 			var asked: bool = ak.has(_ckey(ch))
 			if i == dsel:
-				_ebar(c, "choice" + dnode_id, Rect2(r.position.x + 4, y, r.size.x - 8, rh), Color(C_AMBER, 0.18))
+				_ebar(c, "choice" + dnode_id, Rect2(r.position.x + 4, y, r.size.x - 8, rhi), Color(C_AMBER, 0.18))
 				_txt(c, Vector2(r.position.x + 12, y + rh - 7), ">", 15, C_AMBER)
-			c.draw_string(rfont, Vector2(r.position.x + 28, y + rh - 7), str(ch["t"]), HORIZONTAL_ALIGNMENT_LEFT, 530, size, C_TEXT if i == dsel else (Color(C_DIM, 0.55) if asked else C_DIM))
+			for k in lines[i].size():
+				c.draw_string(rfont, Vector2(r.position.x + 28, y + rh - 7 + k * lh), lines[i][k], HORIZONTAL_ALIGNMENT_LEFT, CHOICE_W, size, C_TEXT if i == dsel else (Color(C_DIM, 0.55) if asked else C_DIM))
+			var yy := y
+			y += rhi
 			if _major(ch):
-				var dp := Vector2(r.end.x - 20, y + rh / 2.0)
+				var dp := Vector2(r.end.x - 20, yy + rhi / 2.0)
 				c.draw_colored_polygon(PackedVector2Array([dp + Vector2(0, -6), dp + Vector2(6, 0), dp + Vector2(0, 6), dp + Vector2(-6, 0)]), C_AMBER)
 			elif asked:
-				c.draw_string(font, Vector2(r.end.x - 70, y + rh - 8), "asked", HORIZONTAL_ALIGNMENT_RIGHT, 56, 10, Color(C_DIM, 0.6))
+				c.draw_string(font, Vector2(r.end.x - 70, yy + rh - 8), "asked", HORIZONTAL_ALIGNMENT_RIGHT, 56, 10, Color(C_DIM, 0.6))
 	elif dchars >= full.length():
 		if int(time * 2.5) % 2 == 0:
 			c.draw_colored_polygon(PackedVector2Array([Vector2(600, 372), Vector2(612, 372), Vector2(606, 380)]), C_AMBER)
@@ -2188,7 +2219,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.3.6"
+const VERSION := "1.3.7"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "tz_out"]
@@ -3301,7 +3332,13 @@ func _input(ev: InputEvent) -> void:
 
 func _tip() -> String:
 	tip_i = (tip_i + 1 + randi() % 3) % TIPS.size()
+	if TIPS[tip_i] == "Hold {Run} to run.":
+		return _run_hint() + "."
 	return _gtxt(TIPS[tip_i])
+
+# With Always Run on, the same button walks instead.
+func _run_hint() -> String:
+	return _gtxt("Hold {Run} to walk" if _c("run") == 1 else "Hold {Run} to run")
 
 func _log_add(who: String, txt: String) -> void:
 	dlog.append([who, txt])
