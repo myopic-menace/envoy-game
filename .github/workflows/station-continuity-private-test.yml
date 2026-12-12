@@ -1,0 +1,44 @@
+name: Isolated dialogue continuity regression
+on:
+  push:
+    branches: ["test/station-continuity-23"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare exact Godot and import the game
+        shell: bash
+        run: |
+          curl --retry 3 -fsSL -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          echo "GODOT=$RUNNER_TEMP/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_ENV"
+          export XDG_DATA_HOME="$(mktemp -d)"
+          timeout 300 "$RUNNER_TEMP/Godot_v4.4.1-stable_linux.x86_64" --headless --path game-SPOILERS --import > "$RUNNER_TEMP/import.log" 2>&1
+          if grep -Ei 'script error|parse error' "$RUNNER_TEMP/import.log"; then exit 1; fi
+      - name: Exercise dialogue continuity and existing gameplay regressions
+        shell: bash
+        run: |
+          export ENVOY_TEST=1
+          for suite in test_136 test_134 test_135 test_135b test_rv test_rv2 widths; do
+            export XDG_DATA_HOME="$(mktemp -d)"
+            timing=()
+            if [ "$suite" = test_135b ]; then timing=(--fixed-fps 55); fi
+            timeout 200 "$GODOT" --headless "${timing[@]}" --path game-SPOILERS "res://tests/$suite.tscn" > "$RUNNER_TEMP/$suite.log" 2>&1 || { cat "$RUNNER_TEMP/$suite.log"; exit 1; }
+            if [ "$suite" = test_136 ]; then grep -E 'PASS|FAIL|DONE' "$RUNNER_TEMP/$suite.log"; test "$(grep -c '^PASS recall takes the matching introduction
+            grep -E '(DONE fails=0|WIDTH DONE bad=0)' "$RUNNER_TEMP/$suite.log" || { cat "$RUNNER_TEMP/$suite.log"; exit 1; }
+            if grep -Ei 'script error|parse error' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
+          done
+ "$RUNNER_TEMP/$suite.log")" -eq 5; test "$(grep -c '^PASS one matching accusation is available
+            grep -E '(DONE fails=0|WIDTH DONE bad=0)' "$RUNNER_TEMP/$suite.log" || { cat "$RUNNER_TEMP/$suite.log"; exit 1; }
+            if grep -Ei 'script error|parse error' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
+          done
+ "$RUNNER_TEMP/$suite.log")" -eq 5; fi
+            grep -E '(DONE fails=0|WIDTH DONE bad=0)' "$RUNNER_TEMP/$suite.log" || { cat "$RUNNER_TEMP/$suite.log"; exit 1; }
+            if grep -Ei 'script error|parse error' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
+          done
