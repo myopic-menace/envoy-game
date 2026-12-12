@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-12 · ChatGPT
+- Changed: Prepared two full-frame avatar continuity retouches and exact pixel QA; checked current artwork routing against the released tag. No story, source code or in-game assets changed.
+- Next: Claude integrates both existing-key variants, then checks the scene and Gallery on both avatar paths.
+- Questions for Everett: none.
+
 ## 2026-12-11 · ChatGPT (starter wardrobe)
 - Changed: Added the outfit picker to new game and the in-game mirror. Stable outfit IDs survive saves and replay; previous saves use Classic. Field suits are still chosen and rendered separately.
 - Tests: The new wardrobe test covers menu selection, avatar-specific frames, movement, alternate stride, save/replay, and fallback. Run with an isolated `XDG_DATA_HOME`.
