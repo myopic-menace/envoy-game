@@ -1415,7 +1415,7 @@ func _u_pause() -> void:
 				_open_map()
 			"Codex and missions":
 				j_sel = 0
-				codex_back = St.PLAY
+				codex_back = St.PAUSE
 				st = St.CODEX
 			"Journey so far":
 				jr_tab = 0
@@ -4172,7 +4172,7 @@ func _u_journey() -> void:
 		jr_scroll = maxi(0, jr_scroll - 1)
 	if _just("back") or _just("pause"):
 		_sfx("back", -10)
-		st = St.PLAY
+		st = St.PAUSE # Journey is opened only from the Pause menu.
 
 func _d_journey(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.04, 0.05, 0.11, 1.0))
