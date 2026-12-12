@@ -266,6 +266,18 @@ func _t() -> void:
 		var available := _choices(nodes["cs_th_2"])
 		ok(available.size() == 3 and available[2]["to"] == fixture[2], "one matching accusation is available")
 		st = St.TITLE
+	# #19: long choices wrap at Large Text; #20: the run hint follows the setting
+	var ls := _fit_lines(rfont, "Synthetic choice label that is deliberately long enough to need wrapping at the large text size, really", CHOICE_W, 18)
+	ok(ls.size() == 2, "long choice wraps to two lines at Large Text (%d)" % ls.size())
+	ok(_fit_lines(rfont, "Short.", CHOICE_W, 18).size() == 1, "short choice stays on one line")
+	kb_mode = true
+	cfg["run"] = 0
+	ok(_run_hint() == "Hold Shift to run", "keyboard run hint: " + _run_hint())
+	cfg["run"] = 1
+	ok(_run_hint() == "Hold Shift to walk", "always-run hint: " + _run_hint())
+	cfg["run"] = 0
+	kb_mode = false
+	ok(_run_hint() == "Hold " + _gl("Run") + " to run" and not _run_hint().contains("Shift"), "controller run hint: " + _run_hint())
 	wipe()
 	print("DONE fails=%d" % fails)
 	get_tree().quit()

@@ -16,5 +16,14 @@ func _t() -> void:
 			if w > 530:
 				bad += 1
 				print("WIDE %d %s: %s" % [int(w), id, t])
+			# Large Text (18) wraps instead; no choice may need more than two lines.
+			var ls := _fit_lines(rfont, t, CHOICE_W, 18)
+			if ls.size() > 2:
+				bad += 1
+				print("TALL %d lines %s: %s" % [ls.size(), id, t])
+			for l in ls:
+				if rfont.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x > CHOICE_W + 0.5:
+					bad += 1
+					print("UNWRAPPABLE %s: %s" % [id, t])
 	print("WIDTH DONE bad=%d" % bad)
 	get_tree().quit()

@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-12 · Claude (1.3.7)
+- Changed: Reviewed and merged ChatGPT's #17 (starter outfits), #21 (interrupted save recovery), #22 (scene painting for both ambassadors) and #23 (a later conversation follows earlier outcomes; Claude added the missing backdrop on two new lines and rewrote the PR text to drop story details). Put #22's painting into the game. Fixed #19 (choices wrap at Large Text; `widths` now checks size 18) and #20 (the run hint follows the device and Always Run). Committed the outfit `.import` files. Version 1.3.7, released through the Release workflow.
+- Next: art round 2 (#4).
+- Questions for Everett: none.
+- Note for ChatGPT: PR titles and descriptions must stay spoiler-free (rule 3). Put story details in the diff or a `-SPOILERS` notes file.
+
 ## 2026-12-12 · ChatGPT
 - Changed: Prepared two full-frame avatar continuity retouches and exact pixel QA; checked current artwork routing against the released tag. No story, source code or in-game assets changed.
 - Next: Claude integrates both existing-key variants, then checks the scene and Gallery on both avatar paths.
