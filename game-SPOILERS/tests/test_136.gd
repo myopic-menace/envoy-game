@@ -246,6 +246,26 @@ func _t() -> void:
 	f.store_string(JSON.stringify(d))
 	f.close()
 	ok(_load() and _suit_sheet() == "suit_garnet_dust", "old save keeps a matching suit")
+	# A later meeting must remember the actual ruling, including an interim outcome.
+	var recall_cases := [
+		["", false, "cs_th_accuse_general"],
+		["cleared", false, "cs_th_accuse_cleared"],
+		["stay", false, "cs_th_accuse"],
+		["recognised", true, "cs_th_accuse"],
+		["recognised", false, "cs_th_accuse"],
+	]
+	var intro_nodes := ["cs_th_2", "cs_th_v_cl", "cs_th_v_stay", "cs_th_v_appeal", "cs_th_v_ok"]
+	for i in recall_cases.size():
+		var fixture: Array = recall_cases[i]
+		_new_state()
+		S["verdance"] = fixture[0]
+		S["verdance_done"] = fixture[0] != ""
+		S["vd_shaky"] = fixture[1]
+		start_dialog("cs_th_r3")
+		ok(dnode_id == intro_nodes[i], "recall takes the matching introduction")
+		var available := _choices(nodes["cs_th_2"])
+		ok(available.size() == 3 and available[2]["to"] == fixture[2], "one matching accusation is available")
+		st = St.TITLE
 	wipe()
 	print("DONE fails=%d" % fails)
 	get_tree().quit()
