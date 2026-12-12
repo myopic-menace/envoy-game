@@ -1900,7 +1900,21 @@ func _txt(c: CanvasItem, pos: Vector2, s: String, size: int = 15, col: Color = C
 func _ctxt(c: CanvasItem, y: float, s: String, size: int = 15, col: Color = C_TEXT, x: float = 0, w: float = 640) -> void:
 	c.draw_string(font, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_CENTER, w, size, col)
 
-const CHOICE_W := 530.0
+const CHOICE_W := 502.0
+const CHOICE_FOOTER := 30.0
+
+# Partition by whole rows so moving focus and paging by touch use the same ranges.
+func _choice_page(heights: Array[float], available: float, selected: int) -> Vector2i:
+	var start := 0
+	var used := 0.0
+	for i in heights.size():
+		if i > start and used + heights[i] > available:
+			if selected < i:
+				return Vector2i(start, i)
+			start = i
+			used = 0.0
+		used += heights[i]
+	return Vector2i(start, heights.size())
 
 # Splits s into lines no wider than w at this font and size, breaking between words.
 func _fit_lines(f: Font, s: String, w: float, size: int) -> PackedStringArray:
@@ -2171,24 +2185,38 @@ func _d_dialog(c: CanvasItem) -> void:
 		var lh := float(size + 4)
 		# A choice too long for one line (Large Text) wraps onto more lines; its row grows to fit.
 		var lines := []
-		var hs := []
+		var hs: Array[float] = []
 		var h := 12.0
+		var tallest := 0.0
 		for ch in dchoices:
 			var ls := _fit_lines(rfont, str(ch["t"]), CHOICE_W, size)
 			lines.append(ls)
 			hs.append(rh + (ls.size() - 1) * lh)
 			h += hs[-1]
+			tallest = maxf(tallest, hs[-1])
+		var page := Vector2i(0, n)
+		var paged := h > box.position.y - 8.0
+		if paged:
+			# Keep at least one complete row when the dialogue box leaves little room.
+			page = _choice_page(hs, maxf(tallest, box.position.y - 20.0 - CHOICE_FOOTER), dsel)
+			h = 12.0 + CHOICE_FOOTER
+			for i in range(page.x, page.y):
+				h += hs[i]
 		var r := Rect2(16, maxf(4.0, box.position.y - 4 - h), 608, h)
 		_panel_a(c, r, maxf(ba, 0.9))
 		var ak: Dictionary = S.get("ak", { })
 		var y := r.position.y + 6
-		for i in n:
+		for i in range(page.x, page.y):
 			var ch: Dictionary = dchoices[i]
 			var rhi: float = hs[i]
 			_hit(Rect2(r.position.x + 4, y, r.size.x - 8, rhi), "choice", i)
 			var asked: bool = ak.has(_ckey(ch))
 			if i == dsel:
-				_ebar(c, "choice" + dnode_id, Rect2(r.position.x + 4, y, r.size.x - 8, rhi), Color(C_AMBER, 0.18))
+				var highlight := Rect2(r.position.x + 4, y, r.size.x - 8, rhi)
+				if paged:
+					c.draw_rect(highlight, Color(C_AMBER, 0.18))
+				else:
+					_ebar(c, "choice" + dnode_id, highlight, Color(C_AMBER, 0.18))
 				_txt(c, Vector2(r.position.x + 12, y + rh - 7), ">", 15, C_AMBER)
 			for k in lines[i].size():
 				c.draw_string(rfont, Vector2(r.position.x + 28, y + rh - 7 + k * lh), lines[i][k], HORIZONTAL_ALIGNMENT_LEFT, CHOICE_W, size, C_TEXT if i == dsel else (Color(C_DIM, 0.55) if asked else C_DIM))
@@ -2199,6 +2227,19 @@ func _d_dialog(c: CanvasItem) -> void:
 				c.draw_colored_polygon(PackedVector2Array([dp + Vector2(0, -6), dp + Vector2(6, 0), dp + Vector2(0, 6), dp + Vector2(-6, 0)]), C_AMBER)
 			elif asked:
 				c.draw_string(font, Vector2(r.end.x - 70, yy + rh - 8), "asked", HORIZONTAL_ALIGNMENT_RIGHT, 56, 10, Color(C_DIM, 0.6))
+		if paged:
+			var line_y := r.end.y - CHOICE_FOOTER
+			c.draw_line(Vector2(r.position.x + 8, line_y), Vector2(r.end.x - 8, line_y), C_LINE)
+			var label := "Choices %d–%d of %d" % [page.x + 1, page.y, n]
+			c.draw_string(font, Vector2(r.position.x, line_y + 19), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, C_DIM)
+			for dir: int in [-1, 1]:
+				var target := page.x - 1 if dir == -1 else page.y
+				if target < 0 or target >= n:
+					continue
+				var nav := Rect2(r.position.x + 8 if dir == -1 else r.end.x - 96, line_y + 2, 88, 26)
+				_hit(nav, "choice-page", target)
+				c.draw_rect(nav, Color(C_AMBER, 0.12))
+				c.draw_string(font, nav.position + Vector2(0, 17), "Previous" if dir == -1 else "More", HORIZONTAL_ALIGNMENT_CENTER, nav.size.x, 12, C_AMBER)
 	elif dchars >= full.length():
 		if int(time * 2.5) % 2 == 0:
 			c.draw_colored_polygon(PackedVector2Array([Vector2(600, 372), Vector2(612, 372), Vector2(606, 380)]), C_AMBER)
@@ -3315,6 +3356,12 @@ func _input(ev: InputEvent) -> void:
 	for h in hits:
 		var r: Rect2 = h[0]
 		if r.has_point(p):
+			if str(h[1]) == "choice-page":
+				if st == St.DIALOG and dmode == "choice" and confirm.is_empty():
+					dsel = int(h[2])
+					_sfx("move", -12)
+					return
+				continue
 			match str(h[1]):
 				"menu": menu_i = int(h[2])
 				"choice": dsel = int(h[2])
