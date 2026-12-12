@@ -25,6 +25,8 @@ func _test_wardrobe() -> void:
 		get_tree().quit(1)
 		return
 	expect(_outfit_name() == "Classic", "new creation starts in classic clothes")
+	if OS.get_environment("ENVOY_WARDROBE_ALL") != "":
+		expect(_outfit_choices().size() == STARTER_OUTFITS.size(), "all six starter designs can be selected")
 	create_row = row
 	# Traverse the same _u_create() path used by keyboard, controller and mouse.
 	for i in _outfit_choices().size():
@@ -40,6 +42,26 @@ func _test_wardrobe() -> void:
 	virt.append("ok")
 	_u_create()
 	expect(_outfit_name() == last_choice, "confirm (including mouse click) cycles forward")
+	if DisplayServer.get_name() != "headless":
+		hits = []
+		ui.queue_redraw()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var outfit_hit := Rect2()
+		for hit in hits:
+			if hit[1] == "create" and hit[2] == row:
+				outfit_hit = hit[0]
+		expect(outfit_hit.has_area() and Rect2(0, 0, 640, 400).encloses(outfit_hit), "rendered outfit row is inside the visible canvas")
+		if outfit_hit.has_area():
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = true
+			click.position = outfit_hit.get_center()
+			create_row = rows.find("name")
+			_input(click)
+			_u_create()
+			expect(create_row == row and _outfit_name() != last_choice, "real creator hit target changes the outfit")
+			look["outfit"] = "origami"
 	for action in ["left", "right"]:
 		var bound := false
 		for event in InputMap.action_get_events(action):
@@ -53,9 +75,16 @@ func _test_wardrobe() -> void:
 		var have_b := ResourceLoader.exists(prefix + "f.png")
 		expect(have_a == have_b, "available outfit faces come in pairs: " + design[0])
 		if have_a and have_b:
-			for variant in ["m", "f"]:
-				var sheet := _char("outfit_%s_%s" % [design[1], variant])
+			look["outfit"] = design[1]
+			for avatar in [0, 1]:
+				look["avatar"] = avatar
+				var variant := "f" if avatar == 1 else "m"
+				var expected_sheet := "outfit_%s_%s" % [design[1], variant]
+				expect(_player_sheet(false) == expected_sheet, "selected in play: %s %s" % [design[0], variant])
+				var sheet := _char(expected_sheet)
 				expect(sheet.get_width() == 384 and sheet.get_height() in [192, 288], "valid sprite grid: %s %s" % [design[0], variant])
+				expect(not _walk_sheet_mirrored(sheet, "d", 3), "front stride keeps the original design: %s %s" % [design[0], variant])
+	look["outfit"] = "origami"
 	look["avatar"] = 0
 	expect(_player_sheet(false) == "outfit_origami_m", "first protagonist uses the selected outfit")
 	var t := _char(_player_sheet(false))

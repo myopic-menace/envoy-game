@@ -16,7 +16,7 @@ Template:
 ## 2026-12-11 · ChatGPT (starter wardrobe)
 - Changed: Added the outfit picker to new game and the in-game mirror. Stable outfit IDs survive saves and replay; previous saves use Classic. Field suits are still chosen and rendered separately.
 - Tests: The new wardrobe test covers menu selection, avatar-specific frames, movement, alternate stride, save/replay, and fallback. Run with an isolated `XDG_DATA_HOME`.
-- Next: Use the full, tested art set together. New world-specific unlocks are separate from the starter wardrobe and should stay hidden until arrival. Do not publish an intermediate download.
+- Next: The six starter outfit pairs are included together; Origami has a separately painted opposite stride. New world-specific unlocks are separate from the starter wardrobe and should stay hidden until arrival. Do not publish an intermediate download.
 - Questions for Everett: None.
 
 ## 2026-12-11 · Claude (1.3.6)

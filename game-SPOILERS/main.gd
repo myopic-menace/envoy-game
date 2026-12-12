@@ -706,7 +706,9 @@ func _load() -> bool:
 	if not (lk is Dictionary):
 		lk = { }
 	for k in look.keys():
-		if k in ["suit_d", "outfit"]:
+		if k == "suit_d":
+			look[k] = str(lk.get(k, ""))
+		elif k == "outfit":
 			var value = lk.get(k, "")
 			look[k] = value if value is String else ""
 		else:
@@ -5093,7 +5095,8 @@ func _d_create(c: CanvasItem) -> void:
 	c.draw_texture_rect_region(outfit_tex, Rect2(440, 226, 80, 80), Rect2(0, _walk_sheet_row(outfit_tex, fr) * 96, 96, 96))
 	c.draw_texture_rect_region(_char(_suit_sheet()), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
 	if not name_edit:
-		_btn(c, Vector2(430, 378), "A", "Next")
+		var confirm_label := "Change outfit" if create_row == _create_rows().find("outfit") else "Next"
+		_btn(c, Vector2(430, 378), "A", confirm_label)
 
 
 
