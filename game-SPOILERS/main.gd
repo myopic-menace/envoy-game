@@ -2369,6 +2369,9 @@ var map_tex: Dictionary = { }
 var gcol: Dictionary = { }
 var travel: Array = []
 var travel_i := 0
+var map_exits: Array[Dictionary] = []
+var map_exit_i := 0
+var map_exits_tab := false
 var jr_tab := 0
 var jr_scroll := 0
 var gal_tab := 0
@@ -3312,6 +3315,8 @@ func _input(ev: InputEvent) -> void:
 	if mb.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var p: Vector2 = mb.position
+	if st == St.MAP and _map_wayfinding_tap(p):
+		return
 	for h in hits:
 		var r: Rect2 = h[0]
 		if r.has_point(p):
@@ -3858,15 +3863,70 @@ func _travel_list() -> void:
 			travel.append([to, float(e["tx"]), float(e["ty"]), str(e.get("face", "d")), str(maps[to]["name"])])
 			queue.append(to)
 
+# Only show physical exits already visible in this room. Visited rooms may be
+# named, but neither locked doors nor unexplored destination names belong here.
+func _map_exit_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var visited: Dictionary = S.get("vis", {})
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if e.get("kind") != "door" or not _vis(e):
+			continue
+		var destination := str(e.get("to", ""))
+		var label := "Unexplored exit"
+		if not destination.is_empty() and visited.has(destination) and maps.has(destination):
+			label = str(maps[destination].get("name", label))
+		out.append({"label": label, "pos": _zone(a).get_center()})
+	return out
+
+func _map_wayfinding_tap(point: Vector2) -> bool:
+	for h in hits:
+		if h[1] not in ["map-tab", "map-exit", "map-exits-close"]:
+			continue
+		var rect: Rect2 = h[0]
+		if not rect.has_point(point):
+			continue
+		if h[1] == "map-tab":
+			map_exits_tab = int(h[2]) == 1
+		elif not map_exits_tab:
+			continue
+		elif h[1] == "map-exits-close":
+			virt.append("back")
+			tap_frame = Engine.get_process_frames()
+			return true
+		else:
+			map_exit_i = int(h[2])
+		_sfx("move", -12)
+		return true
+	return false
+
 func _open_map() -> void:
 	if sim_mode:
 		return
 	_travel_list()
 	travel_i = 0
+	map_exits = _map_exit_rows()
+	map_exit_i = 0
+	map_exits_tab = false
 	st = St.MAP
 	_sfx("journal", -12)
 
 func _u_map() -> void:
+	if _just("tabr"):
+		map_exits_tab = not map_exits_tab
+		_sfx("move", -12)
+		return
+	if map_exits_tab:
+		var exits_n := map_exits.size()
+		if exits_n > 0:
+			var move := (1 if _rep("down") else 0) - (1 if _rep("up") else 0)
+			if move != 0:
+				map_exit_i = (map_exit_i + exits_n + move) % exits_n
+				_sfx("move", -12)
+		if _just("back") or _just("tabl") or _just("pause"):
+			_sfx("back", -10)
+			st = St.PLAY
+		return
 	var n := travel.size()
 	if n > 0:
 		if _rep("down"):
@@ -3898,11 +3958,12 @@ func _d_map(c: CanvasItem) -> void:
 	var org := Vector2(30 + (376.0 - ws.x * sc) / 2.0, 56 + (300.0 - ws.y * sc) / 2.0)
 	c.draw_texture_rect(_map_texture(), Rect2(org, ws * sc), false)
 	c.draw_rect(Rect2(org, ws * sc), C_LINE, false, 1.5)
-	for a in actors:
-		var e: Dictionary = a["e"]
-		if e["kind"] == "door" and _vis(e):
-			var dp: Vector2 = org + _zone(a).get_center() * sc
-			c.draw_rect(Rect2(dp - Vector2(3, 3), Vector2(6, 6)), C_AMBER)
+	if not map_exits_tab:
+		for a in actors:
+			var e: Dictionary = a["e"]
+			if e["kind"] == "door" and _vis(e):
+				var dp: Vector2 = org + _zone(a).get_center() * sc
+				c.draw_rect(Rect2(dp - Vector2(3, 3), Vector2(6, 6)), C_AMBER)
 	if not obj.is_empty():
 		var op: Vector2 = org + (obj["pos"] as Vector2) * sc
 		c.draw_arc(op, 6.0, 0, TAU, 16, C_TEAL, 2.0)
@@ -3916,8 +3977,17 @@ func _d_map(c: CanvasItem) -> void:
 	if _c("compass") == 1:
 		c.draw_arc(Vector2(166, 370), 5.0, 0, TAU, 14, C_TEAL, 2.0)
 		_txt(c, Vector2(178, 374), "Tracked mission", 12, C_DIM)
-	_txt(c, Vector2(424, 40), "Travel", 16, C_TEXT)
+	for tab in 2:
+		var tab_box := Rect2(420 + tab * 77, 22, 73, 24)
+		var active := map_exits_tab == (tab == 1)
+		c.draw_rect(tab_box, Color(C_AMBER, 0.18) if active else Color(1, 1, 1, 0.05))
+		c.draw_string(font, tab_box.position + Vector2(0, 17), ["Travel", "Exits"][tab], HORIZONTAL_ALIGNMENT_CENTER, tab_box.size.x, 14, C_AMBER if active else C_DIM)
+		_hit(tab_box, "map-tab", tab)
+	_txt(c, Vector2(579, 39), "E" if kb_mode else "R1", 11, C_DIM)
 	c.draw_line(Vector2(424, 48), Vector2(610, 48), Color(C_AMBER, 0.5))
+	if map_exits_tab:
+		_d_map_exits(c, org, sc)
+		return
 	if travel.is_empty():
 		_wrap(c, Vector2(424, 72), 186, "Places you have visited, and can reach from here, will be listed.", 13, C_DIM)
 	var first := maxi(0, travel_i - 9)
@@ -3933,6 +4003,39 @@ func _d_map(c: CanvasItem) -> void:
 	if not travel.is_empty():
 		bx += _btn(c, Vector2(bx, 368), "A", "Go")
 	_btn(c, Vector2(bx, 368), "B", "Close")
+
+func _d_map_exits(c: CanvasItem, org: Vector2, sc: float) -> void:
+	if map_exits.is_empty():
+		_wrap(c, Vector2(424, 72), 184, "No visible exits from this area.", 13, C_DIM)
+	var row_size := 31.0
+	var first := maxi(0, map_exit_i - 8)
+	var end := mini(map_exits.size(), first + 9)
+	for i in range(first, end):
+		var row := Rect2(420, 54 + (i - first) * row_size, 194, row_size)
+		var selected := i == map_exit_i
+		if selected:
+			c.draw_rect(row, Color(C_AMBER, 0.18))
+		_hit(row, "map-exit", i)
+		_txt(c, row.position + Vector2(6, 18), str(i + 1), 13, C_AMBER)
+		var labels := _fit_lines(font, str(map_exits[i]["label"]), 162.0, 13)
+		for line_index in labels.size():
+			var baseline := 19 if labels.size() == 1 else 13 + line_index * 13
+			c.draw_string(font, row.position + Vector2(28, baseline), labels[line_index], HORIZONTAL_ALIGNMENT_LEFT, 162, 13, C_TEXT if selected else C_DIM)
+	# Paint the selected marker last so it remains legible near another exit.
+	for i in map_exits.size():
+		if i != map_exit_i:
+			_draw_exit_pin(c, org + (map_exits[i]["pos"] as Vector2) * sc, i, false)
+	if map_exit_i < map_exits.size():
+		_draw_exit_pin(c, org + (map_exits[map_exit_i]["pos"] as Vector2) * sc, map_exit_i, true)
+	_txt(c, Vector2(426, 355), "Walk to a numbered exit.", 12, C_DIM)
+	_hit(Rect2(414, 358, 92, 26), "map-exits-close", 0)
+	_btn(c, Vector2(424, 368), "B", "Close")
+
+func _draw_exit_pin(c: CanvasItem, point: Vector2, i: int, selected: bool) -> void:
+	c.draw_circle(point, 10.0 if selected else 8.0, C_AMBER if selected else C_INK)
+	if not selected:
+		c.draw_arc(point, 8.0, 0, TAU, 20, C_AMBER, 1.0)
+	c.draw_string(font, point + Vector2(-11, 4), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 22, 11, C_INK if selected else C_AMBER)
 
 func _journey_lines() -> Array:
 	var out := []
