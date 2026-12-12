@@ -30,15 +30,11 @@ jobs:
             timing=()
             if [ "$suite" = test_135b ]; then timing=(--fixed-fps 55); fi
             timeout 200 "$GODOT" --headless "${timing[@]}" --path game-SPOILERS "res://tests/$suite.tscn" > "$RUNNER_TEMP/$suite.log" 2>&1 || { cat "$RUNNER_TEMP/$suite.log"; exit 1; }
-            if [ "$suite" = test_136 ]; then grep -E 'PASS|FAIL|DONE' "$RUNNER_TEMP/$suite.log"; test "$(grep -c '^PASS recall takes the matching introduction
-            grep -E '(DONE fails=0|WIDTH DONE bad=0)' "$RUNNER_TEMP/$suite.log" || { cat "$RUNNER_TEMP/$suite.log"; exit 1; }
-            if grep -Ei 'script error|parse error' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
-          done
- "$RUNNER_TEMP/$suite.log")" -eq 5; test "$(grep -c '^PASS one matching accusation is available
-            grep -E '(DONE fails=0|WIDTH DONE bad=0)' "$RUNNER_TEMP/$suite.log" || { cat "$RUNNER_TEMP/$suite.log"; exit 1; }
-            if grep -Ei 'script error|parse error' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
-          done
- "$RUNNER_TEMP/$suite.log")" -eq 5; fi
+            if [ "$suite" = test_136 ]; then
+              grep -E 'PASS|FAIL|DONE' "$RUNNER_TEMP/$suite.log"
+              test "$(grep -c '^PASS recall takes the matching introduction$' "$RUNNER_TEMP/$suite.log")" -eq 5
+              test "$(grep -c '^PASS one matching accusation is available$' "$RUNNER_TEMP/$suite.log")" -eq 5
+            fi
             grep -E '(DONE fails=0|WIDTH DONE bad=0)' "$RUNNER_TEMP/$suite.log" || { cat "$RUNNER_TEMP/$suite.log"; exit 1; }
             if grep -Ei 'script error|parse error' "$RUNNER_TEMP/$suite.log"; then exit 1; fi
           done
