@@ -34,7 +34,7 @@ func _tap(g: Node2D, at: Vector2) -> void:
 	g._input(mb)
 
 func _run() -> void:
-	for action in ["up", "down", "ok", "tabl", "pause", "esc", "back", "right", "left", "log", "hint"]:
+	for action in ["up", "down", "ok", "tabl", "tabr", "pause", "esc", "back", "right", "left", "log", "hint"]:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 	var g := TestGame.new()
