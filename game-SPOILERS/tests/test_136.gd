@@ -194,6 +194,21 @@ func _t() -> void:
 	f.store_string(JSON.stringify(d))
 	f.close()
 	ok(_load() and _suit_sheet() == "suit_garnet_dust", "old save keeps a matching suit")
+	# The late recall only mentions a fragment left behind if that actually happened.
+	var cases := [
+		[{"oum_done": true, "kiln_done": true, "halcyon_done": true, "worlds": 3}, "ea_rel_none", "world never visited"],
+		[{"sedge_done": true, "sedge": "dry"}, "ea_rel_none", "world visited without returning its fragment"],
+		[{"sedge_done": true, "reg": "left", "frag_gone": true}, "ea_rel_none_sedge", "fragment actually left behind"],
+		[{"sedge_done": true, "reg": "left", "frag_gone": true, "frag_oum": true}, "ea_rel_ask", "different fragment still carried"],
+	]
+	for fixture in cases:
+		_new_state()
+		S.merge(fixture[0], true)
+		S["ea_noor"] = true
+		Story.Earth.tally(S)
+		start_dialog("eea_relic")
+		ok(dnode_id == fixture[1], "recall respects history: %s" % fixture[2])
+		st = St.TITLE
 	wipe()
 	print("DONE fails=%d" % fails)
 	get_tree().quit()

@@ -291,7 +291,7 @@ static func nodes() -> Dictionary:
 	n["ea_no_ines"] = { "who": "noor", "t": "Ines sends rubbings. Seven worlds so far. She says to tell you that she was right, and that she isn't sorry.", "to": "" }
 	n["ea_no_wait"] = { "who": "noor", "t": "The bell's off. Go and look at it properly. I'll stand here and not breathe.", "to": "" }
 	n["ea_no_after"] = { "who": "noor", "t": "Somebody has to tell the Assembly what is under their bell. I'm a linguist; they'll ask for my sources. You, they have to listen to. Today, anyway.", "to": "" }
-	n["eea_relic"] = { "branch": [["ea_truth", "ea_rel_done"], ["!ea_noor", "ea_rel_look"], ["ea_frags>=1", "ea_rel_ask"], ["", "ea_rel_none"]] }
+	n["eea_relic"] = { "branch": [["ea_truth", "ea_rel_done"], ["!ea_noor", "ea_rel_look"], ["ea_frags>=1", "ea_rel_ask"], ["frag_gone & reg==left", "ea_rel_none_sedge"], ["", "ea_rel_none"]] }
 	n["ea_rel_look"] = { "who": "sys", "t": "Under a glass bell: a disc of dark glass the size of a dinner plate. A spiral, closing into an eye. Its edge is bitten: thumb-sized gaps, dozens of them. Somebody is talking, very fast, on the far side of the plinth.", "to": "" }
 	n["ea_rel_ask"] = { "who": "sys", "bg": "the_relic", "t": "Noor lifts the bell off. Your hand is flat on the glass before you have decided to put it there. It is warm. One gap in the rim is the exact shape of something you have carried all year.", "ch": [
 		{ "t": "Set what I carry back into the rim.", "set": ["ea_set"], "to": "ea_rel_set" },
@@ -309,9 +309,11 @@ static func nodes() -> Dictionary:
 	n["ea_rel_tess"] = { "who": "quill", "bg": "the_relic", "t": "Tessera, Ambassador. The gardens with nobody in them. Still weeded. I have been hoping, since the Exchange, that I was wrong about what 'tended too much' meant.", "to": "ea_rel_end" }
 	n["ea_rel_end"] = { "who": "noor", "t": "Somebody has to tell the Assembly what is under their bell. I'm a linguist; they'll ask for my sources. You, they have to listen to. Today, anyway.", "to": "" }
 	n["ea_rel_kept"] = { "who": "noor", "set": ["ea_truth", "ea_lvl=0", "ea_kept"], "t": "...All right. They gave it to you; it's yours. I would have put it back. But I'm not the one who carried it. We still have the start. 'WHEN THEY ASK YOU TO GO'. I can guess the next word. So can you.", "to": "" }
+	var rel_none_end := "So all we have is the start. 'WHEN THEY ASK YOU TO GO'. I can guess the next word. So can you. So could anyone, in two hundred years, if they had wanted to."
 	n["ea_rel_none"] = { "who": "noor", "bg": "the_relic", "set": ["ea_truth", "ea_lvl=0"], "t": [
-		"You've nothing to put back? ...The river. On Sedge. You left it doing what it was made for. Then that one is home already. Don't you dare feel bad.",
-		"So all we have is the start. 'WHEN THEY ASK YOU TO GO'. I can guess the next word. So can you. So could anyone, in two hundred years, if they had wanted to."], "to": "" }
+		"You've nothing to put back? That's all right. Let's read what we have.", rel_none_end], "to": "" }
+	n["ea_rel_none_sedge"] = { "who": "noor", "bg": "the_relic", "set": ["ea_truth", "ea_lvl=0"], "t": [
+		"You've nothing to put back? ...The river. On Sedge. You left the piece where it belonged. Then that one is home already. Don't you dare feel bad.", rel_none_end], "to": "" }
 	n["ea_rel_done"] = { "branch": [["ea_lvl>=1", "ea_rel_d1"], ["", "ea_rel_d0"]] }
 	n["ea_rel_d1"] = { "who": "sys", "t": "The relic, with the bell off. Where your pieces went in, the rim is lit, steady as a pilot light. The rest of the gaps are still dark. There are a great many.", "to": "" }
 	n["ea_rel_d0"] = { "who": "sys", "t": "The relic, with the bell off. Its rim is dark except for the first four words. The gaps go all the way round.", "to": "" }
