@@ -641,7 +641,7 @@ static func nodes() -> Dictionary:
 	n["e_bunk"] = { "branch": [["loc==oum", "u_bunk"], ["", "bunk_home"]] }
 	n["bunk_home"] = { "who": "sys", "t": "A narrow bunk, already made. Somebody has left a folded blanket on it, the Service grey, and tucked into the fold is a mango from the refectory.", "to": "" }
 	n["e_locker"] = { "who": "sys", "t": "Your field suit hangs in the locker: for the worlds where the air won't have you.", "ch": [
-		{ "t": "Adjust the suit.", "to": "!creator" },
+		{ "t": "Change outfit.", "to": "!creator" },
 		{ "t": "Close the locker.", "to": "" }] }
 	n["e_shipbooks"] = { "who": "sys", "t": "A shelf the last ambassador left full. Poetry, a manual on river engineering with furious notes in the margins, and a children's book in a script you can't read. Yet.", "to": "" }
 	n["e_lab"] = { "who": "sys", "t": "Sample trays, a sequencer, a kettle. The kettle has a label in Quill's precise hand: 'NOT LABORATORY EQUIPMENT. NOTED UNDER PROTEST.'", "to": "" }
