@@ -3315,18 +3315,19 @@ func _input(ev: InputEvent) -> void:
 	for h in hits:
 		var r: Rect2 = h[0]
 		if r.has_point(p):
-			if str(h[1]) == "map-close":
-				if st == St.MAP:
-					virt.append("back")
-					tap_frame = Engine.get_process_frames()
-					return
-				continue
-			if str(h[1]) == "travel" and st != St.MAP:
-				continue
 			match str(h[1]):
 				"menu": menu_i = int(h[2])
 				"choice": dsel = int(h[2])
-				"travel": travel_i = int(h[2])
+				"travel":
+					if st != St.MAP:
+						continue
+					travel_i = int(h[2])
+				"map-close":
+					if st == St.MAP:
+						virt.append("back")
+						tap_frame = Engine.get_process_frames()
+						return
+					continue
 				"conf": conf_i = int(h[2])
 				"opt": opt_i = int(h[2])
 				"list": menu_sel = int(h[2])
