@@ -107,6 +107,7 @@ var name_cur := Vector2i(0, 0)
 const NAME_ROWS := ["ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ -'<"]
 const NAME_MAX := 12
 var create_return := false
+var wardrobe_before := {}
 
 var cards := []
 var card_i := 0
@@ -133,6 +134,8 @@ var stars := []
 var motes := []
 
 var mus := []
+var music_fade: Tween
+var music_duck := 0.0
 var mus_i := 0
 var cur_music := ""
 var sfx_pool := []
@@ -201,6 +204,8 @@ func _ready() -> void:
 		add_child(p2)
 		sfx_pool.append(p2)
 	sim_build = OS.has_feature("sim") or OS.get_environment("ENVOY_SIM") != ""
+	for i in SLOTS:
+		_recover_chapters(i)
 	_set_slot(0)
 	_load_settings()
 	_boot_extras()
@@ -350,6 +355,8 @@ func _music(n: String) -> void:
 		return
 	cur_music = n
 	_gal_add("music", n)
+	if music_fade != null and music_fade.is_valid():
+		music_fade.kill()
 	var old: AudioStreamPlayer = mus[mus_i]
 	mus_i = 1 - mus_i
 	var nw: AudioStreamPlayer = mus[mus_i]
@@ -360,10 +367,10 @@ func _music(n: String) -> void:
 	nw.volume_db = -30
 	if ms != null:
 		nw.play()
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(nw, "volume_db", (-9.0 + _vol_db(vol_music)) if vol_music > 0 else -80.0, 2.0)
-	tw.tween_property(old, "volume_db", -60.0, 2.2)
+	music_fade = create_tween().set_parallel(true)
+	music_fade.tween_property(nw, "volume_db", -9.0, 2.0)
+	music_fade.tween_property(old, "volume_db", -80.0, 2.2)
+	music_fade.chain().tween_callback(old.stop)
 
 func _voice(who: String) -> void:
 	var w: Array = Story.WHO.get(who, ["", "", 0.0, ""])
@@ -621,32 +628,41 @@ func _apply(effects: Array) -> void:
 		else:
 			S[s] = true
 
+func _save_text() -> String:
+	return JSON.stringify({ "v": 2, "S": S, "map": map_id, "px": ppos.x, "py": ppos.y, "face": facing, "look": look, "name": pname, "when": int(Time.get_unix_time_from_system()) })
+
+func _chapter_path(i: int, lc: String) -> String:
+	return "user://envoy_ch_%d_%s.json" % [i + 1, lc]
+
 func _save() -> bool:
 	if sim_mode:
 		return true
 	S["sl"] = shown_loc
 	S["lg"] = dlog.slice(maxi(0, dlog.size() - 30))
 	var lc := str(S.get("loc", ""))
-	var snap := false
-	if lc != "" and lc != "space" and not lc.begins_with("r_"):
+	var added := false
+	if lc != "" and lc != "space" and not lc.begins_with("r_") and lc.is_valid_filename():
 		var sn: Array = S.get("snaps", [])
+		var path := _chapter_path(slot, lc)
+		# A same-slot replay may revisit a later chapter. Preserve its first visit.
 		if not sn.has(lc):
 			sn.append(lc)
 			S["snaps"] = sn
-			snap = true
-	var txt := JSON.stringify({ "v": 2, "S": S, "map": map_id, "px": ppos.x, "py": ppos.y, "face": facing, "look": look, "name": pname, "when": int(Time.get_unix_time_from_system()) })
-	if not _commit_save(SAVE_PATH, txt):
-		if snap:
+			added = true
+		if _read_json(path) == null and not _commit_save(path, _save_text()):
+			if added:
+				sn.erase(lc)
+			added = false
+			if not fail_saves:
+				toasts.append(["Chapter replay unavailable. Will retry here.", 4.0])
+	if not _commit_save(SAVE_PATH, _save_text()):
+		if added:
 			S["snaps"].erase(lc)
 		_save_failed()
 		return false
 	saved_t = 1.6
 	has_save = true
 	slot_name = pname
-	if snap:
-		var cf := FileAccess.open("user://envoy_ch_%d_%s.json" % [slot + 1, lc], FileAccess.WRITE)
-		if cf:
-			cf.store_string(txt)
 	_tr("save " + map_id)
 	_flush_trace()
 	_save_gallery()
@@ -656,7 +672,7 @@ func _save() -> bool:
 # temp file that must read back as a valid save, the old primary becomes the backup, and only
 # then does the temp take the primary's place. Returns true only when the new primary reads back.
 func _commit_save(path: String, txt: String) -> bool:
-	if fail_saves:
+	if fail_saves or DirAccess.dir_exists_absolute(path):
 		return false
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -706,6 +722,7 @@ func _load() -> bool:
 	elif source["path"] == SAVE_PATH + ".bak":
 		toasts.append(["Restored from the backup save", 6.0])
 	S = d["S"]
+	S.merge({"j": [], "m": {}})
 	pname = str(d.get("name", S.get("name", "Ev")))
 	S["name"] = pname
 	var lk = d.get("look", { })
@@ -729,10 +746,6 @@ func _load() -> bool:
 	banner_t = 0.0
 	_tr("load slot %d" % (slot + 1))
 	return true
-
-func _clear_save() -> void:
-	_delete_slot(slot)
-	has_save = false
 
 func _rect_dist(r: Rect2, p: Vector2) -> float:
 	var dx: float = maxf(maxf(r.position.x - p.x, 0.0), p.x - r.end.x)
@@ -813,7 +826,8 @@ func _process(d: float) -> void:
 		_amb(want)
 	var bus := AudioServer.get_bus_index("Music")
 	if bus >= 0:
-		AudioServer.set_bus_volume_db(bus, lerpf(AudioServer.get_bus_volume_db(bus), -5.0 if st == St.DIALOG else 0.0, clampf(d * 3.0, 0.0, 1.0)))
+		music_duck = lerpf(music_duck, -5.0 if st == St.DIALOG else 0.0, clampf(d * 3.0, 0.0, 1.0))
+		AudioServer.set_bus_volume_db(bus, _vol_db(vol_music) + music_duck)
 	var target := ppos + (Vector2(24, -36) if facing == "l" else Vector2(-24, -36))
 	if st == St.PLAY and idle_t > 2.5 and not fx_off and _flag("has_quill"):
 
@@ -929,11 +943,14 @@ func _vol_db(v: int) -> float:
 	return linear_to_db(maxf(float(v), 1.0) / 8.0)
 
 func _apply_volume() -> void:
-	if mus.size() == 2:
-		var cur: AudioStreamPlayer = mus[mus_i]
-		cur.volume_db = (-9.0 + _vol_db(vol_music)) if vol_music > 0 else -80.0
+	var bus := AudioServer.get_bus_index("Music")
+	if bus >= 0:
+		AudioServer.set_bus_mute(bus, vol_music == 0)
+		AudioServer.set_bus_volume_db(bus, _vol_db(vol_music) + music_duck)
 
 func _ask(text: String, yes: Callable, no: Callable = Callable()) -> void:
+	virt.clear()
+	hits.clear()
 	confirm = { "t": text, "yes": yes }
 	conf_no = no
 	conf_i = 1
@@ -945,12 +962,14 @@ func _u_confirm() -> bool:
 		conf_i = 1 - conf_i
 		_sfx("move", -12)
 	if _just("back"):
+		virt.clear()
 		confirm = { }
 		_sfx("back", -10)
 	elif _just("ok"):
 		var y: Callable = confirm["yes"]
 		var n: Callable = conf_no
 		var go := conf_i == 0
+		virt.clear()
 		confirm = { }
 		_sfx("ok")
 		if go:
@@ -1181,7 +1200,10 @@ func _u_name() -> void:
 	var w := 10
 	if Engine.get_process_frames() - kb_frame <= 1:
 		return
-	if _just("back") and name_buf == "" and pname == "" and not create_return:
+	if create_return and name_buf == "" and _just("back"):
+		name_edit = false
+		return
+	if name_buf == "" and pname == "" and not create_return and _just("back"):
 		name_edit = false
 		_to_title()
 		return
@@ -1426,6 +1448,7 @@ func _u_pause() -> void:
 			"Photo mode":
 				photo_off = Vector2.ZERO
 				photo_cap = 0
+				photo_msg = 0.0
 				st = St.PHOTO
 			"Settings":
 				_open_options(St.PAUSE)
@@ -1605,6 +1628,7 @@ func _do(action: String) -> void:
 	talking = null
 	if action == "creator":
 		create_row = 0
+		wardrobe_before = {"look": look.duplicate(), "name": pname}
 		create_return = true
 		st = St.CREATE
 	elif action == "end":
@@ -2014,7 +2038,7 @@ func draw_ui(c: CanvasItem) -> void:
 		St.MENU: _d_menu(c)
 		St.JOT: _d_jot(c)
 		St.OPEN: _d_open(c)
-	if st in [St.PLAY, St.DIALOG] or (st == St.CREATE and create_return):
+	if st in [St.PLAY, St.DIALOG, St.MENU] or (st == St.CREATE and create_return):
 		var y := 28.0
 		for t in toasts.slice(maxi(0, toasts.size() - 4)):
 			if t.size() > 2 and t[2] == "run":
@@ -2681,10 +2705,51 @@ func _slot_path(i: int) -> String:
 func _read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null
-	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if d is Dictionary and d.has("S") and (d["S"] is Dictionary) and maps.has(d.get("map", "")):
-		return d
-	return null
+	var parsed := JSON.new()
+	if parsed.parse(FileAccess.get_file_as_string(path)) != OK:
+		return null
+	return _validated_save(parsed.data)
+
+func _validated_save(d: Variant) -> Variant:
+	if not (d is Dictionary and d.get("S") is Dictionary and maps.has(d.get("map"))):
+		return null
+	for key in ["px", "py"]:
+		if not (d.get(key) is float or d.get(key) is int) or not is_finite(float(d[key])):
+			return null
+	var state: Dictionary = d["S"]
+	for key in ["snaps", "lg", "j"]:
+		if not (state.get(key, []) is Array):
+			return null
+	for key in ["vis", "m", "ak"]:
+		if not (state.get(key, {}) is Dictionary):
+			return null
+	for entry in state.get("lg", []):
+		if not (entry is Array) or entry.size() < 2:
+			return null
+	for entry in state.get("j", []):
+		if not (entry is String):
+			return null
+	for chapter in state.get("snaps", []):
+		if not (chapter is String) or chapter.is_empty() or not chapter.is_valid_filename():
+			return null
+	var appearance = d.get("look", {})
+	if not (appearance is Dictionary):
+		return null
+	var limits := {"avatar": 2, "track": TRACKS.size(), "visor": VISORS.size(), "pack": PACKS.size()}
+	for key in limits:
+		var v = appearance.get(key, 0)
+		if not (v is int or v is float) or not is_finite(float(v)) or v != floor(float(v)) or v < 0 or v >= limits[key]:
+			return null
+	var legacy = appearance.get("suit", 0)
+	if not (legacy is int or legacy is float) or not is_finite(float(legacy)):
+		return null
+	for pair in [[state, "pt"], [d, "when"]]:
+		var value = pair[0].get(pair[1], 0)
+		if not (value is int or value is float) or not is_finite(float(value)):
+			return null
+	if not (state.get("intro_pending", false) is bool) or not DIRS.has(d.get("face", "d")):
+		return null
+	return d
 
 # .old is a former primary kept for rollback; .new was only staged, never committed.
 func _read_slot(path: String) -> Dictionary:
@@ -2755,9 +2820,104 @@ func _slot_text(i: int) -> String:
 	var source := _read_slot(_slot_path(i))
 	return "" if source.is_empty() else FileAccess.get_file_as_string(source["path"])
 
-# Replaces slot i with txt. Nothing in the slot is touched until the new save is written and reads
-# back; then the old save, its backup and (unless keep_ch) its chapter snapshots are removed.
-func _replace_slot(i: int, txt: String, keep_ch := false) -> bool:
+# Before installation the staging directory holds the old chapters. A verified
+# journal records which names are new, so a restart can undo a partial copy.
+func _recover_chapters(i: int, rollback := false) -> void:
+	var path := _slot_path(i)
+	var stage := path + ".chapters"
+	if not DirAccess.dir_exists_absolute(stage):
+		return
+	var dir := DirAccess.open(stage)
+	if dir == null:
+		return
+	var prefix := "envoy_ch_%d_" % (i + 1)
+	var journal := stage.path_join("journal")
+	var installed := false
+	if FileAccess.file_exists(journal):
+		var data := JSON.new()
+		if data.parse(FileAccess.get_file_as_string(journal)) != OK or not (data.data is Dictionary):
+			return
+		var record: Dictionary = data.data
+		installed = not rollback and FileAccess.file_exists(path) and FileAccess.get_sha256(path) == record.get("hash", "")
+		if not installed:
+			for fn in record.get("added", []):
+				if fn is String and fn.begins_with(prefix) and fn.is_valid_filename():
+					var extra: String = "user://" + fn
+					if FileAccess.file_exists(extra) and DirAccess.remove_absolute(extra) != OK:
+						return
+	for fn in dir.get_files():
+		if fn.begins_with(prefix) and not installed:
+			if dir.rename(fn, "user://" + fn) != OK:
+				return
+		elif fn.begins_with(prefix) or fn.begins_with("new-") or fn == "pending":
+			dir.remove(fn)
+	if dir.file_exists("journal"):
+		dir.remove("journal")
+	DirAccess.remove_absolute(stage)
+
+func _replace_slot(i: int, txt: String, keep_ch := false, copy_from := -1) -> bool:
+	if keep_ch:
+		return _install_slot(i, txt)
+	var dir := DirAccess.open("user://")
+	if dir == null or txt == "" or fail_saves:
+		return false
+	var parsed := JSON.new()
+	if parsed.parse(txt) != OK or _validated_save(parsed.data) == null:
+		return false
+	var prefix := "envoy_ch_%d_" % (i + 1)
+	var stage := _slot_path(i) + ".chapters"
+	# Recover before staging so a previous interruption cannot erase old snapshots.
+	_recover_chapters(i)
+	if dir.make_dir(stage) != OK:
+		return false
+	var incoming := {}
+	var ok := true
+	if copy_from >= 0:
+		var d: Dictionary = parsed.data
+		for lc in d["S"].get("snaps", []):
+			var src := _chapter_path(copy_from, lc)
+			var dst := _chapter_path(i, lc).get_file()
+			var temp := stage.path_join("new-" + dst)
+			if (dir.dir_exists(dst) or _read_json(src) == null or dir.copy(src, temp) != OK
+					or FileAccess.get_file_as_string(temp) != FileAccess.get_file_as_string(src)):
+				ok = false
+				break
+			incoming[dst] = temp
+	var moved := []
+	if ok:
+		for fn in dir.get_files():
+			if fn.begins_with(prefix):
+				if dir.rename(fn, stage.path_join(fn)) != OK:
+					ok = false
+					break
+				moved.append(fn)
+	if ok:
+		var added := []
+		for fn in incoming:
+			if not moved.has(fn):
+				added.append(fn)
+		var pending := stage.path_join("pending")
+		var journal := JSON.stringify({"hash": txt.sha256_text(), "added": added})
+		var f := FileAccess.open(pending, FileAccess.WRITE)
+		if f == null:
+			ok = false
+		else:
+			f.store_string(journal)
+			f.close()
+			ok = FileAccess.get_file_as_string(pending) == journal and dir.rename(pending, stage.path_join("journal")) == OK
+	if ok:
+		for fn in incoming:
+			if dir.rename(incoming[fn], fn) != OK:
+				ok = false
+				break
+			if _read_json("user://" + fn) == null:
+				ok = false
+				break
+	ok = ok and _install_slot(i, txt)
+	_recover_chapters(i, not ok)
+	return ok
+
+func _install_slot(i: int, txt: String) -> bool:
 	var path := _slot_path(i)
 	var nw := path + ".new"
 	var dir := DirAccess.open("user://")
@@ -2768,7 +2928,7 @@ func _replace_slot(i: int, txt: String, keep_ch := false) -> bool:
 		return false
 	f.store_string(txt)
 	f.close()
-	if _read_json(nw) == null:
+	if _read_json(nw) == null or FileAccess.get_file_as_string(nw) != txt:
 		dir.remove(nw.get_file())
 		return false
 	var p := path.get_file()
@@ -2801,26 +2961,21 @@ func _replace_slot(i: int, txt: String, keep_ch := false) -> bool:
 	for ext in [".old", ".bak", ".tmp"]:
 		if dir.file_exists(p + ext):
 			dir.remove(p + ext)
-	if not keep_ch:
-		for fn in dir.get_files():
-			if fn.begins_with("envoy_ch_%d_" % (i + 1)):
-				dir.remove(fn)
 	_refresh_saves()
 	return true
 
+func _without_history(txt: String) -> String:
+	var parser := JSON.new()
+	if parser.parse(txt) != OK or _validated_save(parser.data) == null:
+		return ""
+	var d: Dictionary = parser.data
+	if not d["S"].has("snaps"):
+		return txt
+	d["S"].erase("snaps")
+	return JSON.stringify(d)
+
 func _copy_slot(a: int, b: int) -> bool:
-	if a == b:
-		return false
-	var txt := _slot_text(a)
-	if txt == "" or not _replace_slot(b, txt):
-		return false
-	var dir := DirAccess.open("user://")
-	if dir != null:
-		for fn in dir.get_files():
-			if fn.begins_with("envoy_ch_%d_" % (a + 1)):
-				dir.copy("user://" + fn, "user://" + fn.replace("envoy_ch_%d_" % (a + 1), "envoy_ch_%d_" % (b + 1)))
-	_refresh_saves()
-	return true
+	return a != b and _replace_slot(b, _slot_text(a), false, a)
 
 func _open_saves(mode: String) -> void:
 	saves_mode = mode
@@ -2835,6 +2990,9 @@ func _saves_title() -> String:
 func _continue_game() -> void:
 	var mid := func ():
 		if _load():
+			if S.get("intro_pending", false):
+				_show_intro()
+				return
 			st = St.PLAY
 			ingame = true
 			_music(M["music"])
@@ -2843,8 +3001,10 @@ func _continue_game() -> void:
 		else:
 			st = St.TITLE
 	var after := func ():
+		if st != St.PLAY:
+			return
 		var line := _away_line()
-		if line != "" and st == St.PLAY:
+		if line != "":
 			nodes["_away"] = { "who": "quill", "t": line, "to": "" }
 			start_dialog("_away")
 	_fade(mid, 2.4, [], 0.0, after)
@@ -2935,7 +3095,7 @@ func _u_saves() -> void:
 				var txt := FileAccess.get_file_as_string(chapter_file) if _read_json(chapter_file) != null else ""
 				# Replaying into the slot the chapter came from keeps that slot's other chapters.
 				var same := chapter_file.get_file().begins_with("envoy_ch_%d_" % (i + 1))
-				if not _replace_slot(i, txt, same):
+				if not _replace_slot(i, txt if same else _without_history(txt), same):
 					_note(["The chapter could not be loaded", "", "Save %d was left as it was." % (i + 1)], St.SAVES)
 					return
 				_set_slot(i)
@@ -2954,11 +3114,13 @@ func _u_saves() -> void:
 		"import":
 			var src := _docs_dir().path_join("envoy-save-%d.json" % (i + 1))
 			var d: Variant = _read_json(src)
-			if d == null:
+			if d == null and FileAccess.file_exists(src):
+				_note(["This file is incomplete or invalid.", "", "Your save has not changed."], St.SAVES)
+			elif d == null:
 				_note(["Nothing to import for Save %d" % (i + 1), "", "Put a file with this name here first:", src], St.SAVES)
 			else:
 				var im := func ():
-					if not _replace_slot(i, FileAccess.get_file_as_string(src)):
+					if not _replace_slot(i, _without_history(FileAccess.get_file_as_string(src))):
 						_note(["The file could not be imported", "", "Save %d was left as it was." % (i + 1)], St.SAVES)
 				if full:
 					_ask("Replace Save %d%s with the imported file?" % [i + 1, who], im)
@@ -3034,8 +3196,8 @@ func _open_chapters() -> void:
 		if not inf["ok"] or not inf["done"]:
 			continue
 		for lc in inf["snaps"]:
-			var path := "user://envoy_ch_%d_%s.json" % [i + 1, lc]
-			if FileAccess.file_exists(path):
+			var path := _chapter_path(i, lc)
+			if _read_json(path) != null:
 				items.append(["%s: %s" % [inf["name"], str(lc).capitalize()], Callable(self, "_pick_chapter").bind(path)])
 	items.append(["Back", Callable(self, "_open_extras")])
 	_open_menu("Replay a chapter", items, St.TITLE)
@@ -3072,9 +3234,10 @@ func _notification(what: int) -> void:
 		if st == St.PLAY:
 			_save()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if st == St.PLAY and not fx_off:
-			_save()
-			_open_pause(St.PLAY)
+		if st in [St.PLAY, St.DIALOG] and not fx_off:
+			if st == St.PLAY:
+				_save()
+			_open_pause(st)
 
 func _on_joy(_device: int, connected: bool) -> void:
 	if connected or fx_off:
@@ -3140,29 +3303,66 @@ func _open_report() -> void:
 		else:
 			info_msg = "The report could not be saved. A photo of this screen will do."
 
-func _load_gallery() -> void:
-	if FileAccess.file_exists("user://envoy_gallery.json"):
-		var d = JSON.parse_string(FileAccess.get_file_as_string("user://envoy_gallery.json"))
+const GALLERY_FILE := "user://envoy_gallery.json"
+var gallery_warned := false
+
+func _gallery_data(path: String) -> Dictionary:
+	if FileAccess.file_exists(path):
+		var parser := JSON.new()
+		if parser.parse(FileAccess.get_file_as_string(path)) != OK:
+			return {}
+		var d = parser.data
 		if d is Dictionary and d.get("scenes") is Array and d.get("music") is Array:
-			gal = d
-			for bad in ["oum_arrival", "lowtide_night", "woven_light"]:
-				gal["scenes"].erase(bad)
-			if not (gal.get("seen") is Array):
-				var sn := []
-				for x in gal["scenes"]:
-					sn.append("s:" + str(x))
-				for x in gal["music"]:
-					sn.append("m:" + str(x))
-				gal["seen"] = sn
-				gal_dirty = true
+			return d
+	return {}
+
+func _load_gallery() -> void:
+	var d := _gallery_data(GALLERY_FILE)
+	if d.is_empty():
+		d = _gallery_data(GALLERY_FILE + ".bak")
+		if d.is_empty():
+			return
+		gal_dirty = true
+	gal = d
+	for bad in ["oum_arrival", "lowtide_night", "woven_light"]:
+		gal["scenes"].erase(bad)
+	if not (gal.get("seen") is Array):
+		var sn := []
+		for x in gal["scenes"]:
+			sn.append("s:" + str(x))
+		for x in gal["music"]:
+			sn.append("m:" + str(x))
+		gal["seen"] = sn
+		gal_dirty = true
+
+func _write_gallery() -> bool:
+	var tmp := GALLERY_FILE + ".tmp"
+	var backup := GALLERY_FILE + ".bak"
+	var dir := DirAccess.open("user://")
+	if dir == null or dir.dir_exists(GALLERY_FILE):
+		return false
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	var txt := JSON.stringify(gal)
+	f.store_string(txt)
+	f.close()
+	if _gallery_data(tmp).is_empty() or FileAccess.get_file_as_string(tmp) != txt:
+		return false
+	if not _gallery_data(GALLERY_FILE).is_empty():
+		if dir.copy(GALLERY_FILE, backup) != OK or FileAccess.get_file_as_string(backup) != FileAccess.get_file_as_string(GALLERY_FILE):
+			return false
+	return dir.rename(tmp, GALLERY_FILE) == OK and FileAccess.get_file_as_string(GALLERY_FILE) == txt
 
 func _save_gallery() -> void:
 	if not gal_dirty:
 		return
-	gal_dirty = false
-	var f := FileAccess.open("user://envoy_gallery.json", FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(gal))
+	if _write_gallery():
+		gal_dirty = false
+		gallery_warned = false
+	elif not gallery_warned:
+		gallery_warned = true
+		toasts.append(["Gallery not saved. Will retry on the next save.", 6.0])
 
 func _gal_new(key: String) -> bool:
 	return not (gal.get("seen", []) as Array).has(key)
@@ -3346,6 +3546,20 @@ func _input(ev: InputEvent) -> void:
 	if mb == null or not mb.pressed or fx_phase != 0:
 		return
 	kb_mode = true
+	if not confirm.is_empty():
+		# Never let a slot or pause row underneath the prompt queue a confirmation.
+		if mb.button_index == MOUSE_BUTTON_RIGHT:
+			virt.clear()
+			virt.append("back")
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			for h in hits:
+				if h[1] == "conf" and h[0].has_point(mb.position):
+					conf_i = int(h[2])
+					virt.clear()
+					virt.append("ok")
+					tap_frame = Engine.get_process_frames()
+					break
+		return
 	if mb.button_index == MOUSE_BUTTON_RIGHT:
 		virt.append("back")
 		return
@@ -3380,7 +3594,7 @@ func _input(ev: InputEvent) -> void:
 						tap_frame = Engine.get_process_frames()
 						return
 					continue
-				"conf": conf_i = int(h[2])
+				"conf": continue
 				"opt": opt_i = int(h[2])
 				"list": menu_sel = int(h[2])
 				"slot": saves_i = int(h[2])
@@ -3778,9 +3992,14 @@ func _pause_items() -> Array:
 	return ["Resume", "Conversation log", "Leave a note", "Settings"]
 
 func _open_pause(back: int) -> void:
+	if back == St.DIALOG:
+		# Dropping the prompt leaves the original choice available after resume.
+		confirm.clear()
+		virt.clear()
+		auto_t = 0.0
 	pause_back = back
 	menu_i = 0
-	if not fx_off:
+	if not fx_off and DisplayServer.get_name() != "headless":
 		jot_img = get_viewport().get_texture().get_image()
 	st = St.PAUSE
 	_sfx("move", -12)
@@ -3957,9 +4176,12 @@ func _map_wayfinding_tap(point: Vector2) -> bool:
 		return true
 	return false
 
+var map_back := St.PLAY
+
 func _open_map() -> void:
 	if sim_mode:
 		return
+	map_back = St.PAUSE if st == St.PAUSE else St.PLAY
 	_travel_list()
 	travel_i = 0
 	map_exits = _map_exit_rows()
@@ -3982,7 +4204,7 @@ func _u_map() -> void:
 				_sfx("move", -12)
 		if _just("back") or _just("tabl") or _just("pause"):
 			_sfx("back", -10)
-			st = St.PLAY
+			st = map_back
 		return
 	var n := travel.size()
 	if n > 0:
@@ -4004,7 +4226,7 @@ func _u_map() -> void:
 			return
 	if _just("back") or _just("tabl") or _just("pause"):
 		_sfx("back", -10)
-		st = St.PLAY
+		st = map_back
 
 func _d_map(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.04, 0.05, 0.11, 1.0))
@@ -4291,6 +4513,17 @@ func _d_gallery(c: CanvasItem) -> void:
 	bx += _btn(c, Vector2(bx, 384), "B", "Back")
 	_txt(c, Vector2(bx, 389), "%s / %s" % [_gl("L1"), _gl("R1")], 12, C_DIM)
 
+func _write_photo(img: Image, folder: String, stamp: String) -> String:
+	if img == null or img.is_empty() or DirAccess.make_dir_recursive_absolute(folder) != OK:
+		return ""
+	var base := folder.path_join("envoy-" + stamp)
+	var path := base + ".png"
+	var suffix := 2
+	while FileAccess.file_exists(path):
+		path = base + "-%d.png" % suffix
+		suffix += 1
+	return path if img.save_png(path) == OK else ""
+
 func _u_photo(d: float) -> void:
 	if photo_cap > 0:
 		photo_cap -= 1
@@ -4301,17 +4534,17 @@ func _u_photo(d: float) -> void:
 				var home := OS.get_environment("HOME")
 				dirp = home.path_join("Pictures") if home != "" else OS.get_user_data_dir()
 			dirp = dirp.path_join("Envoy")
-			DirAccess.make_dir_recursive_absolute(dirp)
-			photo_path = dirp.path_join("envoy-%s.png" % Time.get_datetime_string_from_system().replace(":", "-"))
-			photo_msg = 3.5 if img.save_png(photo_path) == OK else 0.0
-			_sfx("scan", -8)
+			photo_path = _write_photo(img, dirp, Time.get_datetime_string_from_system().replace(":", "-"))
+			photo_msg = 3.5
+			if not photo_path.is_empty():
+				_sfx("scan", -8)
 		return
 	var v := Input.get_vector("left", "right", "up", "down")
 	photo_off = (photo_off + v * 170.0 * d).clamp(Vector2(-240, -160), Vector2(240, 160))
 	if _just("ok"):
 		photo_cap = 3
 	elif _just("back") or _just("pause"):
-		st = St.PLAY
+		st = St.PAUSE
 
 func _d_photo(c: CanvasItem) -> void:
 	if photo_cap > 0:
@@ -4322,7 +4555,7 @@ func _d_photo(c: CanvasItem) -> void:
 	_btn(c, Vector2(bx, 384), "B", "Back")
 	if photo_msg > 0.0:
 		c.draw_rect(Rect2(120, 14, 400, 24), Color(0.07, 0.06, 0.14, 0.85))
-		_ctxt(c, 31, "Saved in Pictures, in the Envoy folder", 13, Color(C_TEXT, clampf(photo_msg, 0.0, 1.0)))
+		_ctxt(c, 31, "Couldn’t save photo. Check space and permissions." if photo_path.is_empty() else "Saved in Pictures, in the Envoy folder", 13, Color(C_TEXT, clampf(photo_msg, 0.0, 1.0)))
 
 func _start_roll(full: bool) -> void:
 	var lasting := 0
@@ -5157,7 +5390,17 @@ func _switch_hero() -> void:
 	look["avatar"] = 1 - int(look.get("avatar", 0))
 	_sfx("move", -12)
 
+func _discard_wardrobe() -> void:
+	look = wardrobe_before["look"]
+	pname = wardrobe_before["name"]
+	S["name"] = pname
+	wardrobe_before = {}
+	_make_player()
+	st = St.PLAY
+
 func _u_create() -> void:
+	if _u_confirm():
+		return
 	if Engine.get_process_frames() - kb_frame <= 1:
 		return
 	var rows := _create_rows()
@@ -5194,7 +5437,10 @@ func _u_create() -> void:
 			_sfx("move", -12)
 	if _has_her() and not create_return and (_just("tabl") or _just("tabr")):
 		_switch_hero()
-	if _just("back") and not create_return:
+	if _just("back"):
+		if create_return:
+			_ask("Discard changes and go back?", _discard_wardrobe)
+			return
 		_to_title()
 		return
 	if _just("ok"):
@@ -5209,31 +5455,44 @@ func _u_create() -> void:
 			create_row = n - 1
 		elif create_return:
 			if _save():
+				wardrobe_before = {}
 				st = St.PLAY
+			else:
+				_ask("Couldn't save. Discard changes? Choose No to keep editing and retry.", _discard_wardrobe)
 		elif pname.strip_edges() == "":
 			create_row = rows.find("name")
 			_start_name()
 		else:
-			var after_cards := func ():
-				var into := func ():
-					st = St.PLAY
-					ingame = true
-					_music(M["music"])
-				var wake := func ():
-					start_dialog("wake")
-				_fade(into, 2.2, ["Selection Day", "Cradle Campus, Rift Valley"], 1.0, wake)
-			var begin := func ():
-				_clear_save()
-				_new_state()
-				ingame = true
-				if ngp_on:
-					S["j"] = ngp_j.duplicate()
-					S["ngp"] = true
-				var cc := []
-				for t in Story.INTRO:
-					cc.append(["sys", t[0], t[1]])
-				_show_cards(cc, after_cards)
-			_fade(begin)
+			_fade(_begin_character)
+
+func _begin_character() -> void:
+	_new_state()
+	if ngp_on:
+		S["j"] = ngp_j.duplicate()
+		S["ngp"] = true
+	# Continue can replay the introduction until its first ordinary save.
+	S["intro_pending"] = true
+	if not _replace_slot(slot, _save_text()):
+		_note(["Could not start this game.", "", "Your previous save is unchanged.", "Check storage and try again."], St.CREATE)
+		return
+	_set_slot(slot)
+	_show_intro()
+
+func _show_intro() -> void:
+	ingame = true
+	var after_cards := func ():
+		var into := func ():
+			st = St.PLAY
+			ingame = true
+			_music(M["music"])
+		var wake := func ():
+			S.erase("intro_pending")
+			start_dialog("wake")
+		_fade(into, 2.2, ["Selection Day", "Cradle Campus, Rift Valley"], 1.0, wake)
+	var cc := []
+	for t in Story.INTRO:
+		cc.append(["sys", t[0], t[1]])
+	_show_cards(cc, after_cards)
 
 func _d_create(c: CanvasItem) -> void:
 	_scene(c, "space_transit", 0.55)
@@ -5321,6 +5580,8 @@ func _d_create(c: CanvasItem) -> void:
 	c.draw_texture_rect_region(outfit_tex, Rect2(440, 226, 80, 80), Rect2(0, _walk_sheet_row(outfit_tex, fr) * 96, 96, 96))
 	c.draw_texture_rect_region(_char(_suit_sheet()), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
 	if not name_edit:
+		if create_return:
+			_btn(c, Vector2(240, 378), "B", "Discard changes")
 		var confirm_label := "Change outfit" if create_row == _create_rows().find("outfit") else "Next"
 		_btn(c, Vector2(430, 378), "A", confirm_label)
 

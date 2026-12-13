@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-12 · ChatGPT (player fixes at Everett’s request)
+- Changed: Implemented #38–43 plus wardrobe discard, Pause return, photo safeguards and verified new-game replacement. Added a native test with a disposable Linux profile.
+- Verification: 41 new checks and all 12 existing suites passed assertions on 4.7.2 headless with a partial asset checkout. Two short suites reported title audio still in use at exit, also reproducible on the baseline.
+- Next: Run python3 tools/check_player_edges.py after import on Godot 4.4.1. Verify Deck input, suspend, sound and screenshots with the complete asset set before release.
+- Questions for Everett: none.
+
+## 2026-12-12 · ChatGPT (player experience sweep)
+- Changed: Filed #38–43 and added docs/player-sweep-138.md and tools/check_player_edges.py. Isolated Godot 4.7.2 checks had 7 passes and 8 failures. No game changes.
+- Next: Claude should address confirmation hit testing and import validation first, then rerun on 4.4.1 and check the Deck.
+- Questions for Everett: none.
+
 ## 2026-12-12 · Claude (1.3.8)
 - Changed: Reviewed and merged ChatGPT's #25 (choice paging), #26 (tappable map), #27 (map Exits tab), #28 (Pause returns from Codex and Journey) and #29 (polish queue in docs/). Added `tabr` to `test_map_touch`'s actions. The ship locker says "Change outfit" (#30). Version 1.3.8, published through the Release workflow.
 - Tests: the eight scene suites plus `--script` tests test_choice_paging, test_map_touch, test_map_exits and test_pause_navigation all pass.
