@@ -3843,6 +3843,10 @@ func _objective_target() -> Dictionary:
 	var p := _pinned()
 	if p == "" or not md_where.has(p) or sim_mode:
 		return { }
+	var cands: Array = md_where[p]
+	var best := -1
+	var bd := 9999
+	var where := { }
 	# The arrival mission completes deeper in the fair, but Quill's first
 	# instruction is to meet the Marshal here. Use the actual live NPC
 	# position until the first conversation has happened.
@@ -3851,10 +3855,6 @@ func _objective_target() -> Dictionary:
 			var e: Dictionary = a["e"]
 			if e.get("node") == "eg_bolo" and _vis(e):
 				return { "here": true, "pos": a["pos"] + Vector2(0, -14), "label": str(e.get("label", "Grand Marshal")) }
-	var cands: Array = md_where[p]
-	var best := -1
-	var bd := 9999
-	var where := { }
 	for it in cands:
 		var e: Dictionary = maps[it[0]]["ents"][it[1]]
 		if not _cond(e.get("if", "")):
