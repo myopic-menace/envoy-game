@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-12 · ChatGPT (1.3.9 candidate)
+- Changed: Bumped version, prepared release notes, added 1.3.8 round-trip checks and audio cleanup. Added an isolated 13-suite runner and a pre-publication build check.
+- Verification: Local 4.7.2 headless checks with a subset of assets passed, including 48 player checks. The save fixture comes from the tagged 1.3.8 writer.
+- Next: Verify the 4.4.1 candidate workflow and the Steam Deck checklist in docs/building.md before publishing.
+- Questions for Everett: none.
+
 ## 2026-12-12 · ChatGPT (player fixes at Everett’s request)
 - Changed: Implemented #38–43 plus wardrobe discard, Pause return, photo safeguards and verified new-game replacement. Added a native test with a disposable Linux profile.
 - Verification: 41 new checks and all 12 existing suites passed assertions on 4.7.2 headless with a partial asset checkout. Two short suites reported title audio still in use at exit, also reproducible on the baseline.
