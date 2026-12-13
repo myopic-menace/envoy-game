@@ -135,4 +135,5 @@ func _t() -> void:
 				ok(tot < 360.0, "fits on screen at large text: %s (%d)" % [id, int(tot)])
 	print("tallest dialogue in game: %s %d" % [worst_id, int(worst)])
 	print("DONE fails=%d" % fails)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit()

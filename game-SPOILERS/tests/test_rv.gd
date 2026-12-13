@@ -54,4 +54,5 @@ func _t() -> void:
 	f.store_string("\n".join(lines_out))
 	f.close()
 	print("DONE fails=%d" % fails)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit()

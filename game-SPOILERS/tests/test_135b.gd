@@ -55,4 +55,5 @@ func _t() -> void:
 		g += 1
 	ok(st == St.TITLE and end_world == "", "summary B saves and returns to title (st %d)" % st)
 	print("DONE fails=%d" % fails)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit()

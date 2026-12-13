@@ -2284,7 +2284,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.3.8"
+const VERSION := "1.3.9"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "tz_out"]
@@ -3223,7 +3223,17 @@ func _watchdog() -> void:
 				f.store_string("Envoy %s stopped responding at %s\nstate %d, map %s, line %s\n" % [VERSION, Time.get_datetime_string_from_system(), st, map_id, dnode_id])
 				f.close()
 
+func _stop_audio() -> void:
+	if music_fade != null and music_fade.is_valid():
+		music_fade.kill()
+	for player in mus + sfx_pool + [amb]:
+		if is_instance_valid(player):
+			player.stop()
+			player.stream = null
+	streams.clear()
+
 func _exit_tree() -> void:
+	_stop_audio()
 	wd_run = false
 	if wd_thread != null and wd_thread.is_started():
 		wd_thread.wait_to_finish()
