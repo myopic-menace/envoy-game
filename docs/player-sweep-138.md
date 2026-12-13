@@ -2,7 +2,7 @@
 
 December 12, 2026 · main at `0b625b4` · spoiler-free
 
-Fix the first two before the next release. Both can replace progress the player meant to keep.
+All six fixes are implemented on this branch. The first two protect save data and should be checked first before release.
 
 |Priority|Finding|Acceptance check|
 |---|---|---|
@@ -13,19 +13,21 @@ Fix the first two before the next release. Both can replace progress the player 
 |5|[#42](https://github.com/myopic-menace/envoy-game/issues/42) Dialogue stays active after focus loss|With Auto enabled, switch away and return to the same page, paused.|
 |6|[#43](https://github.com/myopic-menace/envoy-game/issues/43) Crossfade overrides Music mute|Set Music to zero mid-transition. Both players stay muted through the next track.|
 
-## Reproduce
+## Four additional changes
 
-Run `python3 tools/check_player_edges.py` from the repository root on Linux with Godot on PATH. The temporary project extracts selected methods and uses its own user directory. The blocked chapter destination deliberately triggers a copy error. The script exits nonzero while any checks fail. Keep this separate from release CI until fixed.
+1. In the wardrobe, Back offers to discard changes. After a failed save, choose No to keep editing and retry. Discard restores the original name and appearance.
+2. Cancel from either Map tab or Photo returns to Pause and retains focus. Opening Map directly still returns to live play. Travel resumes play.
+3. Repeated photos in one second get separate names. Capture failure shows a message and suppresses the shutter sound.
+4. Beginning a game verifies an initial save before retiring the old slot. Continue restarts the introduction if the player leaves before its first regular save.
 
-Godot 4.7.2 produced 7 passes and 8 failures across 15 checks. Three failures are different taps for #38. Positive controls include center taps, pause during free movement, valid save installation and rollback after forced installation failure. The music test measures player gain without playing sound. The focus test checks the pause request. The tap fixture supplies the same rectangles and registration order as the UI. If drawing, signatures or dependencies change, update the fixture and verify the full scene.
+## Persistence details
 
-Repeat on Godot 4.4.1 and Steam Deck before closing. The probe cannot establish rendered layout, background frame timing, actual audio or full campaign behavior.
+Slot copy stages and verifies all listed snapshots. Missing source history aborts the copy. If interrupted, startup checks the installed primary against the journal and either finishes cleanup or restores the prior chapters. Same-slot replay keeps history. Single-file imports and cross-slot chapter replay carry no separate history files, so they drop unavailable chapter references. Export is still a single save file.
 
-## Next manual checks from source review
+## Verification
 
-1. **Wardrobe recovery.** Make the save location unwritable in a disposable profile. The in-game editor gates Done on a successful save and limits Back to initial creation. Verify there is a way out. Offer Retry and Discard changes with restoration of the previous name and appearance.
-2. **Pause navigation.** Open Map from Pause and cancel from each tab. Do the same in Photo mode. Both currently route to live play. Remember the caller on cancel, keep direct map access returning to play, and let confirmed travel resume the world.
-3. **Photo capture.** Take two pictures within one clock second. Filenames use second precision. Check that both survive. Also force a write failure and show a visible error instead of playing the success sound.
-4. **New game replacement.** Interrupt after confirming a new character but before the first save. The current start path clears the old slot first and ignores deletion failure. Stage the initial save before retiring the original and check for leftover replay files.
+On Linux, import the project with Godot 4.4.1 first. Run `python3 tools/check_player_edges.py` from the repository root. This runs the actual game script with a temporary profile, including UI hit tests, simulated focus loss, blocked writes, restart recovery, photo file output and music bus state. It replaces the original extracted-method probe. No personal saves are needed.
 
-These four follow-ups are source observations awaiting full-scene testing.
+On Godot 4.7.2 headless, all 41 new checks and all 12 existing suites passed assertions. Local testing used a subset of assets. The widths and test_134 scenes reported title audio resources still in use on exit. Reproduced the warning on unmodified main with widths. No such error occurred in the new regression suite.
+
+Before release, repeat on the pinned 4.4.1 build and a Steam Deck with full assets. Test a controller-to-touch handoff on both confirmation buttons, switching away during Auto, audible mute during rapid transitions, and two physical photo captures in quick succession.
