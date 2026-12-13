@@ -3776,6 +3776,10 @@ func _pinned() -> String:
 	var p := str(S.get("pin", ""))
 	if p != "" and int(S["m"].get(p, -1)) == 0:
 		return p
+	# On arrival, Quill directs a new player to the Speaker first. Keep
+	# that default while preserving a mission the player picked explicitly.
+	if str(S.get("loc", "")) == "sedge" and not _flag("met_tii") and int(S["m"].get("s_speaker", -1)) == 0:
+		return "s_speaker"
 	var last := ""
 	for id in S["m"]:
 		if int(S["m"][id]) == 0:
@@ -3839,6 +3843,14 @@ func _objective_target() -> Dictionary:
 	var p := _pinned()
 	if p == "" or not md_where.has(p) or sim_mode:
 		return { }
+	# The arrival mission completes deeper in the fair, but Quill's first
+	# instruction is to meet the Marshal here. Use the actual live NPC
+	# position until the first conversation has happened.
+	if p == "g_m_arrive" and map_id == "fair" and not _flag("g_met_bolo"):
+		for a in actors:
+			var e: Dictionary = a["e"]
+			if e.get("node") == "eg_bolo" and _vis(e):
+				return { "here": true, "pos": a["pos"] + Vector2(0, -14), "label": str(e.get("label", "Grand Marshal")) }
 	var cands: Array = md_where[p]
 	var best := -1
 	var bd := 9999
