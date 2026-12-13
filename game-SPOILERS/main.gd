@@ -3595,6 +3595,13 @@ func _input(ev: InputEvent) -> void:
 						return
 					continue
 				"conf": continue
+				"create-suit-step":
+					if st != St.CREATE or name_edit:
+						continue
+					create_row = _create_rows().find("suit")
+					_cycle_suit(int(h[2]))
+					tap_frame = Engine.get_process_frames()
+					return
 				"opt": opt_i = int(h[2])
 				"list": menu_sel = int(h[2])
 				"slot": saves_i = int(h[2])
@@ -5398,6 +5405,24 @@ func _discard_wardrobe() -> void:
 	_make_player()
 	st = St.PLAY
 
+func _cycle_suit(dx: int) -> void:
+	var si := 0
+	for k in SUIT_DESIGNS.size():
+		if SUIT_DESIGNS[k][1] == _suit_id():
+			si = k
+			break
+	look["suit_d"] = SUIT_DESIGNS[posmod(si + dx, SUIT_DESIGNS.size())][1]
+	_sfx("move", -12)
+
+# Register and draw these before the full row so a chevron click cannot fall through to Confirm.
+func _create_suit_arrows(y: float) -> Array[Rect2]:
+	return [Rect2(162, y - 23, 32, 32), Rect2(368, y - 23, 32, 32)]
+
+func _register_create_suit_steps(y: float) -> void:
+	var arrows := _create_suit_arrows(y)
+	_hit(arrows[0], "create-suit-step", -1)
+	_hit(arrows[1], "create-suit-step", 1)
+
 func _u_create() -> void:
 	if _u_confirm():
 		return
@@ -5429,12 +5454,7 @@ func _u_create() -> void:
 		elif key == "outfit":
 			_cycle_outfit(dx)
 		elif key == "suit":
-			var si := 0
-			for k in SUIT_DESIGNS.size():
-				if SUIT_DESIGNS[k][1] == _suit_id():
-					si = k
-			look["suit_d"] = SUIT_DESIGNS[(si + dx + SUIT_DESIGNS.size()) % SUIT_DESIGNS.size()][1]
-			_sfx("move", -12)
+			_cycle_suit(dx)
 	if _has_her() and not create_return and (_just("tabl") or _just("tabr")):
 		_switch_hero()
 	if _just("back"):
@@ -5451,6 +5471,8 @@ func _u_create() -> void:
 			_switch_hero()
 		elif key == "outfit":
 			_cycle_outfit(1)
+		elif key == "suit":
+			_cycle_suit(1)
 		elif key != "done":
 			create_row = n - 1
 		elif create_return:
@@ -5539,6 +5561,8 @@ func _d_create(c: CanvasItem) -> void:
 			var locked: bool = create_return and key == "track"
 			if sel:
 				c.draw_rect(Rect2(36, y - 23, 370, 32), Color(1, 1, 1, 0.07))
+			if key == "suit":
+				_register_create_suit_steps(y)
 			_hit(Rect2(36, y - 23, 370, 32), "create", i)
 			_txt(c, Vector2(48, y), labels[key], 16, C_AMBER if sel else C_DIM)
 			var v := ""
@@ -5555,9 +5579,17 @@ func _d_create(c: CanvasItem) -> void:
 					v = _suit_name()
 			if sel and key == "name":
 				v = ("%s to %s a name" % [_gl("A"), "type" if kb_mode else "choose"]) if pname == "" else pname + "   (%s: edit)" % _gl("A")
-			elif sel and not locked:
+			elif sel and not locked and key != "suit":
 				v = "<  " + v + "  >"
-			_txt(c, Vector2(170, y), v, 16, C_DIM if locked else C_TEXT)
+			if key == "suit":
+				var arrows := _create_suit_arrows(y)
+				for a in range(arrows.size()):
+					var arrow := arrows[a]
+					c.draw_rect(arrow, Color(1, 1, 1, 0.07))
+					c.draw_string(font, Vector2(arrow.position.x, y), "<" if a == 0 else ">", HORIZONTAL_ALIGNMENT_CENTER, arrow.size.x, 16, C_AMBER if sel else C_DIM)
+				c.draw_string(font, Vector2(194, y), v, HORIZONTAL_ALIGNMENT_CENTER, 174, 16, C_TEXT)
+			else:
+				_txt(c, Vector2(170, y), v, 16, C_DIM if locked else C_TEXT)
 			if key == "track":
 				desc_y = y
 			y += 36.0
@@ -5582,7 +5614,9 @@ func _d_create(c: CanvasItem) -> void:
 	if not name_edit:
 		if create_return:
 			_btn(c, Vector2(240, 378), "B", "Discard changes")
-		var confirm_label := "Change outfit" if create_row == _create_rows().find("outfit") else "Next"
+		var display_rows := _create_rows()
+		var selected: String = display_rows[clampi(create_row, 0, display_rows.size() - 1)]
+		var confirm_label := "Change outfit" if selected == "outfit" else ("Change suit" if selected == "suit" else "Next")
 		_btn(c, Vector2(430, 378), "A", confirm_label)
 
 
