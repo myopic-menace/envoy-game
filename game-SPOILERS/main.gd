@@ -3101,7 +3101,7 @@ func _u_saves() -> void:
 				_set_slot(i)
 				_continue_game()
 			if full:
-				_ask("Replace Save %d%s with this chapter?" % [i + 1, who], ch)
+				_ask("Replace Save %d%s? Uses the saved look." % [i + 1, who], ch)
 			else:
 				ch.call()
 		"export":
@@ -3150,6 +3150,8 @@ func _d_saves(c: CanvasItem) -> void:
 		_txt(c, Vector2(r.position.x + 82, r.position.y + 78), "Played %s      Last played %s" % [_fmt_time(inf["pt"]), _fmt_when(inf["when"])], 12, C_DIM)
 		if inf["done"]:
 			c.draw_string(font, Vector2(r.position.x + 330, r.position.y + 22), "Story finished", HORIZONTAL_ALIGNMENT_RIGHT, 156, 12, C_TEAL)
+	if saves_mode == "chapter":
+		_ctxt(c, 366, "A replay uses the outfit and field suit saved with that chapter.", 13, C_TEAL)
 	var bx := 110.0
 	bx += _btn(c, Vector2(bx, 384), "A", "Choose")
 	if saves_mode == "load" or saves_mode == "new":
