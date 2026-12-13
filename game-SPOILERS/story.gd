@@ -56,6 +56,7 @@ const Stations = preload("res://story_stations.gd")
 const Earth = preload("res://story_earth.gd")
 const After = preload("res://story_after.gd")
 const Tessera = preload("res://story_tessera.gd")
+const Wren = preload("res://story_wren.gd")
 
 static func world_ending(w: String, s: Dictionary) -> Dictionary:
 	if w == "oum":
@@ -91,6 +92,8 @@ const HOME := { "earth": "the Mississippi wetlands", "mars": "Tharsis, on Mars",
 static func fmt(t: String, s: Dictionary) -> String:
 	if t.find("{") < 0:
 		return t
+	if t.find("{line}") >= 0:
+		t = t.replace("{line}", "'" + str(Wren.LINES.get(str(s.get("sup_line", "")), "")) + "'")
 	return t.replace("{home}", HOME.get(str(s.get("origin", "earth")), "Earth")).replace("{name}", str(s.get("name", "Ev")))
 
 static func missions() -> Dictionary:
@@ -696,6 +699,9 @@ static func nodes() -> Dictionary:
 			var qch: Array = n[qid]["ch"]
 			qch.insert(qch.size() - 1, { "t": "The other rooms. (Below decks.)", "if": "launched", "to": "e_decks" })
 			qch.insert(qch.size() - 1, { "t": "Messages and small jobs.", "if": "launched", "to": "ms_hub" })
+	n.merge(Wren.nodes(), true)
+	var hub: Array = n["qs_hub"]["ch"]
+	hub.insert(hub.size() - 1, { "t": "Supper, Quill?", "if": "launched", "to": "sup_hub" })
 	n["eu_stud"] = { "who": "oumi2", "t": "I can read 'fish' now. I've been reading it to the fish. They don't come any faster, but I feel we understand each other.", "to": "" }
 	return n
 

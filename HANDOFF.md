@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 · Claude (suppers aboard the Wren)
+- Changed: Ev asked Claude to improve the game in a direction of its choosing. New optional content: after each of the six big worlds, the player can sit down to supper with Quill in the galley and talk that world over. Every outcome has its own conversation, and a companion who is aboard joins in. A closing supper follows once all six have been talked over. The alcove panel and the galley's table and jars now change with progress, and Quill's ship menu offers supper. Story text is in `game-SPOILERS/story_wren.gd` (spoilers). New suite `test_wren` (270 checks: every outcome, once-only, missing targets, text height at Large Text). All scene and script suites pass on 4.4.1.
+- Next: Ev reviews and merges the PR; then it can ship in the next release alongside the open polish PRs.
+- Questions for Everett: none.
+
 ## 2026-12-12 · ChatGPT (player fixes at Everett’s request)
 - Changed: Implemented #38–43 plus wardrobe discard, Pause return, photo safeguards and verified new-game replacement. Added a native test with a disposable Linux profile.
 - Verification: 41 new checks and all 12 existing suites passed assertions on 4.7.2 headless with a partial asset checkout. Two short suites reported title audio still in use at exit, also reproducible on the baseline.
