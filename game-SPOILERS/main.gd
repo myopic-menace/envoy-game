@@ -3786,6 +3786,43 @@ func _objective_line() -> String:
 	var p := _pinned()
 	return str(mdata[p]["title"]) if p != "" and mdata.has(p) else ""
 
+# First steps from the authored arrival hints. Values are existing entity
+# IDs; coordinates come from the live actors, so marker and hit zone agree.
+const ARRIVAL_STEPS := {
+	"ty_m": ["tycho", "ty_met", {"tycho": "d_relay", "relay": "halima"}],
+	"qm_m": ["quiet", "qm_open", {"quiet": "d_vault"}],
+	"bk_m": ["brink", "bk_met_tobias", {"brink": "d_hall", "bcommon": "tobias"}],
+	"em_m": ["ember", "em_met_dolores", {"ember": "d_office", "eoffice": "dolores"}],
+	"cs_m": ["concord", "cs_met_osei", {"cdock": "x", "ccorr": "r0", "coffice": "osei"}],
+	"mx_m": ["exchange", "mx_met_maris", {"vdock": "x", "vcorr": "r0", "voffice": "maris"}],
+	"mr_m": ["mags", "mr_met_mags", {"ddock": "x", "dcorr": "r0", "doffice": "mags"}],
+	"tz_m": ["tessera", "tz_table", {"tessera": "table"}],
+}
+
+func _arrival_step_target(p: String) -> Dictionary:
+	var step: Array = ARRIVAL_STEPS.get(p, [])
+	if step.is_empty() or str(S.get("loc", "")) != step[0] or _flag(step[1]):
+		return {}
+	var eid := str(step[2].get(map_id, ""))
+	if eid == "":
+		return {}
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if e.get("id") != eid:
+			continue
+		if p == "qm_m":
+			# Mark the threshold only when pressing it can open the way.
+			if _leaf(str(e.get("node", ""))) != "qm_door_open":
+				return {}
+			return { "here": true, "pos": _zone(a).get_center(), "label": "Cliff door" }
+		if not _vis(e):
+			return {}
+		if e["kind"] == "door":
+			var label := str(maps[e["to"]]["name"])
+			return { "here": false, "pos": _zone(a).get_center(), "label": label, "dest": label }
+		return { "here": true, "pos": a["pos"] + Vector2(0, -14) if e["kind"] == "npc" else _zone(a).get_center(), "label": str(e.get("label", "it")) }
+	return {}
+
 func _idx_eff(s: String, mid: String, i: int, depth: int) -> void:
 	if not s.begins_with("md:"):
 		return
@@ -3836,6 +3873,10 @@ func _index_missions() -> void:
 				queue.append([str(nd.get("to", "")), dp + 1])
 
 func _objective_target() -> Dictionary:
+	if not sim_mode:
+		var first := _arrival_step_target(_pinned())
+		if not first.is_empty():
+			return first
 	var p := _pinned()
 	if p == "" or not md_where.has(p) or sim_mode:
 		return { }
