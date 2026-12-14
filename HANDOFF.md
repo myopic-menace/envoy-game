@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 · ChatGPT (walking artwork)
+- Changed: Staged twelve replacement sheets and masters in art/results/walk-refresh-SPOILERS after Everett approved the sample direction. All 96 cells passed border, silhouette and baseline checks.
+- Next: Claude to review portrait matches and mirrored steps, integrate approved sheets and test in Godot. No build changes here.
+- Questions for Everett: none.
+
 ## 2026-12-12 · ChatGPT (player fixes at Everett’s request)
 - Changed: Implemented #38–43 plus wardrobe discard, Pause return, photo safeguards and verified new-game replacement. Added a native test with a disposable Linux profile.
 - Verification: 41 new checks and all 12 existing suites passed assertions on 4.7.2 headless with a partial asset checkout. Two short suites reported title audio still in use at exit, also reproducible on the baseline.
