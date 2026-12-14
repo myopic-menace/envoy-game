@@ -13,8 +13,8 @@ static func missions() -> Dictionary:
 		"k_m_witness": { "done": "k_w_hall & k_w_house & k_w_glass & k_order", "title": "Witness", "text": "Keeper Asha asks for nothing but that you see. The names, in the Memory Hall. The house under the glass. The glass itself, out on the field. And the paper that ordered it, which the Warden of Anvil keeps behind three seals." },
 		"k_m_decide": { "done": "kiln", "title": "What a witness does next", "text": "You have seen. What you do with it is not Asha's to say, though the dead are hers. The history stele in Anvil's square is where this city reads things aloud. Asha, the Speaker and the Warden will each tell you something different." },
 		"k_m_pell": { "opt": true, "steps": ["k_bead_read"], "title": "Pell's bead", "text": "A schoolchild found a clay bead in the canal, with a pattern pressed into it. Someone who reads beads might know whose it was." },
-		"k_m_luma": { "opt": true, "steps": ["k_met_asha"], "title": "What the sky looks like", "text": "Luma was born in the tunnels and draws suns on the wall from descriptions. Keeper Asha decides who goes near the tunnel mouth." },
-		"k_m_dren": { "opt": true, "title": "The canal gate", "text": "Dren means to break the head-gate and send the lava canal across the new foundry before it is poured. He is in the refuge, by the fire." },
+		"k_m_luma": { "opt": true, "steps": ["k_met_asha"], "done": "k_luma", "title": "What the sky looks like", "text": "Luma was born in the tunnels and draws suns on the wall from descriptions. Keeper Asha decides who goes near the tunnel mouth." },
+		"k_m_dren": { "opt": true, "done": "k_dren", "title": "The canal gate", "text": "Dren means to break the head-gate and send the lava canal across the new foundry before it is poured. He is in the refuge, by the fire." },
 	}
 
 static func journal() -> Dictionary:
@@ -142,7 +142,7 @@ static func nodes() -> Dictionary:
 	n["ek_gallery"] = { "who": "sys", "t": "The public gallery. Anyone in Anvil may sit here and watch the Concord govern. It is a good custom. The benches are worn.", "to": "" }
 
 
-	n["ek_ime"] = { "branch": [["kiln", "k_ime_done"], ["k_bead_read & k_met_ime & !k_ime==teach", "k_ime_bead"], ["k_ime", "k_ime_after"], ["k_met_asha & k_met_ime", "k_ime_tell"], ["k_met_ime", "k_ime_hub"], ["", "k_ime_1"]] }
+	n["ek_ime"] = { "branch": [["kiln", "k_ime_done"], ["k_bead_read & k_met_ime & !k_ime_bead & k_ime==teach", "k_ime_bead2"], ["k_bead_read & k_met_ime & !k_ime_bead", "k_ime_bead"], ["k_ime", "k_ime_after"], ["k_met_asha & k_met_ime", "k_ime_tell"], ["k_met_ime", "k_ime_hub"], ["", "k_ime_1"]] }
 	n["k_ime_1"] = { "who": "ime", "set": ["k_met_ime", "j:k_p_ime"], "t": [
 		"A visitor! Class, this is an ambassador, from a world with a blue sky. Yes, Pell, blue. No, Pell, I don't know why.",
 		"I'm Ime. We're doing the Year of the Flow this week. Every child in Anvil learns it. You're welcome to listen."], "to": "k_ime_hub" }
@@ -163,10 +163,13 @@ static func nodes() -> Dictionary:
 	n["k_ime_asked"] = { "who": "ime", "t": [
 		"...'Up the hill.' My grandmother said she came from 'up the hill'. We never said the other word. She had a string of beads. I have it at home, on a shelf, by itself.",
 		"I have taught 'chose' for twenty years with those beads on my shelf. Nobody ever asked me that. You asked. I'm going to change the map. I'll start with the map."], "to": "" }
-	n["k_ime_bead"] = { "who": "ime", "set": ["k_ime=teach", "k_tc+1", "md:k_m_pell"], "t": [
+	n["k_ime_bead"] = { "who": "ime", "set": ["k_ime=teach", "k_tc+1", "k_ime_bead", "md:k_m_pell"], "t": [
 		"Three rings and a bar. That's... that's the pattern on my grandmother's string. Where did you... Pell found it? In the CANAL?",
 		"The weavers of the upper street. Is that what the Keeper called us? Us. I said us. I have never once said us.",
 		"I'm going to change the map, Ambassador. And then I'm going to change the word. If you read anything in the square, I'll be standing where the children can see me."], "to": "" }
+	# The same scene when she has already made up her mind: the bead still
+	# belongs with her, but her change of heart is not counted a second time.
+	n["k_ime_bead2"] = { "who": "ime", "set": ["k_ime_bead", "md:k_m_pell"], "t": n["k_ime_bead"]["t"], "to": "" }
 	n["k_ime_after"] = { "branch": [["k_ime==teach", "k_ime_a1"], ["", "k_ime_a2"]] }
 	n["k_ime_a1"] = { "who": "ime", "t": "I've drawn three streets on the blank. From the beads; they say which street. Pell asked what I was doing. I said: checking.", "to": "" }
 	n["k_ime_a2"] = { "who": "ime", "t": "I taught it again this morning. 'Chose.' I heard every child write it down.", "to": "" }
