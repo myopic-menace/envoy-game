@@ -24,6 +24,13 @@ Private reviewer notes. Contains late-game details. This is a source-based narra
 
 The ceremony's sealed history sets up the same question Sefa faces in the exercise: what does a refusal ask of the person offering help? The exercise gives the player a choice about how to respond, and the first-report ending echoes that choice in three different ways. Preserve that setup and payoff; repair the out-of-step readback rather than making the theme more explicit.
 
+## Matched source paths in the second pass
+
+- Opening oath → private companion advice: all three actual oath choices have a matching reaction. The “free” line is a catch-all in the advice selector; verify missing legacy state separately before claiming a defect.
+- Prior stop unvisited → Concord: the Verdance-specific recollection is skipped on the unmatched path and the accusation choices include a general alternative. This is already gated and should not be rewritten.
+- Optional family visit skipped → ending: the family sequence requires `ea_dinner`; separate outcomes shape its ending text. Skipping it produces no family card. Skipping the mentoring sequence likewise produces no mentor payoff. A partial mentoring encounter may not be the same as never meeting the character, but reachability was not established; do not file it as a confirmed issue.
+- Fellowship declined/deferred/accepted → later conversation, Assembly, and ending: the acceptance gate and ending pay off correctly in source; the recalled promise before that gate is STORY-03.
+
 ## Next coverage
 
 Build a matrix of earlier choice, what each participant could know, recap, and ending for each major arrival and departure. Start with one unresolved or skipped optional stop, one negotiated middle outcome, and one opposite pair of choices. Then trace relationship vows and the end-to-postgame handoff. Log source evidence separately from rendered playthrough results and do not file fixes for compression that reads as intentional characterization. No game files governing behavior were changed in this pass; no physical playthrough verified.
