@@ -213,7 +213,7 @@ static func nodes() -> Dictionary:
 		"There you are. They've had me flying delegates in all week. Forty-one flights. Tanaka knits. Voss asked whether I could go faster.",
 		"Whatever they decide in there. I carried your mail all year; I read the outsides. A lot of worlds write to you now. That isn't nothing. That's all. Go on."], "to": "" }
 	n["ea_ki_again"] = { "who": "kiran", "t": "I'll be on the field after. Whichever way it goes, somebody will need flying somewhere.", "to": "" }
-	n["eea_thessaly"] = { "branch": [["ea_th_done", "ea_th_again"], ["protocol==yes", "ea_th_yes"], ["", "ea_th_ask"]] }
+	n["eea_thessaly"] = { "branch": [["ea_th_done", "ea_th_again"], ["protocol==yes", "ea_th_yes"], ["protocol==later", "ea_th_ask"], ["protocol==no", "ea_th_reopen"], ["", "ea_th_first"]] }
 	n["ea_th_yes"] = { "who": "thessaly", "t": [
 		"Ambassador. I asked to observe. Your Speaker gave me a seat in the gallery, and a guard who is pretending to be an usher.",
 		"Our arrangement. If you mean to put it to them, I will stand beside you when you do. It will cost me at home. I have decided that I can afford it."], "ch": [
@@ -224,6 +224,16 @@ static func nodes() -> Dictionary:
 		"I said that I would ask again. Wherever one of us is called, the other is told. I am asking in the one building where your answer could become law."], "ch": [
 		{ "t": "Yes. And I'll put it to them. Stand with me.", "set": ["ea_th_done", "ea_th_stand", "protocol=yes"], "to": "ea_th_stand" },
 		{ "t": "Still no.", "set": ["ea_th_done"], "to": "ea_th_no" }] }
+	n["ea_th_reopen"] = { "who": "thessaly", "t": [
+		"You said no, Ambassador. I took you at your word. I would not have raised it again in another port.",
+		"But this is the one building where your answer could become law. Wherever one of us is called, the other is told. Would you put that to them?"], "ch": [
+		{ "t": "Yes. And I'll put it to them. Stand with me.", "set": ["ea_th_done", "ea_th_stand", "protocol=yes"], "to": "ea_th_stand" },
+		{ "t": "Still no.", "set": ["ea_th_done"], "to": "ea_th_no" }] }
+	n["ea_th_first"] = { "who": "thessaly", "t": [
+		"I have a proposal, Ambassador. Wherever one of us is called, the other is told.",
+		"I am asking here because this is the one building where your answer could become law."], "ch": [
+		{ "t": "Yes. I'll put it to them. Stand with me.", "set": ["ea_th_done", "ea_th_stand", "protocol=yes"], "to": "ea_th_stand" },
+		{ "t": "No.", "set": ["ea_th_done"], "to": "ea_th_no" }] }
 	n["ea_th_stand"] = { "who": "thessaly", "t": "Then I shall be at the rail. I have never stood up in another people's parliament. I find I am looking forward to it. Do not tell your Speaker.", "to": "" }
 	n["ea_th_alone"] = { "who": "thessaly", "t": "That is correct, and I should have seen it. I will sit very still, and be a foreigner in the gallery. It is what I am.", "to": "" }
 	n["ea_th_no"] = { "who": "thessaly", "t": "Then I shall watch your people decide what you are, and write it down, and go home. I am good at waiting. Until the next one, Ambassador.", "to": "" }
