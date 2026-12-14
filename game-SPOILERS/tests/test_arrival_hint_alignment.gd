@@ -45,6 +45,7 @@ func run() -> void:
 	var after: Dictionary = g._objective_target()
 	check(not after.is_empty() and after.get("pos") != marshal, "Marker didn't move on after meeting the NPC")
 	print("ARRIVAL ALIGNMENT: ", checks, " checks, ", errors, " failed")
+	await preload("res://tests/audio_cleanup.gd").finish(g)
 	g.queue_free()
 	await process_frame
 	quit(errors)

@@ -11,7 +11,7 @@ godot --path game-SPOILERS                         # play
 
 ## Release checks
 
-After import on Linux, run `python3 tools/check_release.py` from the repository root with Godot 4.4.1 on PATH or set GODOT to its absolute path. This runs all 13 suites with separate disposable profiles. Use this runner for save tests because some suites erase test slots. Scene tests use a fixed 60 Hz simulation for scripted button timing. The player suite loads a synthetic save made with the v1.3.8 writer, saves again and checks progress and replay history.
+After import on Linux, run `python3 tools/check_release.py` from the repository root with Godot 4.4.1 on PATH or set GODOT to its absolute path. This runs every suite (20) with separate disposable profiles; scene suites run under `xvfb-run` when it is installed, because they measure wrapped text. Use this runner for save tests because some suites erase test slots. Scene tests use a fixed 60 Hz simulation for scripted button timing. The player suite loads a synthetic save made with the v1.3.8 writer, saves again and checks progress and replay history.
 
 Pull requests changing the game, tools or release workflow build a candidate using the complete repository. The workflow checks import logs, runs the suites, exports and launches the packaged game from a fresh folder. Download the Envoy-Linux artifact within seven days for hardware testing. Pull requests cannot publish a release.
 
@@ -31,8 +31,7 @@ Each test is a scene in `game-SPOILERS/tests/` whose script extends `main.gd`. R
 ENVOY_TEST=1 xvfb-run -a godot --path game-SPOILERS res://tests/test_135.tscn
 ```
 
-Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`, `test_136` (saves, menus, suits), `test_wren` (galley suppers). `test_wardrobe` is a scene too. Script tests run as `godot --headless --path game-SPOILERS --script tests/<name>.gd`: `test_choice_paging`, `test_map_touch`, `test_map_exits`, `test_pause_navigation`. Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). All passed on 2026-12-11 (1.3.6).
-Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`, `test_136` (saves, menus, suits). `test_wardrobe` is a scene too. Script tests run as `godot --headless --path game-SPOILERS --script tests/<name>.gd`: `test_choice_paging`, `test_map_touch`, `test_map_exits`, `test_pause_navigation`. Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). The player suite also runs independently via `python3 tools/check_player_edges.py`.
+Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`, `test_136` (saves, menus, suits), `test_wren` (galley suppers). `test_wardrobe` is a scene too. Script tests run as `godot --headless --path game-SPOILERS --script tests/<name>.gd`: `test_choice_paging`, `test_map_touch`, `test_map_exits`, `test_pause_navigation`, `test_player_edges`, `test_door_cues`, `test_save_generation_validation`, `test_interactive_exits`, `test_arrival_hint_alignment`, `test_arrival_waypoints`. Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). The player suite also runs independently via `python3 tools/check_player_edges.py`.
 
 Testing tips: in dialogue tests set `choice_t = 0` before confirming a choice; a `!warp` takes a few hundred frames; `test_135b` sets `fx_off = false` to test fades.
 
@@ -52,6 +51,10 @@ python3 tools/make_release.py <runner> /tmp/envoy.pck <version> /tmp/release
 ```
 
 `export_presets.cfg` leaves out `tests/` and makes a pack only (`embed_pck=false`); no export templates need installing. `tools/make_release.py` embeds that pack into `<runner>`: `templates/linux_release.x86_64` from the Godot 4.4.1 export templates, or the `Envoy.x86_64` of an earlier release (its old pack is cut off first; both are the same engine). It writes `Envoy-<version>-Linux.zip` holding `Envoy/Envoy.x86_64` (self-contained), `install-envoy.sh`, `README.txt` and `steam-art/` from `tools/release/`. Smoke test: unzip it into an empty folder and run `./Envoy/Envoy.x86_64 --headless --quit-after 300`; it should exit cleanly with no "Couldn't load project data" error.
+
+### The installer (`tools/release/install-envoy.sh`)
+
+Every run is the same and safe to repeat: it installs the highest-numbered `Envoy-<version>-Linux.zip` in `~/Downloads` (or the unzipped folder it runs from, or a zip or folder given as an argument) into one fixed folder, `~/Games/Envoy` (Flatpak Steam: `~/.var/app/com.valvesoftware.Steam/Envoy`), and copies itself there as `update-envoy.sh` with an "Update Envoy" launcher on the desktop and in the app menu. It then closes Steam if it is running, edits `userdata/<account>/config/shortcuts.vdf` so there is exactly one Envoy entry (the most recently played one is kept, so play time and controller settings stay; other Envoy entries and their artwork are removed; the old file is kept as `shortcuts.vdf.before-envoy`), writes the cover, wide cover, background and logo into `config/grid/` under that entry's id and sets its icon, and starts Steam again. Earlier installers called `steamos-add-to-steam`, which adds a new entry on every run; that was the cause of the duplicate games. `--no-steam` skips the Steam step.
 
 Builds never go into the repo's files: they're Release assets (or go to Ev directly).
 

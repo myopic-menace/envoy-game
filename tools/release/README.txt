@@ -1,19 +1,21 @@
 ENVOY {VERSION}
 
-Install (Fedora Atomic, Bazzite, SteamOS)
-1. Unzip this folder anywhere in your home folder.
-2. Open a terminal in it and run:  bash install-envoy.sh
-   Nothing is installed onto the system image and no password is asked for.
-   - If Steam is the Flatpak from Flathub (usual on Fedora Atomic), the game is put inside Steam's own
-     folder, ~/.var/app/com.valvesoftware.Steam/Envoy, because Flatpak Steam cannot see ~/Games.
-   - Otherwise (Bazzite, SteamOS) it goes to ~/Games/Envoy and is added to Steam automatically when the
-     system has the "add to Steam" helper. Steam must be running for that.
-3. If it was not added automatically, the installer prints the three steps to add it by hand.
-4. On a handheld, return to Gaming Mode. Envoy is under Library > Non-Steam.
+Install or update (Steam Deck, Bazzite, Fedora Atomic)
+1. Download Envoy-<version>-Linux.zip into Downloads. You don't need to unzip it.
+2. The first time: unzip it, open the Envoy folder and double-click install-envoy.sh
+   (or open a terminal there and run:  bash install-envoy.sh). On a Steam Deck, do this in Desktop Mode.
+   Every time after that: double-click "Update Envoy" on the desktop.
+3. That's all. Each run:
+   - installs the newest Envoy zip in Downloads over the old version, always in the same place
+     (~/Games/Envoy, or ~/.var/app/com.valvesoftware.Steam/Envoy when Steam is the Flatpak);
+   - keeps exactly one Envoy in your Steam library, with its cover, background, logo and icon,
+     and removes extra Envoy entries left by older installs. Steam closes for a moment while
+     its library is updated and opens again by itself;
+   - never touches your saves.
+4. On a Steam Deck, return to Gaming Mode. Envoy is under Library > Non-Steam.
 
-To force one layout: bash install-envoy.sh --flatpak   or   bash install-envoy.sh --native
-
-Artwork for the Steam library is in the steam-art folder (cover, wide cover, background, logo, icon).
+Options: bash install-envoy.sh --flatpak | --native (force a Steam layout), --no-steam (files only),
+or give a zip or folder to install that one instead of the newest download.
 
 Saves
 Your saves live in ~/.local/share/godot/app_userdata/Envoy and are never touched by updates.

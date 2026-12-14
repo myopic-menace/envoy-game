@@ -56,6 +56,7 @@ func run() -> void:
 	g._set_map("quiet", 12.0, 12.0, "d")
 	check(g._arrival_step_target("qm_m").is_empty(), "Marked a cliff door with no available opening route")
 	print("ARRIVAL WAYPOINTS: ", checks, " checks, ", errors, " failed")
+	await preload("res://tests/audio_cleanup.gd").finish(g)
 	g.queue_free()
 	await process_frame
 	quit(errors)

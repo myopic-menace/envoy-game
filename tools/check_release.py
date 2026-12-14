@@ -1,23 +1,35 @@
-"""Run the 13 Envoy suites, each with a separate, disposable Linux profile."""
+"""Run every Envoy suite, each with a separate, disposable Linux profile."""
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1] / "game-SPOILERS"
 SCENES = ("test_134", "test_135", "test_135b", "test_136", "test_rv",
-          "test_rv2", "test_wardrobe", "widths")
+          "test_rv2", "test_wardrobe", "test_wren", "widths")
 SCRIPTS = ("test_choice_paging", "test_map_touch", "test_map_exits",
-           "test_pause_navigation", "test_player_edges")
+           "test_pause_navigation", "test_player_edges", "test_door_cues",
+           "test_save_generation_validation", "test_interactive_exits",
+           "test_arrival_hint_alignment", "test_arrival_waypoints")
+# Script suites that print their own summary line instead of "<n> checks ... failures=0".
+MARKERS = {
+    "test_save_generation_validation": r".*\b[1-9]\d* checks, 0 failures",
+    "test_interactive_exits": r"INTERACTIVE EXITS: [1-9]\d* checks, 0 failed",
+    "test_arrival_hint_alignment": r"ARRIVAL ALIGNMENT: [1-9]\d* checks, 0 failed",
+    "test_arrival_waypoints": r"ARRIVAL WAYPOINTS: [1-9]\d* checks, 0 failed",
+}
 GODOT = os.environ.get("GODOT", "godot")
 
 
 def passed(name, status, output):
     if status or re.search(r"ERROR:|^FAIL\b|ObjectDB instances were leaked", output, re.M):
         return False
-    if name in SCRIPTS:
+    if name in MARKERS:
+        marker = MARKERS[name]
+    elif name in SCRIPTS:
         marker = r".*\b[1-9]\d* checks\b.*\bfailures=0"
     elif name == "widths":
         marker = "WIDTH DONE bad=0"
@@ -38,9 +50,14 @@ def main():
                        XDG_CACHE_HOME=tmp, ENVOY_TEST="1", ENVOY_EDGE_ROOT=tmp, ENVOY_SIM="")
             args = (["--fixed-fps", "60", f"res://tests/{name}.tscn"] if name in SCENES
                     else ["--script", f"tests/{name}.gd"])
+            # Scene suites measure wrapped text, which needs a real renderer: run them on a
+            # virtual display when xvfb-run is there, as docs/building.md describes.
+            cmd = [GODOT, "--headless", "--path", str(PROJECT), *args]
+            if name in SCENES and shutil.which("xvfb-run"):
+                cmd = ["xvfb-run", "-a", GODOT, "--audio-driver", "Dummy", "--path", str(PROJECT), *args]
             try:
                 result = subprocess.run(
-                    [GODOT, "--headless", "--path", str(PROJECT), *args],
+                    cmd,
                     env=env, timeout=240, text=True, stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
                 )

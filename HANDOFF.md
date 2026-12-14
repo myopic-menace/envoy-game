@@ -21,9 +21,12 @@ Template:
 ## 2026-12-13 · ChatGPT (walking artwork)
 - Changed: Staged twelve replacement sheets and masters in art/results/walk-refresh-SPOILERS after Everett approved the sample direction. All 96 cells passed border, silhouette and baseline checks.
 - Next: Claude to review portrait matches and mirrored steps, integrate approved sheets and test in Godot. No build changes here.
+- Questions for Everett: none.
+
 ## 2026-12-13 · Claude (suppers aboard the Wren)
 - Changed: Ev asked Claude to improve the game in a direction of its choosing. New optional content: after each of the six big worlds, the player can sit down to supper with Quill in the galley and talk that world over. Every outcome has its own conversation, and a companion who is aboard joins in. A closing supper follows once all six have been talked over. The alcove panel and the galley's table and jars now change with progress, and Quill's ship menu offers supper. Story text is in `game-SPOILERS/story_wren.gd` (spoilers). New suite `test_wren` (270 checks: every outcome, once-only, missing targets, text height at Large Text). All scene and script suites pass on 4.4.1.
 - Next: Ev reviews and merges the PR; then it can ship in the next release alongside the open polish PRs.
+
 ## 2026-12-12 · ChatGPT (1.3.9 candidate)
 - Changed: Bumped version, prepared release notes, added 1.3.8 round-trip checks and audio cleanup. Added an isolated 13-suite runner and a pre-publication build check.
 - Verification: Local 4.7.2 headless checks with a subset of assets passed, including 48 player checks. The save fixture comes from the tagged 1.3.8 writer.

@@ -67,7 +67,7 @@ jobs:
           "$GODOT" --headless --path game-SPOILERS --import > "$RUNNER_TEMP/import.log" 2>&1
           if grep -Ei 'error:|failed to import' "$RUNNER_TEMP/import.log"; then exit 1; fi
 
-      - name: Run all 13 regression suites
+      - name: Run every regression suite
         run: python3 tools/check_release.py
 
       - name: Export the tested pack

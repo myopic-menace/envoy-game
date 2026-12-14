@@ -52,6 +52,7 @@ func run() -> void:
 	check(g._map_exit_rows().size() == 4, "Unlocked standard doors should join the passage")
 	check(not g._objective_target().has("route_text"), "Initial route aid survived the completed step")
 	print("INTERACTIVE EXITS: ", checks, " checks, ", errors, " failed")
+	await preload("res://tests/audio_cleanup.gd").finish(g)
 	g.queue_free()
 	await process_frame
 	quit(errors)
