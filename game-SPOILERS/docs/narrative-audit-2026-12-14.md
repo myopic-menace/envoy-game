@@ -8,11 +8,15 @@ Private reviewer notes. Contains late-game details. This is a source-based narra
 
 **Review recommendation:** branch Sato's reaction on `sefa`. Keep the listen reaction (or make it explicit that Sefa answered *for himself*), acknowledge the cost of fixing before asking, and distinguish a procedurally correct withdrawal from a successful conversation. Keep the line short and in Sato's existing voice. No new flags, rewrite of the exercise, or ending changes needed. Validate all three choices, the unfinished conversation, and a reload before the return visit. Include a neutral fallback for old/incomplete save state instead of assigning an unrecorded choice.
 
+Implementation: [draft #59](https://github.com/myopic-menace/envoy-game/pull/59). Source-checked the three choices, unknown outcome, and before/after completion gates.
+
 ## STORY-02 — A later recap compresses a meaningful negotiated outcome
 
 **Source-verified collapse; narrative judgment, not a state bug.** In `story_gala.gd`, the Speaker and factor distinguish signing the 99-year lease from losing the match. The lease reserves doors and wages; the outright loss ends under different terms. In `story_stations.gd`, `cs_th_r2` sends both `gala==lost` and `gala==lease` to `cs_th_g_lost` (“Factor Vesh took a canyon”). That description is not necessarily factually false: the lease gives the Meridian title and the spring. The issue is that the line drops what the player negotiated to keep. Thessaly can still view the deal as extraction while acknowledging the distinction.
 
 **Review recommendation:** give the lease its own brief take in Thessaly's voice, preserve the lost and won recaps, and keep the existing unvisited fallback silent. Check won, lost, lease, and visit order with Gala not yet resolved. Do not introduce a new state or imply that the lease is a win.
+
+Implementation: [draft #60](https://github.com/myopic-menace/envoy-game/pull/60). Source-checked lease, loss, win and unresolved branches plus the return to the same downstream recap.
 
 ## STORY-03 — A second proposal remembers a promise not made
 
