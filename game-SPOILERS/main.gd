@@ -3921,6 +3921,7 @@ func _objective_line() -> String:
 func _mission_sweep(quiet: bool = false) -> void:
 	if not S.has("m"):
 		return
+	var handed_on := false
 	for id in S["m"].keys():
 		if int(S["m"][id]) != 0 or not mdata.has(id):
 			continue
@@ -3939,9 +3940,13 @@ func _mission_sweep(quiet: bool = false) -> void:
 		var next := str(mdata[id].get("then", ""))
 		if next != "" and mdata.has(next) and not S["m"].has(next):
 			S["m"][next] = 0
+			handed_on = true
 			if not quiet:
 				toasts.append(["New mission: " + str(mdata[next]["title"]), 4.0])
 				_nw(next)
+	# A mission handed on just now may already have what it asks for.
+	if handed_on:
+		_mission_sweep(quiet)
 
 # Leaving a world settles its missions: what was done is complete, and what
 # was still open is set aside (2) so it stops being offered as a thing to do.
@@ -4124,12 +4129,12 @@ func _goal_wants(p: String) -> Dictionary:
 # Conditions during a walk: 1 true, 0 false, -1 can't tell, because the
 # conversation being walked may itself have changed a flag the condition reads.
 func _tok3(t: String, changed: Dictionary) -> int:
-	var name := t.substr(1) if t.begins_with("!") else t
-	if ">=" in name:
-		name = name.split(">=")[0]
-	elif "==" in name:
-		name = name.split("==")[0]
-	if changed.has(name):
+	var flag := t.substr(1) if t.begins_with("!") else t
+	if ">=" in flag:
+		flag = flag.split(">=")[0]
+	elif "==" in flag:
+		flag = flag.split("==")[0]
+	if changed.has(flag):
 		return -1
 	return 1 if _tok(t) else 0
 
@@ -4392,8 +4397,8 @@ func _where_text() -> String:
 	return pre + "Make for %s, by way of %s. I have marked the way." % [dest, _in_prose(str(o["label"]))]
 
 # A place's name as it reads in the middle of a sentence: "the Great Hall".
-func _in_prose(name: String) -> String:
-	return "the " + name.substr(4) if name.begins_with("The ") else name
+func _in_prose(place: String) -> String:
+	return "the " + place.substr(4) if place.begins_with("The ") else place
 
 func _leaf(id: String) -> String:
 	var guard := 0
