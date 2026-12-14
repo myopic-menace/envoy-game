@@ -324,7 +324,11 @@ static func nodes() -> Dictionary:
 		"Bronagh Sato. I did thirty years out there before your Director could walk. Now I teach the ones who come next. If there is a next. They vote this afternoon on whether I have a job.",
 		"That one at the back is yours. Tuilagi. Top marks, and frozen solid. The Service gives every returning ambassador a candidate. Go and thaw him."], "to": "" }
 	n["ea_sa_again"] = { "who": "sato", "t": "At the back. The large one, trying to be small. Go on.", "to": "" }
-	n["ea_sa_after"] = { "who": "sato", "t": "I watched. You didn't tell him the answer. You'd be surprised how few of them can manage that. I couldn't, till I was sixty.", "to": "" }
+	n["ea_sa_after"] = { "branch": [["sefa==listen", "ea_sa_listen"], ["sefa==fix", "ea_sa_fix"], ["sefa==book", "ea_sa_book"], ["", "ea_sa_neutral"]] }
+	n["ea_sa_listen"] = { "who": "sato", "t": "I watched. You let him hear their answer for himself. You'd be surprised how few of them can manage that. I couldn't, till I was sixty.", "to": "" }
+	n["ea_sa_fix"] = { "who": "sato", "t": "I watched. He got as far as the irrigation. A useful thing, irrigation. So is asking before you dig.", "to": "" }
+	n["ea_sa_book"] = { "who": "sato", "t": "I watched. Full credit. He did exactly as the book says. We still don't know what they wanted.", "to": "" }
+	n["ea_sa_neutral"] = { "who": "sato", "t": "I watched. The second time through is always the one I learn something from.", "to": "" }
 	n["eea_sefa"] = { "branch": [["ea_sefa_done", "ea_se_after"], ["ea_met_sato", "ea_se_1"], ["", "ea_se_early"]] }
 	n["ea_se_early"] = { "who": "sefa", "t": "Oh! Ambassador. I'm not supposed to talk during... she's looking. She's looking at both of us. Please speak to Dame Sato first. Please.", "to": "" }
 	n["ea_se_1"] = { "who": "sefa", "set": ["j:ea_p_sefa"], "t": [
