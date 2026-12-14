@@ -45,7 +45,7 @@ The compass arrow, "Just tell me where to go" and the map's Exits list come from
 - A line of Quill's own marked `"urgent": true` is spoken as soon as its branch condition holds, without the player asking.
 - Leaving a place completes or sets aside its missions (`_close_world`), and loading a save does the same for saves from earlier versions (`_settle_missions`).
 
-`test_arrow` plays the whole game doing only what the arrow says, then as a thorough player and as random ones (`ENVOY_ARROW_SEEDS=40` for more of them, `ENVOY_ARROW_LOG=1` to print every move). `test_missions` covers the life of a mission and loads an older save at every moment of four whole games (`ENVOY_MISSION_SEEDS` for more). Run both after any change to the story's missions, conversations or maps.
+`test_arrow` plays the whole game doing only what the arrow says, then as a thorough player and as random ones (`ENVOY_ARROW_SEEDS=40` for more of them, `ENVOY_ARROW_FIRST=17 ENVOY_ARROW_SEEDS=1` to replay the 17th alone, `ENVOY_ARROW_LOG=1` to print every move). `test_missions` covers the life of a mission and loads an older save at every moment of four whole games (`ENVOY_MISSION_SEEDS` and `ENVOY_MISSION_FIRST` work the same way). Run both after any change to the story's missions, conversations or maps.
 
 ## Make a build
 
