@@ -3776,7 +3776,9 @@ func _hint(level: int) -> void:
 		t = ("Keep this in mind: %s. %s" % [mdata[p]["title"], mdata[p]["text"]]) if p != "" else Story.hint(S)
 	else:
 		var wh := _where_text()
-		t = Story.hint(S) + ((" " + wh) if wh != "" else "")
+		# On a dialogue-driven exit, mark the next local action rather than
+		# pairing that marker with advice that starts after disembarking.
+		t = wh if wh != "" and obj.has("route_text") else Story.hint(S) + ((" " + wh) if wh != "" else "")
 	nodes["_hint"] = { "who": who, "t": t, "to": "" }
 	start_dialog("_hint")
 
@@ -3845,10 +3847,42 @@ func _index_missions() -> void:
 					queue.append([str(ch.get("to", "")), dp + 1])
 				queue.append([str(nd.get("to", "")), dp + 1])
 
+# These two authored passages lead out through dialogue, not a normal warp.
+# Do not infer that any blocked door with dialogue is a usable route.
+func _dialogue_exit(a: Dictionary) -> String:
+	var e: Dictionary = a["e"]
+	var nid := str(e.get("node", ""))
+	var label := ""
+	if map_id == "ship" and e.get("id") == "hatch" and nid == "e_hatch" and _vis(e):
+		label = "Boarding hatch"
+	elif map_id == "ante" and e.get("id") == "x" and nid == "ea_out" and not _vis(e):
+		label = "Colonnade exit"
+	if label == "":
+		return ""
+	for choice in nodes.get(_leaf(nid), {}).get("ch", []):
+		if str(choice.get("to", "")).begins_with("!warp:") and _cond(choice.get("if", "")):
+			return label
+	return ""
+
+func _local_exit_target(p: String) -> Dictionary:
+	var loc := str(S.get("loc", ""))
+	for a in actors:
+		var label := _dialogue_exit(a)
+		var instruction := ""
+		if label == "Boarding hatch" and loc != "" and loc != "space":
+			instruction = "Go to the boarding hatch at the back of the ship. I have marked it for you."
+		elif label == "Colonnade exit" and p == "ea_m" and not _flag("ea_heard"):
+			instruction = "Step through the colonnade exit and choose the hearing room. I have marked the exit for you."
+		if instruction != "":
+			return { "here": true, "pos": _zone(a).get_center(), "label": label, "route_text": instruction }
+	return {}
+
 func _objective_target() -> Dictionary:
 	var p := _pinned()
-	if p == "" or not md_where.has(p) or sim_mode:
+	if p == "" or sim_mode:
 		return { }
+	if not md_where.has(p):
+		return _local_exit_target(p)
 	var cands: Array = md_where[p]
 	var best := -1
 	var bd := 9999
@@ -3867,7 +3901,7 @@ func _objective_target() -> Dictionary:
 		var nm := str(e2.get("label", "it"))
 		return { "here": true, "pos": _zone(a).get_center() if e2["kind"] != "npc" else a["pos"] + Vector2(0, -14), "label": nm }
 	if where.is_empty():
-		return { }
+		return _local_exit_target(p)
 
 	var seen := { map_id: true }
 	var queue := []
@@ -3885,14 +3919,17 @@ func _objective_target() -> Dictionary:
 			if e4["kind"] == "door" and _cond(e4.get("if", "")) and not seen.has(e4["to"]):
 				seen[e4["to"]] = true
 				queue.append([e4["to"], it2[1]])
-	return { }
+	return _local_exit_target(p)
 
 func _where_text() -> String:
 	var o := _objective_target()
 	if o.is_empty():
 		return ""
+	obj = o
 	obj_show_t = 45.0
 	mark_t = 0.0
+	if o.has("route_text"):
+		return str(o["route_text"])
 	if o["here"]:
 		return "It is here, in %s. I have marked the spot for you." % str(M["name"])
 	if str(o["dest"]) == str(o["label"]):
@@ -4149,13 +4186,17 @@ func _travel_list() -> void:
 			travel.append([to, float(e["tx"]), float(e["ty"]), str(e.get("face", "d")), str(maps[to]["name"])])
 			queue.append(to)
 
-# Only show physical exits already visible in this room. Visited rooms may be
-# named, but neither locked doors nor unexplored destination names belong here.
+# Show only usable exits. Dialogue-driven passages get a neutral local label;
+# standard doors show a destination name only if the player has visited it.
 func _map_exit_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var visited: Dictionary = S.get("vis", {})
 	for a in actors:
 		var e: Dictionary = a["e"]
+		var route := _dialogue_exit(a)
+		if route != "":
+			out.append({"label": route, "pos": _zone(a).get_center()})
+			continue
 		if e.get("kind") != "door" or not _vis(e):
 			continue
 		var destination := str(e.get("to", ""))
@@ -4248,11 +4289,9 @@ func _d_map(c: CanvasItem) -> void:
 	c.draw_texture_rect(_map_texture(), Rect2(org, ws * sc), false)
 	c.draw_rect(Rect2(org, ws * sc), C_LINE, false, 1.5)
 	if not map_exits_tab:
-		for a in actors:
-			var e: Dictionary = a["e"]
-			if e["kind"] == "door" and _vis(e):
-				var dp: Vector2 = org + _zone(a).get_center() * sc
-				c.draw_rect(Rect2(dp - Vector2(3, 3), Vector2(6, 6)), C_AMBER)
+		for row in map_exits:
+			var dp: Vector2 = org + (row["pos"] as Vector2) * sc
+			c.draw_rect(Rect2(dp - Vector2(3, 3), Vector2(6, 6)), C_AMBER)
 	if not obj.is_empty():
 		var op: Vector2 = org + (obj["pos"] as Vector2) * sc
 		c.draw_arc(op, 6.0, 0, TAU, 16, C_TEAL, 2.0)
