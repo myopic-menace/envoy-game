@@ -26,6 +26,10 @@ Implementation: [draft #60](https://github.com/myopic-menace/envoy-game/pull/60)
 
 Implementation: [draft #61](https://github.com/myopic-menace/envoy-game/pull/61). Godot 4.4.1: 72 assertions passed through actual choice and interaction handlers; unchanged dialogue failed 10 of those assertions. Coverage includes explicit accept, refuse, defer, absent state, revisits, and the ending vote gate. No rendered or device playthrough.
 
+## Combined verification
+
+All three draft patches passed 83 assertions together in Godot 4.4.1 using the exact main asset pack with the patched story definitions. This includes seven real dialogue routing checks for #59, four for #60, and 72 interaction, choice, and flag checks for #61. This was a headless regression run, not a full playthrough, rendered check, or device test.
+
 ## Keep
 
 The ceremony's sealed history sets up the same question Sefa faces in the exercise: what does a refusal ask of the person offering help? The exercise gives the player a choice about how to respond, and the first-report ending echoes that choice in three different ways. Preserve that setup and payoff; repair the out-of-step readback rather than making the theme more explicit.
