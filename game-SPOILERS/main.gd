@@ -609,7 +609,8 @@ func _apply(effects: Array) -> void:
 				_rumble(0.25, 0.0, 0.18)
 		elif s.begins_with("m:"):
 			var id3 := s.substr(2)
-			if not S["m"].has(id3):
+			# A mission is not handed out once the chance to do it has gone.
+			if not S["m"].has(id3) and not (mdata[id3].has("until") and _cond(mdata[id3]["until"])):
 				S["m"][id3] = 0
 				toasts.append(["New mission: " + mdata[id3]["title"], 4.0])
 				_nw(id3)
@@ -2412,6 +2413,7 @@ var talk_warps: Dictionary = { }
 var guessing := false   # the arrow points at something that cannot help yet
 var skipped := 0        # steps of the tracked mission the arrow had to pass over
 var goal_now := { }     # what the arrow is after: the effects that would move the mission on
+var pin_idle := false   # nothing can be done yet for the mission the player chose to track
 var obj: Dictionary = { }
 var push_t := 0.0
 var obj_show_t := 0.0
@@ -3813,8 +3815,9 @@ func _hint(level: int) -> void:
 # step that can no longer be done never leaves it pointing at a dead end.
 # Mission data may carry: "w" (the world it belongs to), "opt" (a side
 # mission), "steps" (ordered conditions to meet first), "done" (a condition
-# that completes it, for missions the story never closes with md:) and "then"
-# (the mission that starts when "done" is met).
+# that completes it, for missions the story never closes with md:), "then"
+# (the mission that starts when "done" is met) and "until" (a condition after
+# which it can no longer be done, and is set aside).
 
 func _mission_world() -> String:
 	var loc := str(S.get("loc", ""))
@@ -3840,15 +3843,22 @@ func _quill_urgent() -> String:
 			return str(b[1])
 	return ""
 
+# The mission the player is tracking: the one they chose in the Codex while it
+# is still open, otherwise the one the place itself puts first.
 func _pinned() -> String:
 	if not S.has("m"):
 		return ""
 	var p := str(S.get("pin", ""))
 	if p != "" and int(S["m"].get(p, -1)) == 0:
 		return p
-	# Otherwise follow the place you are in: its oldest open main mission, which
-	# is the one Quill's own advice is about, and a side mission only when no
-	# main one is open.
+	return _own_mission()
+
+# What the place you are in puts first: its oldest open main mission, which is
+# the one Quill's own advice is about, and a side mission only when no main
+# one is open.
+func _own_mission() -> String:
+	if not S.has("m"):
+		return ""
 	var here := _mission_world()
 	var side := ""
 	for id in S["m"]:
@@ -3860,19 +3870,33 @@ func _pinned() -> String:
 			side = id
 	return side
 
-func _objective_line() -> String:
+# The mission the arrow is serving, which is the tracked one unless nothing
+# can be done for that yet (see _objective_target).
+func _serving() -> String:
 	var p := _pinned()
+	if pin_idle and p == str(S.get("pin", "")):
+		var own := _own_mission()
+		if own != "":
+			return own
+	return p
+
+func _objective_line() -> String:
+	var p := _serving()
 	return str(mdata[p]["title"]) if p != "" and mdata.has(p) else ""
 
 # A mission with a "done" condition completes by itself once that is true,
-# and can name the mission that follows it ("then").
+# and can name the mission that follows it ("then"). One with an "until"
+# condition is set aside once that is true, if it was not done by then.
 func _mission_sweep(quiet: bool = false) -> void:
 	if not S.has("m"):
 		return
 	for id in S["m"].keys():
-		if int(S["m"][id]) != 0 or not mdata.has(id) or not mdata[id].has("done"):
+		if int(S["m"][id]) != 0 or not mdata.has(id):
 			continue
-		if not _cond(mdata[id]["done"]):
+		if not (mdata[id].has("done") and _cond(mdata[id]["done"])):
+			# Not done, and the chance to do it has gone: set it aside.
+			if mdata[id].has("until") and _cond(mdata[id]["until"]):
+				S["m"][id] = 2
 			continue
 		S["m"][id] = 1
 		if not quiet:
@@ -4219,19 +4243,14 @@ func _target_among(goals: Dictionary) -> Dictionary:
 			return { "here": true, "pos": _actor_spot(best), "label": str(actors[best]["e"].get("label", "it")), "ent": best }
 	return _route_to(goals) if not goals.is_empty() else { }
 
-# Where the tracked mission can be moved on right now. Normally that is its
-# first unmet step. If nothing that can be reached can bring that about in this
-# state (the way was closed off, or the player came at it out of order), take
-# the next thing that can be done instead, down to whatever completes the
-# mission. Only when nothing at all can be done, point at what could have met
-# the first step.
-func _objective_target() -> Dictionary:
-	var p := _pinned()
+# Where a mission can be moved on right now. Normally that is its first unmet
+# step. If nothing that can be reached can bring that about in this state (the
+# way was closed off, or the player came at it out of order), take the next
+# thing that can be done instead, down to whatever completes the mission. Only
+# when nothing at all can be done, point at what could have met the first step.
+func _target_for(p: String) -> Dictionary:
 	guessing = false
 	skipped = 0
-	goal_now = { }
-	if p == "" or sim_mode:
-		return { }
 	var fallback := { }
 	var ladder := _goal_ladder(p)
 	for rung in ladder.size():
@@ -4247,6 +4266,29 @@ func _objective_target() -> Dictionary:
 	guessing = not guess.is_empty()
 	goal_now = ladder[0]
 	return guess
+
+# What the arrow points at. A mission the player chose to track comes first;
+# but while nothing can be done for it (a side mission taken on before its
+# time), the arrow goes on serving the place's own next mission, and comes
+# back to the tracked one as soon as there is something to do for it.
+func _objective_target() -> Dictionary:
+	var p := _pinned()
+	guessing = false
+	skipped = 0
+	goal_now = { }
+	pin_idle = false
+	if p == "" or sim_mode:
+		return { }
+	var o := _target_for(p)
+	if (o.is_empty() or guessing) and p == str(S.get("pin", "")):
+		var own := _own_mission()
+		if own != "" and own != p:
+			var o2 := _target_for(own)
+			if not o2.is_empty() and not guessing:
+				pin_idle = true
+				return o2
+			o = _target_for(p)
+	return o
 
 func _where_text() -> String:
 	var o := _objective_target()
@@ -5633,6 +5675,9 @@ func _u_codex() -> void:
 			cx_page = 0
 			mark_t = 0.0
 			_sfx("ok", -10)
+			_objective_target()
+			if pin_idle:
+				toasts.append(["Nothing to do for that one yet. Still on: " + _objective_line(), 5.0])
 	if _just("back") or _just("journal"):
 		st = codex_back
 		_sfx("back", -10)
