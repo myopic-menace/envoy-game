@@ -148,28 +148,13 @@ func _ready() -> void:
 	font = ThemeDB.fallback_font
 	nodes = Story.nodes()
 	jdata = Story.journal()
-	mdata = Story.missions()
-	jdata.merge(Story.Sedge.journal())
-	mdata.merge(Story.Sedge.missions())
-	jdata.merge(Story.Oum.journal())
-	mdata.merge(Story.Oum.missions())
-	jdata.merge(Story.Kiln.journal())
-	mdata.merge(Story.Kiln.missions())
-	jdata.merge(Story.Halcyon.journal())
-	mdata.merge(Story.Halcyon.missions())
-	jdata.merge(Story.Gala.journal())
-	mdata.merge(Story.Gala.missions())
-	jdata.merge(Story.Verdance.journal())
-	mdata.merge(Story.Verdance.missions())
-	jdata.merge(Story.Small.journal())
-	mdata.merge(Story.Small.missions())
-	jdata.merge(Story.Stations.journal())
-	mdata.merge(Story.Stations.missions())
-	jdata.merge(Story.Earth.journal())
-	mdata.merge(Story.Earth.missions())
-	jdata.merge(Story.After.journal())
-	jdata.merge(Story.Tessera.journal())
-	mdata.merge(Story.Tessera.missions())
+	mdata = { }
+	_add_missions("", Story.missions())
+	for pair in [["sedge", Story.Sedge], ["oum", Story.Oum], ["kiln", Story.Kiln], ["halcyon", Story.Halcyon], ["gala", Story.Gala], ["verdance", Story.Verdance],
+			["", Story.Small], ["", Story.Stations], ["earth", Story.Earth], ["", Story.After], ["tessera", Story.Tessera]]:
+		jdata.merge(pair[1].journal())
+		if pair[1] != Story.After:
+			_add_missions(pair[0], pair[1].missions())
 	maps = JSON.parse_string(FileAccess.get_file_as_string("res://maps.json"))["maps"]
 	_setup_input()
 	var qi: Image = Art.quill().get_image()
@@ -215,6 +200,16 @@ func _ready() -> void:
 		var t = load("res://tests.gd").new()
 		t.main = self
 		add_child(t)
+
+# Each mission remembers the world it belongs to ("w"), so the game can tell
+# which ones the place you are in is about, and settle them when you leave.
+# Files that cover several places name the world on each mission themselves.
+func _add_missions(world: String, ms: Dictionary) -> void:
+	for id in ms:
+		var m: Dictionary = ms[id]
+		if not m.has("w"):
+			m["w"] = world
+		mdata[id] = m
 
 func _act(action: String, keys: Array, buttons: Array, axes: Array = []) -> void:
 	if not InputMap.has_action(action):
@@ -627,6 +622,8 @@ func _apply(effects: Array) -> void:
 			S[a2[0]] = int(a2[1]) if a2[1].is_valid_int() else a2[1]
 		else:
 			S[s] = true
+	if not effects.is_empty() and not _revisiting():
+		_mission_sweep()
 
 func _save_text() -> String:
 	return JSON.stringify({ "v": 2, "S": S, "map": map_id, "px": ppos.x, "py": ppos.y, "face": facing, "look": look, "name": pname, "when": int(Time.get_unix_time_from_system()) })
@@ -723,6 +720,7 @@ func _load() -> bool:
 		toasts.append(["Restored from the backup save", 6.0])
 	S = d["S"]
 	S.merge({"j": [], "m": {}})
+	_settle_missions()
 	pname = str(d.get("name", S.get("name", "Ev")))
 	S["name"] = pname
 	var lk = d.get("look", { })
@@ -821,6 +819,9 @@ func _process(d: float) -> void:
 			mark_t = 0.5
 			_scan_marks()
 			obj = _objective_target() if (_c("compass") == 1 or obj_show_t > 0.0) else { }
+			var urgent := _quill_urgent() if fx_phase == 0 else ""
+			if urgent != "":
+				start_dialog(urgent)
 	var want := amb_want if (ingame and not (st in [St.CARDS, St.SUMMARY, St.ROLL, St.MINI, St.TITLE, St.CREATE])) else ""
 	if want != cur_amb:
 		_amb(want)
@@ -1635,6 +1636,7 @@ func _do(action: String) -> void:
 		end_info = Story.ending(S)
 		S["launched"] = true
 		S["loc"] = "space"
+		_close_world("")
 		st = St.PLAY
 		_save()
 		_sfx("launch", -4)
@@ -1649,6 +1651,7 @@ func _do(action: String) -> void:
 		end_info = Story.world_ending(world, S)
 		S["loc"] = "space"
 		S[world + "_done"] = true
+		_close_world(world)
 		if not (world in Story.Small.PLACES or world in Story.Stations.PLACES or world in Story.Earth.PLACES or world in Story.Tessera.PLACES):
 			S["worlds"] = int(S.get("worlds", 0)) + 1
 		st = St.PLAY
@@ -2404,7 +2407,11 @@ var amb_want := ""
 var wx := ""
 var mark_t := 0.0
 var marks: Dictionary = { }
-var md_where: Dictionary = { }
+var eff_where: Dictionary = { }
+var talk_warps: Dictionary = { }
+var guessing := false   # the arrow points at something that cannot help yet
+var skipped := 0        # steps of the tracked mission the arrow had to pass over
+var goal_now := { }     # what the arrow is after: the effects that would move the mission on
 var obj: Dictionary = { }
 var push_t := 0.0
 var obj_show_t := 0.0
@@ -3776,8 +3783,7 @@ func _hint(level: int) -> void:
 	var who := "quill" if _flag("has_quill") else "sys"
 	if level == 1:
 		nodes["_hint"] = { "who": who, "t": Story.hint(S), "to": "" }
-		var qn: String = { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill", "tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs" }.get(str(S.get("loc", "")), "_hint")
-		start_dialog(qn)
+		start_dialog(_quill_node())
 		return
 	var p := _pinned()
 	var t := ""
@@ -3785,11 +3791,54 @@ func _hint(level: int) -> void:
 		t = ("Keep this in mind: %s. %s" % [mdata[p]["title"], mdata[p]["text"]]) if p != "" else Story.hint(S)
 	else:
 		var wh := _where_text()
-		# On a dialogue-driven exit, mark the next local action rather than
-		# pairing that marker with advice that starts after disembarking.
-		t = wh if wh != "" and obj.has("route_text") else Story.hint(S) + ((" " + wh) if wh != "" else "")
+		# When the next thing to do is to use a hatch, a ferry or a lift, say only
+		# that: the wider advice starts on the far side of it.
+		t = wh if wh != "" and obj.has("by") else Story.hint(S) + ((" " + wh) if wh != "" else "")
 	nodes["_hint"] = { "who": who, "t": t, "to": "" }
 	start_dialog("_hint")
+
+# ---------------------------------------------------------------- guidance --
+# One mechanism serves the HUD arrow, "Just tell me where to go" and the map's
+# list of ways out. It is driven by the story data, not by tables of places:
+#   1. What does the tracked mission need next?  (_goal_ladder)
+#      Each unmet "steps" condition in order, then its "done" condition, or
+#      failing that the md:<mission> effect that completes it.
+#   2. What in the world can bring that about?  (eff_where, _walk_talk)
+#      Every entity whose conversation can reach such an effect, and first of
+#      all the ones that can reach it now, in the state this save is in.
+#   3. How do you get there?  (_route_to)
+#      Through doors, and through any conversation that ends by taking you
+#      somewhere else: the boarding hatch, a ferry, a lift's list of floors.
+# The arrow takes the first need that something within reach can meet, so a
+# step that can no longer be done never leaves it pointing at a dead end.
+# Mission data may carry: "w" (the world it belongs to), "opt" (a side
+# mission), "steps" (ordered conditions to meet first), "done" (a condition
+# that completes it, for missions the story never closes with md:) and "then"
+# (the mission that starts when "done" is met).
+
+func _mission_world() -> String:
+	var loc := str(S.get("loc", ""))
+	return "" if loc == "space" else loc
+
+# What Quill says when asked for "a clearer hint", by place.
+const QUILL_TALK := { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill",
+	"tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs",
+	"r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs" }
+
+func _quill_node() -> String:
+	return str(QUILL_TALK.get(str(S.get("loc", "")), "_hint"))
+
+# Quill does not wait to be asked when the story turns on what it has to say.
+# A line of its own marked "urgent" is spoken as soon as its condition holds,
+# so nobody is left wandering for want of pressing the hint button.
+func _quill_urgent() -> String:
+	if sim_mode or not S.has("j") or _revisiting():
+		return ""
+	var n: Dictionary = nodes.get(_quill_node(), { })
+	for b in n.get("branch", []):
+		if _cond(b[0]) and bool(nodes.get(str(b[1]), { }).get("urgent", false)):
+			return str(b[1])
+	return ""
 
 func _pinned() -> String:
 	if not S.has("m"):
@@ -3797,71 +3846,99 @@ func _pinned() -> String:
 	var p := str(S.get("pin", ""))
 	if p != "" and int(S["m"].get(p, -1)) == 0:
 		return p
-	# On arrival, Quill directs a new player to the Speaker first. Keep
-	# that default while preserving a mission the player picked explicitly.
-	if str(S.get("loc", "")) == "sedge" and not _flag("met_tii") and int(S["m"].get("s_speaker", -1)) == 0:
-		return "s_speaker"
-	var last := ""
+	# Otherwise follow the place you are in: its oldest open main mission, which
+	# is the one Quill's own advice is about, and a side mission only when no
+	# main one is open.
+	var here := _mission_world()
+	var side := ""
 	for id in S["m"]:
-		if int(S["m"][id]) == 0:
-			last = id
-	return last
+		if int(S["m"][id]) != 0 or not mdata.has(id) or str(mdata[id].get("w", "")) != here:
+			continue
+		if not bool(mdata[id].get("opt", false)):
+			return id
+		if side == "":
+			side = id
+	return side
 
 func _objective_line() -> String:
 	var p := _pinned()
 	return str(mdata[p]["title"]) if p != "" and mdata.has(p) else ""
 
-# First steps from the authored arrival hints. Values are existing entity
-# IDs; coordinates come from the live actors, so marker and hit zone agree.
-const ARRIVAL_STEPS := {
-	"ty_m": ["tycho", "ty_met", {"tycho": "d_relay", "relay": "halima"}],
-	"qm_m": ["quiet", "qm_open", {"quiet": "d_vault"}],
-	"bk_m": ["brink", "bk_met_tobias", {"brink": "d_hall", "bcommon": "tobias"}],
-	"em_m": ["ember", "em_met_dolores", {"ember": "d_office", "eoffice": "dolores"}],
-	"cs_m": ["concord", "cs_met_osei", {"cdock": "x", "ccorr": "r0", "coffice": "osei"}],
-	"mx_m": ["exchange", "mx_met_maris", {"vdock": "x", "vcorr": "r0", "voffice": "maris"}],
-	"mr_m": ["mags", "mr_met_mags", {"ddock": "x", "dcorr": "r0", "doffice": "mags"}],
-	"tz_m": ["tessera", "tz_table", {"tessera": "table"}],
-}
-
-func _arrival_step_target(p: String) -> Dictionary:
-	var step: Array = ARRIVAL_STEPS.get(p, [])
-	if step.is_empty() or str(S.get("loc", "")) != step[0] or _flag(step[1]):
-		return {}
-	var eid := str(step[2].get(map_id, ""))
-	if eid == "":
-		return {}
-	for a in actors:
-		var e: Dictionary = a["e"]
-		if e.get("id") != eid:
+# A mission with a "done" condition completes by itself once that is true,
+# and can name the mission that follows it ("then").
+func _mission_sweep(quiet: bool = false) -> void:
+	if not S.has("m"):
+		return
+	for id in S["m"].keys():
+		if int(S["m"][id]) != 0 or not mdata.has(id) or not mdata[id].has("done"):
 			continue
-		if p == "qm_m":
-			# Mark the threshold only when pressing it can open the way.
-			if _leaf(str(e.get("node", ""))) != "qm_door_open":
-				return {}
-			return { "here": true, "pos": _zone(a).get_center(), "label": "Cliff door" }
-		if not _vis(e):
-			return {}
-		if e["kind"] == "door":
-			var label := str(maps[e["to"]]["name"])
-			return { "here": false, "pos": _zone(a).get_center(), "label": label, "dest": label }
-		return { "here": true, "pos": a["pos"] + Vector2(0, -14) if e["kind"] == "npc" else _zone(a).get_center(), "label": str(e.get("label", "it")) }
-	return {}
+		if not _cond(mdata[id]["done"]):
+			continue
+		S["m"][id] = 1
+		if not quiet:
+			toasts.append(["Mission complete: " + str(mdata[id]["title"]), 4.0])
+			_sfx("sting_done", -9)
+			_rumble(0.25, 0.0, 0.18)
+		var next := str(mdata[id].get("then", ""))
+		if next != "" and mdata.has(next) and not S["m"].has(next):
+			S["m"][next] = 0
+			if not quiet:
+				toasts.append(["New mission: " + str(mdata[next]["title"]), 4.0])
+				_nw(next)
+
+# Leaving a world settles its missions: what was done is complete, and what
+# was still open is set aside (2) so it stops being offered as a thing to do.
+func _close_world(world: String, quiet: bool = false) -> void:
+	_mission_sweep(quiet)
+	if not S.has("m"):
+		return
+	for id in S["m"]:
+		if int(S["m"][id]) == 0 and mdata.has(id) and str(mdata[id].get("w", "")) == world:
+			S["m"][id] = 2
+	if str(S.get("pin", "")) != "" and int(S["m"].get(str(S["pin"]), 0)) != 0:
+		S.erase("pin")
+
+# Saves made before 1.3.10 can hold missions the story never closed.
+func _settle_missions() -> void:
+	_mission_sweep(true)
+	if _flag("launched"):
+		_close_world("", true)
+	for w in WORLD_ORDER:
+		if _flag(str(w) + "_done"):
+			_close_world(str(w), true)
+
+# The index keys an effect answers to: "md:<mission>", a flag's name, and for
+# an assignment also "<flag>=<value>".
+func _eff_keys(s: String) -> Array:
+	if s.begins_with("md:"):
+		return [s]
+	if s.begins_with("j:"):
+		return [s.substr(2)]
+	if s.begins_with("m:") or s.begins_with("mus:") or s.begins_with("tally:"):
+		return []
+	if "+" in s:
+		return [s.split("+")[0]]
+	if "=" in s:
+		return [s.split("=")[0], s]
+	return [s]
 
 func _idx_eff(s: String, mid: String, i: int, depth: int) -> void:
-	if not s.begins_with("md:"):
-		return
-	var k := s.substr(3)
-	var arr: Array = md_where.get(k, [])
-	for it in arr:
-		if it[0] == mid and it[1] == i:
-			return
-	arr.append([mid, i, depth])
-	md_where[k] = arr
+	for k in _eff_keys(s):
+		var arr: Array = eff_where.get(k, [])
+		var known := false
+		for it in arr:
+			if it[0] == mid and it[1] == i:
+				known = true
+				break
+		if not known:
+			arr.append([mid, i, depth])
+			eff_where[k] = arr
 
+# For every entity, note every effect its conversation could ever reach
+# (eff_where) and whether it could ever take you to another map (talk_warps).
 func _index_missions() -> void:
-
-	md_where = { }
+	eff_where = { }
+	talk_warps = { }
 	for mid in maps:
 		var ents: Array = maps[mid]["ents"]
 		for i in ents.size():
@@ -3882,6 +3959,14 @@ func _index_missions() -> void:
 				if id.begins_with("!"):
 					if id.begins_with("!mini:") and id.contains(">"):
 						queue.append([id.split(">")[1], dp + 1])
+					elif id.begins_with("!warp:"):
+						var tw: Array = talk_warps.get(mid, [])
+						if not tw.has(i):
+							tw.append(i)
+							talk_warps[mid] = tw
+					elif id.begins_with("!end:"):
+						# Leaving a world sets "<world>_done"; index it like any effect.
+						_idx_eff(id.substr(5) + "_done", mid, i, dp)
 					continue
 				var nd = nodes.get(id)
 				if nd == null:
@@ -3897,91 +3982,271 @@ func _index_missions() -> void:
 					queue.append([str(ch.get("to", "")), dp + 1])
 				queue.append([str(nd.get("to", "")), dp + 1])
 
-# These two authored passages lead out through dialogue, not a normal warp.
-# Do not infer that any blocked door with dialogue is a usable route.
-func _dialogue_exit(a: Dictionary) -> String:
-	var e: Dictionary = a["e"]
-	var nid := str(e.get("node", ""))
-	var label := ""
-	if map_id == "ship" and e.get("id") == "hatch" and nid == "e_hatch" and _vis(e):
-		label = "Boarding hatch"
-	elif map_id == "ante" and e.get("id") == "x" and nid == "ea_out" and not _vis(e):
-		label = "Colonnade exit"
-	if label == "":
-		return ""
-	for choice in nodes.get(_leaf(nid), {}).get("ch", []):
-		if str(choice.get("to", "")).begins_with("!warp:") and _cond(choice.get("if", "")):
-			return label
-	return ""
-
-func _local_exit_target(p: String) -> Dictionary:
-	var loc := str(S.get("loc", ""))
-	for a in actors:
-		var label := _dialogue_exit(a)
-		var instruction := ""
-		if label == "Boarding hatch" and loc != "" and loc != "space":
-			instruction = "Go to the boarding hatch at the back of the ship. I have marked it for you."
-		elif label == "Colonnade exit" and p == "ea_m" and not _flag("ea_heard"):
-			instruction = "Step through the colonnade exit and choose the hearing room. I have marked the exit for you."
-		if instruction != "":
-			return { "here": true, "pos": _zone(a).get_center(), "label": label, "route_text": instruction }
-	return {}
-
-func _objective_target() -> Dictionary:
-	if not sim_mode:
-		var first := _arrival_step_target(_pinned())
-		if not first.is_empty():
-			return first
-	var p := _pinned()
-	if p == "" or sim_mode:
-		return { }
-	if not md_where.has(p):
-		return _local_exit_target(p)
-	var cands: Array = md_where[p]
-	var best := -1
-	var bd := 9999
-	var where := { }
-	# The arrival mission completes deeper in the fair, but Quill's first
-	# instruction is to meet the Marshal here. Use the actual live NPC
-	# position until the first conversation has happened.
-	if p == "g_m_arrive" and map_id == "fair" and not _flag("g_met_bolo"):
-		for a in actors:
-			var e: Dictionary = a["e"]
-			if e.get("node") == "eg_bolo" and _vis(e):
-				return { "here": true, "pos": a["pos"] + Vector2(0, -14), "label": str(e.get("label", "Grand Marshal")) }
-	for it in cands:
-		var e: Dictionary = maps[it[0]]["ents"][it[1]]
-		if not _cond(e.get("if", "")):
+# The effects that would satisfy the unmet parts of a condition.
+func _cond_wants(c: String) -> Dictionary:
+	var out := { }
+	for part in c.split("&"):
+		var alts := part.split("|")
+		var met := false
+		for alt in alts:
+			if _tok(alt.strip_edges()):
+				met = true
+				break
+		if met:
 			continue
-		where[it[0]] = true
-		if it[0] == map_id and int(it[2]) < bd:
-			bd = int(it[2])
-			best = int(it[1])
-	if best >= 0 and best < actors.size():
-		var a: Dictionary = actors[best]
-		var e2: Dictionary = a["e"]
-		var nm := str(e2.get("label", "it"))
-		return { "here": true, "pos": _zone(a).get_center() if e2["kind"] != "npc" else a["pos"] + Vector2(0, -14), "label": nm }
-	if where.is_empty():
-		return _local_exit_target(p)
+		for alt in alts:
+			var t := alt.strip_edges()
+			if t.begins_with("!"):
+				continue
+			if "==" in t:
+				var a := t.split("==")
+				out[a[0] + "=" + a[1]] = true
+			elif ">=" in t:
+				out[t.split(">=")[0]] = true
+			else:
+				out[t] = true
+	return out
 
+# What a mission still needs, most pressing first: each unmet step in order,
+# then whatever completes it.
+func _goal_ladder(p: String) -> Array:
+	var m: Dictionary = mdata.get(p, { })
+	var out := []
+	for c in m.get("steps", []):
+		if not _cond(c):
+			out.append(_cond_wants(str(c)))
+	out.append(_cond_wants(str(m["done"])) if m.has("done") else { "md:" + p: true })
+	return out
+
+func _goal_wants(p: String) -> Dictionary:
+	return _goal_ladder(p)[0]
+
+# Conditions during a walk: 1 true, 0 false, -1 can't tell, because the
+# conversation being walked may itself have changed a flag the condition reads.
+func _tok3(t: String, changed: Dictionary) -> int:
+	var name := t.substr(1) if t.begins_with("!") else t
+	if ">=" in name:
+		name = name.split(">=")[0]
+	elif "==" in name:
+		name = name.split("==")[0]
+	if changed.has(name):
+		return -1
+	return 1 if _tok(t) else 0
+
+func _cond3(c, changed: Dictionary) -> int:
+	if c == null or c == "":
+		return 1
+	var res := 1
+	for part in str(c).split("&"):
+		var best := 0
+		for alt in part.split("|"):
+			var v := _tok3(alt.strip_edges(), changed)
+			if v == 1:
+				best = 1
+				break
+			if v == -1:
+				best = -1
+		if best == 0:
+			return 0
+		if best == -1:
+			res = -1
+	return res
+
+func _walk_effects(effects: Array, wants: Dictionary, changed: Dictionary, out: Dictionary) -> void:
+	for s in effects:
+		for k in _eff_keys(str(s)):
+			if wants.has(k):
+				out["hit"] = true
+			if not k.begins_with("md:") and not "=" in k and not changed.has(k):
+				changed[k] = true
+				out["grew"] = true
+
+# Play a conversation forward from `start` in the state the game is in now,
+# taking every choice the player could take. Reports whether any effect in
+# `wants` can be reached ("hit") and which maps it can lead to ("warps").
+func _walk_talk(start: String, wants: Dictionary) -> Dictionary:
+	var out := { "hit": false, "warps": { }, "grew": false }
+	var changed := { }
+	for _pass in 4:
+		out["grew"] = false
+		var seen := { }
+		var stack := [start]
+		var n := 0
+		while not stack.is_empty() and n < 140:
+			var id: String = stack.pop_back()
+			if id == "" or seen.has(id):
+				continue
+			seen[id] = true
+			if id.begins_with("!"):
+				if id.begins_with("!warp:"):
+					out["warps"][id.substr(6).split(",")[0]] = true
+				elif id.begins_with("!mini:") and id.contains(">"):
+					var mk := id.substr(6).split(">")
+					changed["mg_" + mk[0]] = true
+					stack.append(mk[1])
+				elif id.begins_with("!end:") and wants.has(id.substr(5) + "_done"):
+					out["hit"] = true
+				continue
+			var nd = nodes.get(id)
+			if nd == null:
+				continue
+			n += 1
+			_walk_effects(nd.get("set", []), wants, changed, out)
+			if nd.has("branch"):
+				for b in nd["branch"]:
+					var v := _cond3(b[0], changed)
+					if v != 0:
+						stack.append(str(b[1]))
+					if v == 1:
+						break
+				continue
+			var sure := false
+			for ch in nd.get("ch", []):
+				var cv := _cond3(ch.get("if", ""), changed)
+				if cv == 0:
+					continue
+				sure = sure or cv == 1
+				_walk_effects(ch.get("set", []), wants, changed, out)
+				stack.append(str(ch.get("to", "")))
+			if not sure:
+				stack.append(str(nd.get("to", "")))
+		if not out["grew"] or (out["hit"] and not wants.is_empty()):
+			break
+	return out
+
+# Can this entity's conversation be started at all? A door only speaks while
+# it is shut; anything else only while it is there.
+func _usable(e: Dictionary) -> bool:
+	if str(e.get("node", "")) == "":
+		return false
+	var shown := _cond(e.get("if", ""))
+	return not shown if e["kind"] == "door" else shown
+
+# The map you are standing in is read from its live actors, because a return
+# visit swaps some of a map's entities for later ones.
+func _ent_count(mid: String) -> int:
+	return actors.size() if mid == map_id else maps[mid]["ents"].size()
+
+func _ent_at(mid: String, i: int) -> Dictionary:
+	return actors[i]["e"] if mid == map_id else maps[mid]["ents"][i]
+
+# Entities that can bring about one of `wants`, by map, as [able, maybe]:
+# those that can do it in the state the game is in now, and all that are
+# present and ever could.
+func _goal_ents(wants: Dictionary) -> Array:
+	var able := { }
+	var maybe := { }
+	var seen := { }
+	for k in wants:
+		for it in eff_where.get(k, []):
+			var mid: String = it[0]
+			var i: int = it[1]
+			var key := mid + ":" + str(i)
+			if seen.has(key):
+				continue
+			seen[key] = true
+			if i >= _ent_count(mid):
+				continue
+			var e := _ent_at(mid, i)
+			if not _usable(e):
+				continue
+			if not maybe.has(mid):
+				maybe[mid] = []
+			maybe[mid].append(i)
+			if _walk_talk(str(e["node"]), wants)["hit"]:
+				if not able.has(mid):
+					able[mid] = []
+				able[mid].append(i)
+	return [able, maybe]
+
+# Ways off a map as [destination, entity index, by conversation?].
+func _exits_of(mid: String) -> Array:
+	var out := []
+	var count := _ent_count(mid)
+	for i in count:
+		var e := _ent_at(mid, i)
+		if e["kind"] == "door" and _cond(e.get("if", "")):
+			out.append([str(e["to"]), i, false])
+	for i in talk_warps.get(mid, []):
+		if i >= count or not _usable(_ent_at(mid, i)):
+			continue
+		for dest in _walk_talk(str(_ent_at(mid, i)["node"]), { })["warps"]:
+			if dest != mid:
+				out.append([str(dest), i, true])
+	return out
+
+func _actor_spot(i: int) -> Vector2:
+	var a: Dictionary = actors[i]
+	return a["pos"] + Vector2(0, -14) if a["e"]["kind"] == "npc" else _zone(a).get_center()
+
+# The first step from here toward the nearest map in `goals`.
+func _route_to(goals: Dictionary) -> Dictionary:
 	var seen := { map_id: true }
 	var queue := []
-	for i in actors.size():
-		var e3: Dictionary = actors[i]["e"]
-		if e3["kind"] == "door" and _vis(e3) and not seen.has(e3["to"]):
-			seen[e3["to"]] = true
-			queue.append([e3["to"], i])
+	for ex in _exits_of(map_id):
+		if not seen.has(ex[0]):
+			seen[ex[0]] = true
+			queue.append([ex[0], ex[1], ex[2], ex[0]])
 	while not queue.is_empty():
-		var it2: Array = queue.pop_front()
-		if where.has(it2[0]):
-			var da: Dictionary = actors[it2[1]]
-			return { "here": false, "pos": _zone(da).get_center(), "label": str(maps[da["e"]["to"]]["name"]), "dest": str(maps[it2[0]]["name"]) }
-		for e4 in maps[it2[0]]["ents"]:
-			if e4["kind"] == "door" and _cond(e4.get("if", "")) and not seen.has(e4["to"]):
-				seen[e4["to"]] = true
-				queue.append([e4["to"], it2[1]])
-	return _local_exit_target(p)
+		var it: Array = queue.pop_front()
+		if goals.has(it[0]):
+			var e: Dictionary = actors[it[1]]["e"]
+			var hop := { "here": false, "pos": _actor_spot(it[1]), "label": str(maps[it[3]]["name"]), "dest": str(maps[it[0]]["name"]), "ent": it[1], "to": it[3] }
+			if it[2]:
+				hop["by"] = str(e.get("way", ""))
+				hop["who"] = e["kind"] == "npc"
+			return hop
+		for ex in _exits_of(it[0]):
+			if not seen.has(ex[0]):
+				seen[ex[0]] = true
+				queue.append([ex[0], it[1], it[2], it[3]])
+	return { }
+
+# The nearest of `goals` (entities by map): one in this room, or the first step
+# of the way to the nearest room that has one. Empty when none can be reached.
+func _target_among(goals: Dictionary) -> Dictionary:
+	if goals.has(map_id):
+		var best := -1
+		var bd := INF
+		for i in goals[map_id]:
+			if i >= actors.size():
+				continue
+			var d := ppos.distance_squared_to(_actor_spot(i))
+			if d < bd:
+				bd = d
+				best = i
+		if best >= 0:
+			return { "here": true, "pos": _actor_spot(best), "label": str(actors[best]["e"].get("label", "it")), "ent": best }
+	return _route_to(goals) if not goals.is_empty() else { }
+
+# Where the tracked mission can be moved on right now. Normally that is its
+# first unmet step. If nothing that can be reached can bring that about in this
+# state (the way was closed off, or the player came at it out of order), take
+# the next thing that can be done instead, down to whatever completes the
+# mission. Only when nothing at all can be done, point at what could have met
+# the first step.
+func _objective_target() -> Dictionary:
+	var p := _pinned()
+	guessing = false
+	skipped = 0
+	goal_now = { }
+	if p == "" or sim_mode:
+		return { }
+	var fallback := { }
+	var ladder := _goal_ladder(p)
+	for rung in ladder.size():
+		var both := _goal_ents(ladder[rung])
+		var o := _target_among(both[0])
+		if not o.is_empty():
+			skipped = rung
+			goal_now = ladder[rung]
+			return o
+		if rung == 0:
+			fallback = both[1]
+	var guess := _target_among(fallback)
+	guessing = not guess.is_empty()
+	goal_now = ladder[0]
+	return guess
 
 func _where_text() -> String:
 	var o := _objective_target()
@@ -3990,10 +4255,14 @@ func _where_text() -> String:
 	obj = o
 	obj_show_t = 45.0
 	mark_t = 0.0
-	if o.has("route_text"):
-		return str(o["route_text"])
 	if o["here"]:
 		return "It is here, in %s. I have marked the spot for you." % str(M["name"])
+	if o.has("by"):
+		if str(o["by"]) != "":
+			return "Make for %s, by the %s. I have marked it for you." % [str(o["dest"]), str(o["by"])]
+		if o["who"]:
+			return "Make for %s. I have marked who can take you there." % str(o["dest"])
+		return "Make for %s. I have marked the way out of here." % str(o["dest"])
 	if str(o["dest"]) == str(o["label"]):
 		return "Make for %s. I have marked the way." % str(o["dest"])
 	return "Make for %s, by way of %s. I have marked the way." % [str(o["dest"]), str(o["label"])]
@@ -4248,24 +4517,32 @@ func _travel_list() -> void:
 			travel.append([to, float(e["tx"]), float(e["ty"]), str(e.get("face", "d")), str(maps[to]["name"])])
 			queue.append(to)
 
-# Show only usable exits. Dialogue-driven passages get a neutral local label;
-# standard doors show a destination name only if the player has visited it.
+# Show only usable exits. A way out that works by conversation (a hatch, a
+# ferry, a lift) is listed by its own name; a standard door shows where it
+# leads only if the player has been there.
 func _map_exit_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var visited: Dictionary = S.get("vis", {})
-	for a in actors:
-		var e: Dictionary = a["e"]
-		var route := _dialogue_exit(a)
-		if route != "":
-			out.append({"label": route, "pos": _zone(a).get_center()})
-			continue
-		if e.get("kind") != "door" or not _vis(e):
-			continue
-		var destination := str(e.get("to", ""))
+	var by_ent := { }
+	for ex in _exits_of(map_id):
+		if not by_ent.has(ex[1]):
+			by_ent[ex[1]] = ex
+	var order := by_ent.keys()
+	order.sort()
+	for i in order:
+		var e: Dictionary = actors[i]["e"]
 		var label := "Unexplored exit"
-		if not destination.is_empty() and visited.has(destination) and maps.has(destination):
-			label = str(maps[destination].get("name", label))
-		out.append({"label": label, "pos": _zone(a).get_center()})
+		if by_ent[i][2]:
+			# Someone who can take you somewhere is not a way out to list.
+			var way := str(e.get("way", ""))
+			if way == "":
+				continue
+			label = way.substr(0, 1).to_upper() + way.substr(1)
+		else:
+			var destination := str(e.get("to", ""))
+			if not destination.is_empty() and visited.has(destination) and maps.has(destination):
+				label = str(maps[destination].get("name", label))
+		out.append({"label": label, "pos": _zone(actors[i]).get_center()})
 	return out
 
 func _map_wayfinding_tap(point: Vector2) -> bool:
@@ -5152,19 +5429,21 @@ func _codex_list() -> Array:
 	var nw: Dictionary = S.get("nw", { })
 	if tab == "Missions":
 		var pin := _pinned()
-		var names := ["Active", "Optional", "Complete"]
-		for want in [0, 1, 2]:
+		var names := ["Active", "Optional", "Complete", "Set aside"]
+		for want in [0, 1, 2, 3]:
 			var part := []
 			for id in S["m"]:
 				if not mdata.has(id):
 					continue
-				var done: bool = int(S["m"][id]) == 1
+				var state := int(S["m"][id])
+				var done: bool = state == 1
 				var opt: bool = bool(mdata[id].get("opt", false))
-				var grp := 2 if done else (1 if opt else 0)
+				# 2: still open when you left its world. Kept, but no longer a thing to do.
+				var grp := 3 if state == 2 else (2 if done else (1 if opt else 0))
 				if grp != want:
 					continue
 				var it := { "id": id, "title": str(mdata[id]["title"]), "text": str(mdata[id]["text"]), "sub": str(names[grp]) + ("  ·  tracked" if id == pin else ""),
-					"new": nw.has(id), "m": not done, "grp": names[grp], "done": done, "pin": id == pin }
+					"new": nw.has(id), "m": state == 0, "grp": names[grp], "done": done, "aside": state == 2, "pin": id == pin }
 				if id == pin:
 					part.push_front(it)
 				else:
@@ -5403,7 +5682,7 @@ func _d_codex(c: CanvasItem) -> void:
 				c.draw_colored_polygon(PackedVector2Array([Vector2(ix - 10, y - 7), Vector2(ix - 4, y - 3), Vector2(ix - 10, y + 1)]), C_TEAL)
 			elif bool(it.get("done", false)):
 				c.draw_polyline(PackedVector2Array([Vector2(ix - 11, y - 3), Vector2(ix - 8, y), Vector2(ix - 3, y - 7)]), Color(C_DIM, 0.8), 1.5)
-			var col := C_TEXT if sel else (Color(C_DIM, 0.75) if bool(it.get("done", false)) else C_DIM)
+			var col := C_TEXT if sel else (Color(C_DIM, 0.75) if bool(it.get("done", false)) or bool(it.get("aside", false)) else C_DIM)
 			c.draw_string(font, Vector2(ix, y + 2), str(it["title"]), HORIZONTAL_ALIGNMENT_LEFT, 254 - ix, 14, col)
 		y += CX_RH
 	if rows.size() > CX_ROWS:
