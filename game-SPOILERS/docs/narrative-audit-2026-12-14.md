@@ -1,0 +1,23 @@
+# Narrative audit: first pass (December 14)
+
+Private reviewer notes. Contains late-game details. This is a source-based narrative audit, not an end-to-end playtest or an implementation. Reviewed the current main story sources and cross-checked the cited branch lines against PR #56 head `20c980450bb5f1d9e58b55c9847c246c849cf8ce`. PR #56 tests completion and routing; that does not establish that recaps match the player's choices. PR #23 already covers the Verdance challenge/recollection mismatch and is not a new finding.
+
+## STORY-01 — A mentor's recap contradicts two available choices
+
+**Source-verified branch mismatch.** In `story_earth.gd`, after meeting Sato, Sefa asks explicitly what he should have done. The player can tell him to put down the gift and ask, tell him to diagnose and fix the situation, or say “The book says withdraw and report. So do that.” These write `sefa=listen`, `sefa=fix` and `sefa=book`. Answering his follow-up writes `ea_sefa_done` on every path. Talking to Sato again takes `eea_sato → ea_sa_after` in all three cases; she says “You didn't tell him the answer.” The book path gives Sefa a direct instruction, and the fix path also tells him exactly what to try. Meanwhile, `ending()` gives the three outcomes different first reports. The local reaction undermines a distinction the ending already honors.
+
+**Review recommendation:** branch Sato's reaction on `sefa`. Keep the listen reaction (or make it explicit that Sefa answered *for himself*), acknowledge the cost of fixing before asking, and distinguish a procedurally correct withdrawal from a successful conversation. Keep the line short and in Sato's existing voice. No new flags, rewrite of the exercise, or ending changes needed. Validate all three choices, the unfinished conversation, and a reload before the return visit. Include a neutral fallback for old/incomplete save state instead of assigning an unrecorded choice.
+
+## STORY-02 — A later recap compresses a meaningful negotiated outcome
+
+**Source-verified collapse; narrative judgment, not a state bug.** In `story_gala.gd`, the Speaker and factor distinguish signing the 99-year lease from losing the match. The lease reserves doors and wages; the outright loss ends under different terms. In `story_stations.gd`, `cs_th_r2` sends both `gala==lost` and `gala==lease` to `cs_th_g_lost` (“Factor Vesh took a canyon”). That description is not necessarily factually false: the lease gives the Meridian title and the spring. The issue is that the line drops what the player negotiated to keep. Thessaly can still view the deal as extraction while acknowledging the distinction.
+
+**Review recommendation:** give the lease its own brief take in Thessaly's voice, preserve the lost and won recaps, and keep the existing unvisited fallback silent. Check won, lost, lease, and visit order with Gala not yet resolved. Do not introduce a new state or imply that the lease is a win.
+
+## Keep
+
+The ceremony's sealed history sets up the same question Sefa faces in the exercise: what does a refusal ask of the person offering help? The exercise gives the player a choice about how to respond, and the first-report ending echoes that choice in three different ways. Preserve that setup and payoff; repair the out-of-step readback rather than making the theme more explicit.
+
+## Next coverage
+
+Build a matrix of earlier choice, what each participant could know, recap, and ending for each major arrival and departure. Start with one unresolved or skipped optional stop, one negotiated middle outcome, and one opposite pair of choices. Then trace relationship vows and the end-to-postgame handoff. Log source evidence separately from rendered playthrough results and do not file fixes for compression that reads as intentional characterization. No game files governing behavior were changed in this pass; no physical playthrough verified.
