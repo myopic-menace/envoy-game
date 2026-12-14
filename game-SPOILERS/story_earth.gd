@@ -96,7 +96,7 @@ static func vote(s: Dictionary) -> void:
 
 static func missions() -> Dictionary:
 	return {
-		"ea_m": { "title": "The Recall", "text": "The Assembly votes on the future of the Outreach Service. The Review Board hears you first, in the hearing room, out along the colonnade. Then the Speaker will call you to the floor, through the double doors of the antechamber. The rest of the hill is yours to visit, or not." },
+		"ea_m": { "steps": ["ea_heard", "ea_noor", "ea_truth", "ea_met_sato", "ea_sefa_done", "ea_met_mum", "ea_met_dad", "ea_dinner"], "done": "earth_done", "title": "The Recall", "text": "The Assembly votes on the future of the Outreach Service. The Review Board hears you first, in the hearing room, out along the colonnade. Then the Speaker will call you to the floor, through the double doors of the antechamber. The rest of the hill is yours to visit, or not." },
 	}
 
 static func journal() -> Dictionary:

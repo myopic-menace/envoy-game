@@ -12,9 +12,9 @@ const PLACES := ["concord", "exchange", "mags"]
 
 static func missions() -> Dictionary:
 	return {
-		"cs_m": { "title": "Concord Station", "text": "'Envoy Thessaly of the Varr Meridian requests the pleasure of the Ambassador's company.' Station Chief Osei's office is through the right-hand door of the main corridor. The lift is at the corridor's south end." },
-		"mx_m": { "title": "The Meridian Exchange", "text": "A printed catalogue, hand-delivered: 'Lot 9. Glass, spiral-cut, dark. Origin: Tessera.' The Auctioneer's office is through the right-hand door of the concourse corridor; the lots are on view through the left." },
-		"mr_m": { "title": "Mags' Rest", "text": "'Tug adrift in the Shoals. Six aboard. We've nobody fit to fetch her. You'll do. MAGS.' Her office is through the right-hand door of the corridor. The mechanic is in the dock, by your ship." },
+		"cs_m": { "steps": ["cs_met_osei"], "done": "concord_done", "w": "concord", "title": "Concord Station", "text": "'Envoy Thessaly of the Varr Meridian requests the pleasure of the Ambassador's company.' Station Chief Osei's office is through the right-hand door of the main corridor. The lift is at the corridor's south end." },
+		"mx_m": { "steps": ["mx_met_maris", "mx_irregular"], "done": "exchange_done", "w": "exchange", "title": "The Meridian Exchange", "text": "A printed catalogue, hand-delivered: 'Lot 9. Glass, spiral-cut, dark. Origin: Tessera.' The Auctioneer's office is through the right-hand door of the concourse corridor; the lots are on view through the left." },
+		"mr_m": { "steps": ["mr_met_mags", "mr_rescued", "mr_letters"], "done": "mags_done", "w": "mags", "title": "Mags' Rest", "text": "'Tug adrift in the Shoals. Six aboard. We've nobody fit to fetch her. You'll do. MAGS.' Her office is through the right-hand door of the corridor. The mechanic is in the dock, by your ship." },
 	}
 
 static func journal() -> Dictionary:

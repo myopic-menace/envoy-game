@@ -100,10 +100,10 @@ static func missions() -> Dictionary:
 	return {
 		"rankings": { "title": "Selection Day", "text": "The final rankings are posted on the board by the fountain, in the middle of campus. Everyone will be there." },
 		"hall": { "title": "Stand before the Board", "text": "The Selection Board sits in the Great Hall, at the north end of campus. Candidates go in when they are ready. Once you go in, the morning is over, so finish anything you want to finish first." },
-		"tomas": { "title": "Tomas's dying bed", "text": "Tomas Adeyemi's thesis specimens are in the greenhouse, east of the fountain. One of three beds is dying and he doesn't know why." },
-		"ines": { "title": "Two in the morning", "text": "Someone used a candidate's key to enter the Archive vault last night. Archivist Brandt hasn't reported it yet." },
+		"tomas": { "opt": true, "steps": ["sawB", "sawLog"], "title": "Tomas's dying bed", "text": "Tomas Adeyemi's thesis specimens are in the greenhouse, east of the fountain. One of three beds is dying and he doesn't know why." },
+		"ines": { "opt": true, "steps": ["knows_ines"], "title": "Two in the morning", "text": "Someone used a candidate's key to enter the Archive vault last night. Archivist Brandt hasn't reported it yet." },
 		"wren": { "title": "The Wren", "text": "Your ship is on the landing field, in the south-east corner of campus. Quill is waiting. So is everything else." },
-		"launch": { "title": "First light", "text": "Look around your ship. When you're ready, take the helm." },
+		"launch": { "steps": ["relic_set"], "title": "First light", "text": "Look around your ship. When you're ready, take the helm." },
 	}
 
 static func journal() -> Dictionary:

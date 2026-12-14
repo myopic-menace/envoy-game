@@ -9,11 +9,12 @@ static func missions() -> Dictionary:
 	return {
 		"k_m_who": { "title": "Who asked?", "text": "'We do not need help. We need a witness.' The Speaker of Anvil did not send that. Someone in this city did, or someone near it. Look around. Listen for who goes quiet." },
 		"k_m_cairn": { "title": "After the shift bell", "text": "Brannoc, at the foundry, said: the north gate, in the north-west corner of the city, then the cairn at the edge of the glass." },
-		"k_m_witness": { "title": "Witness", "text": "Keeper Asha asks for nothing but that you see. The names, in the Memory Hall. The house under the glass. The glass itself, out on the field. And the paper that ordered it, which the Warden of Anvil keeps behind three seals." },
-		"k_m_decide": { "title": "What a witness does next", "text": "You have seen. What you do with it is not Asha's to say, though the dead are hers. The history stele in Anvil's square is where this city reads things aloud. Asha, the Speaker and the Warden will each tell you something different." },
-		"k_m_pell": { "title": "Pell's bead", "text": "A schoolchild found a clay bead in the canal, with a pattern pressed into it. Someone who reads beads might know whose it was." },
-		"k_m_luma": { "title": "What the sky looks like", "text": "Luma was born in the tunnels and draws suns on the wall from descriptions. Keeper Asha decides who goes near the tunnel mouth." },
-		"k_m_dren": { "title": "The canal gate", "text": "Dren means to break the head-gate and send the lava canal across the new foundry before it is poured. He is in the refuge, by the fire." },
+		"k_m_keeper": { "done": "k_met_asha", "title": "The east cliff", "text": "Brannoc gave you a name: Asha, the Keeper. The tunnel mouth is in the east cliff of the Glass Field, behind the fallen rock. They know you are coming." },
+		"k_m_witness": { "done": "k_w_hall & k_w_house & k_w_glass & k_order", "title": "Witness", "text": "Keeper Asha asks for nothing but that you see. The names, in the Memory Hall. The house under the glass. The glass itself, out on the field. And the paper that ordered it, which the Warden of Anvil keeps behind three seals." },
+		"k_m_decide": { "done": "kiln", "title": "What a witness does next", "text": "You have seen. What you do with it is not Asha's to say, though the dead are hers. The history stele in Anvil's square is where this city reads things aloud. Asha, the Speaker and the Warden will each tell you something different." },
+		"k_m_pell": { "opt": true, "steps": ["k_bead_read"], "title": "Pell's bead", "text": "A schoolchild found a clay bead in the canal, with a pattern pressed into it. Someone who reads beads might know whose it was." },
+		"k_m_luma": { "opt": true, "steps": ["k_met_asha"], "title": "What the sky looks like", "text": "Luma was born in the tunnels and draws suns on the wall from descriptions. Keeper Asha decides who goes near the tunnel mouth." },
+		"k_m_dren": { "opt": true, "title": "The canal gate", "text": "Dren means to break the head-gate and send the lava canal across the new foundry before it is poured. He is in the refuge, by the fire." },
 	}
 
 static func journal() -> Dictionary:
@@ -243,7 +244,7 @@ static func nodes() -> Dictionary:
 	n["k_bran_c1"] = { "who": "brannoc", "t": [
 		"You came. Good. This is the cairn. I leave the bread here if I can't get further. Somebody always takes it. I've never seen who.",
 		"My mother came down the hill, the year of the Flow. Washed off the ash. Told me on her last day, and told me where the tunnel was. That's all I am in this: a man who carries bread."], "to": "k_bran_c1b" }
-	n["k_bran_c1b"] = { "who": "brannoc", "set": ["k_invited", "md:k_m_cairn"], "t": "The Keeper's name is Asha. The tunnel mouth's in the east cliff, behind the fallen rock. They know you're coming. Dren won't like it. Dren doesn't like me, and I feed him. Go on.", "to": "" }
+	n["k_bran_c1b"] = { "who": "brannoc", "set": ["k_invited", "md:k_m_cairn", "m:k_m_keeper"], "t": "The Keeper's name is Asha. The tunnel mouth's in the east cliff, behind the fallen rock. They know you're coming. Dren won't like it. Dren doesn't like me, and I feed him. Go on.", "to": "" }
 	n["k_bran_c2"] = { "who": "brannoc", "t": "East cliff. Behind the rock. I'll stay by the cairn a while. I like to. It's the only place I'm both things at once.", "to": "" }
 
 

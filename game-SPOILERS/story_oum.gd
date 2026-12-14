@@ -8,11 +8,11 @@ extends RefCounted
 static func missions() -> Dictionary:
 	return {
 		"u_m_water": { "title": "Lowtide's request", "text": "'Our water is forgetting how to be water.' Keeper Sennah sits at the ring of council stones in the middle of the village, north of where the Wren came down." },
-		"u_m_look": { "title": "Three pools", "text": "Lowtide drinks from glowmoss pools. One is failing. Look at all of them, and at whatever is near them: the school pool east of the stones, the weaver's pool to the west, and one far out on the flats to the south-west." },
-		"u_m_test": { "title": "One patch of dark", "text": "A guess is cheap. Change one thing for one patch of moss and nothing else, and give it a night. The Wren has a bunk." },
-		"u_m_council": { "title": "Speak at the stones", "text": "Keeper Sennah can call the council whenever you ask. Lowtide will act on what you tell it." },
-		"u_m_mim": { "title": "Mim's slate", "text": "Mim, a night-school student, has written something down and doesn't dare show it to the person it is for. She sits by the school pool." },
-		"u_m_shore": { "title": "The Old Shore", "text": "East along the waterline there is a ruin of dark glass, older than the village. Dab says the way under it only opens when the tide is right out." },
+		"u_m_look": { "done": "u_obsA & u_obsB & u_obsC & u_obs_lamps", "then": "u_m_test", "title": "Three pools", "text": "Lowtide drinks from glowmoss pools. One is failing. Look at all of them, and at whatever is near them: the school pool east of the stones, the weaver's pool to the west, and one far out on the flats to the south-west." },
+		"u_m_test": { "steps": ["u_cloth", "u_placed", "u_rested"], "title": "One patch of dark", "text": "A guess is cheap. Change one thing for one patch of moss and nothing else, and give it a night. The Wren has a bunk." },
+		"u_m_council": { "steps": ["u_met_tavi"], "done": "oum", "title": "Speak at the stones", "text": "Keeper Sennah can call the council whenever you ask. Lowtide will act on what you tell it." },
+		"u_m_mim": { "opt": true, "title": "Mim's slate", "text": "Mim, a night-school student, has written something down and doesn't dare show it to the person it is for. She sits by the school pool." },
+		"u_m_shore": { "opt": true, "title": "The Old Shore", "text": "East along the waterline there is a ruin of dark glass, older than the village. Dab says the way under it only opens when the tide is right out." },
 	}
 
 static func journal() -> Dictionary:

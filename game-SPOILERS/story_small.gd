@@ -10,10 +10,10 @@ const PLACES := ["tycho", "quiet", "brink", "ember"]
 
 static func missions() -> Dictionary:
 	return {
-		"ty_m": { "title": "Tycho Relay", "text": "'No emergency. A visitor would be welcome. H. Diallo.' The relay keeper is in the dome, north of the landing pad." },
-		"qm_m": { "title": "The Quiet Moon", "text": "A moon off the lanes, flagged by Survey and then un-flagged. There is something in the cliff north of where you set down." },
-		"bk_m": { "title": "Brink", "text": "Two messages from one settlement. 'Brink requires nothing. T. Kell.' And: 'Brink requires antibiotics, a pump seal, and for someone to make him say so. R. Menon.' The long hall is north of the landing field; the infirmary is the dome to its west; somebody is welding by the greenhouse, east." },
-		"em_m": { "title": "Ember Dock", "text": "'Requesting an ambassador to settle a dispute. Bring a sense of humour. D. Reyes.' The foreman's office is in the dock building, north. The canteen is through the side door, east of it. The pit-head is to the west." },
+		"ty_m": { "steps": ["ty_met"], "done": "tycho_done", "w": "tycho", "title": "Tycho Relay", "text": "'No emergency. A visitor would be welcome. H. Diallo.' The relay keeper is in the dome, north of the landing pad." },
+		"qm_m": { "steps": ["qm_open", "qm_read", "quiet"], "done": "quiet_done", "w": "quiet", "title": "The Quiet Moon", "text": "A moon off the lanes, flagged by Survey and then un-flagged. There is something in the cliff north of where you set down." },
+		"bk_m": { "steps": ["bk_met_tobias", "bk_bean"], "done": "brink_done", "w": "brink", "title": "Brink", "text": "Two messages from one settlement. 'Brink requires nothing. T. Kell.' And: 'Brink requires antibiotics, a pump seal, and for someone to make him say so. R. Menon.' The long hall is north of the landing field; the infirmary is the dome to its west; somebody is welding by the greenhouse, east." },
+		"em_m": { "steps": ["em_met_dolores", "em_ledger"], "done": "ember_done", "w": "ember", "title": "Ember Dock", "text": "'Requesting an ambassador to settle a dispute. Bring a sense of humour. D. Reyes.' The foreman's office is in the dock building, north. The canteen is through the side door, east of it. The pit-head is to the west." },
 	}
 
 static func journal() -> Dictionary:

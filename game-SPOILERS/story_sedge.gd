@@ -7,12 +7,12 @@ static func missions() -> Dictionary:
 	return {
 		"s_speaker": { "title": "The Speaker of Lume", "text": "Lume asked first. The Speaker sits in the Tide House, the big round hall at the north end of the boardwalks." },
 		"s_hathe": { "title": "Upriver", "text": "Hathe asked too. A ferry leaves from the pier beside the Tide House. The First Measurer sits in the Hall of Measures, on the upper terrace." },
-		"s_listen": { "title": "What the river says", "text": "Both cities have told you what they want. Neither has told you why the river behaves as it does. Walk. Look. Ask the old and the patient." },
-		"s_source": { "title": "The Source", "text": "No natural river keeps time to the day. Kiran's courier is on the landing island in Lume and can reach the snowline." },
+		"s_listen": { "steps": ["met_thond", "ev>=3"], "title": "What the river says", "text": "Both cities have told you what they want. Neither has told you why the river behaves as it does. Walk. Look. Ask the old and the patient." },
+		"s_source": { "steps": ["src_open", "src_done"], "title": "The Source", "text": "No natural river keeps time to the day. Kiran's courier is on the landing island in Lume and can reach the snowline." },
 		"s_council": { "title": "Speak at the weir", "text": "When you are ready, ask the Speaker or the First Measurer to call both cities to the weir. Once you have spoken, it is spoken." },
-		"s_rill": { "title": "Gate three", "text": "Someone jammed gate three of the weir with reed rope. Keeper Dagh is in the gatehouse on Hathe's upper terrace. The knots are a boatwright's." },
-		"s_gift": { "title": "A stone that floats", "text": "Orrin of Hathe has carved something for Sisi of Lume. She is usually underfoot in front of the Tide House." },
-		"s_maren": { "title": "The fourth name", "text": "Maren Ostrow, Quill's fourth ambassador, lives in the house with the telescope at the west end of Lume." },
+		"s_rill": { "opt": true, "title": "Gate three", "text": "Someone jammed gate three of the weir with reed rope. Keeper Dagh is in the gatehouse on Hathe's upper terrace. The knots are a boatwright's." },
+		"s_gift": { "opt": true, "steps": ["gift>=2"], "title": "A stone that floats", "text": "Orrin of Hathe has carved something for Sisi of Lume. She is usually underfoot in front of the Tide House." },
+		"s_maren": { "opt": true, "title": "The fourth name", "text": "Maren Ostrow, Quill's fourth ambassador, lives in the house with the telescope at the west end of Lume." },
 	}
 
 static func journal() -> Dictionary:
@@ -145,7 +145,7 @@ static func nodes() -> Dictionary:
 	n["q_s_prov"] = { "who": "quill", "set": ["j:r_sayings"], "t": [
 		"The Ilu say: 'Plant reeds for yourself, mangroves for strangers.' A mangrove takes longer to grow than an Ilu takes to live.",
 		"The Korr say: 'The young are always right, briefly.' I've been asked not to repeat that one downriver."], "to": "" }
-	n["q_third"] = { "who": "quill", "set": ["third", "kiran_here", "m:s_source", "md:s_listen"], "t": [
+	n["q_third"] = { "who": "quill", "urgent": true, "set": ["third", "kiran_here", "m:s_source", "md:s_listen"], "t": [
 		"Ambassador. I've put the measurements side by side. The pole, the song, the cores, the tallies. Whichever three you like: they agree.",
 		"Four hundred and twelve days between floods. Not about four hundred and twelve. Exactly. For three thousand years. Then, sixty-one years ago, it begins to stumble.",
 		"Rivers don't keep time to the day. Weather doesn't. Nothing natural does. Something upstream has been keeping this river's appointments, and it is getting tired."], "to": "q_third2" }
