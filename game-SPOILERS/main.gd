@@ -2284,7 +2284,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.3.8"
+const VERSION := "1.3.9"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "tz_out"]
@@ -3101,7 +3101,7 @@ func _u_saves() -> void:
 				_set_slot(i)
 				_continue_game()
 			if full:
-				_ask("Replace Save %d%s with this chapter?" % [i + 1, who], ch)
+				_ask("Replace Save %d%s with this chapter? It uses the look saved with it." % [i + 1, who], ch)
 			else:
 				ch.call()
 		"export":
@@ -3150,6 +3150,8 @@ func _d_saves(c: CanvasItem) -> void:
 		_txt(c, Vector2(r.position.x + 82, r.position.y + 78), "Played %s      Last played %s" % [_fmt_time(inf["pt"]), _fmt_when(inf["when"])], 12, C_DIM)
 		if inf["done"]:
 			c.draw_string(font, Vector2(r.position.x + 330, r.position.y + 22), "Story finished", HORIZONTAL_ALIGNMENT_RIGHT, 156, 12, C_TEAL)
+	if saves_mode == "chapter":
+		_ctxt(c, 366, "A replay uses the outfit and field suit saved with that chapter.", 13, C_TEAL)
 	var bx := 110.0
 	bx += _btn(c, Vector2(bx, 384), "A", "Choose")
 	if saves_mode == "load" or saves_mode == "new":
@@ -3223,7 +3225,17 @@ func _watchdog() -> void:
 				f.store_string("Envoy %s stopped responding at %s\nstate %d, map %s, line %s\n" % [VERSION, Time.get_datetime_string_from_system(), st, map_id, dnode_id])
 				f.close()
 
+func _stop_audio() -> void:
+	if music_fade != null and music_fade.is_valid():
+		music_fade.kill()
+	for player in mus + sfx_pool + [amb]:
+		if is_instance_valid(player):
+			player.stop()
+			player.stream = null
+	streams.clear()
+
 func _exit_tree() -> void:
+	_stop_audio()
 	wd_run = false
 	if wd_thread != null and wd_thread.is_started():
 		wd_thread.wait_to_finish()
@@ -3595,6 +3607,13 @@ func _input(ev: InputEvent) -> void:
 						return
 					continue
 				"conf": continue
+				"create-suit-step":
+					if st != St.CREATE or name_edit:
+						continue
+					create_row = _create_rows().find("suit")
+					_cycle_suit(int(h[2]))
+					tap_frame = Engine.get_process_frames()
+					return
 				"opt": opt_i = int(h[2])
 				"list": menu_sel = int(h[2])
 				"slot": saves_i = int(h[2])
@@ -3766,7 +3785,9 @@ func _hint(level: int) -> void:
 		t = ("Keep this in mind: %s. %s" % [mdata[p]["title"], mdata[p]["text"]]) if p != "" else Story.hint(S)
 	else:
 		var wh := _where_text()
-		t = Story.hint(S) + ((" " + wh) if wh != "" else "")
+		# On a dialogue-driven exit, mark the next local action rather than
+		# pairing that marker with advice that starts after disembarking.
+		t = wh if wh != "" and obj.has("route_text") else Story.hint(S) + ((" " + wh) if wh != "" else "")
 	nodes["_hint"] = { "who": who, "t": t, "to": "" }
 	start_dialog("_hint")
 
@@ -3776,6 +3797,10 @@ func _pinned() -> String:
 	var p := str(S.get("pin", ""))
 	if p != "" and int(S["m"].get(p, -1)) == 0:
 		return p
+	# On arrival, Quill directs a new player to the Speaker first. Keep
+	# that default while preserving a mission the player picked explicitly.
+	if str(S.get("loc", "")) == "sedge" and not _flag("met_tii") and int(S["m"].get("s_speaker", -1)) == 0:
+		return "s_speaker"
 	var last := ""
 	for id in S["m"]:
 		if int(S["m"][id]) == 0:
@@ -3785,6 +3810,43 @@ func _pinned() -> String:
 func _objective_line() -> String:
 	var p := _pinned()
 	return str(mdata[p]["title"]) if p != "" and mdata.has(p) else ""
+
+# First steps from the authored arrival hints. Values are existing entity
+# IDs; coordinates come from the live actors, so marker and hit zone agree.
+const ARRIVAL_STEPS := {
+	"ty_m": ["tycho", "ty_met", {"tycho": "d_relay", "relay": "halima"}],
+	"qm_m": ["quiet", "qm_open", {"quiet": "d_vault"}],
+	"bk_m": ["brink", "bk_met_tobias", {"brink": "d_hall", "bcommon": "tobias"}],
+	"em_m": ["ember", "em_met_dolores", {"ember": "d_office", "eoffice": "dolores"}],
+	"cs_m": ["concord", "cs_met_osei", {"cdock": "x", "ccorr": "r0", "coffice": "osei"}],
+	"mx_m": ["exchange", "mx_met_maris", {"vdock": "x", "vcorr": "r0", "voffice": "maris"}],
+	"mr_m": ["mags", "mr_met_mags", {"ddock": "x", "dcorr": "r0", "doffice": "mags"}],
+	"tz_m": ["tessera", "tz_table", {"tessera": "table"}],
+}
+
+func _arrival_step_target(p: String) -> Dictionary:
+	var step: Array = ARRIVAL_STEPS.get(p, [])
+	if step.is_empty() or str(S.get("loc", "")) != step[0] or _flag(step[1]):
+		return {}
+	var eid := str(step[2].get(map_id, ""))
+	if eid == "":
+		return {}
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if e.get("id") != eid:
+			continue
+		if p == "qm_m":
+			# Mark the threshold only when pressing it can open the way.
+			if _leaf(str(e.get("node", ""))) != "qm_door_open":
+				return {}
+			return { "here": true, "pos": _zone(a).get_center(), "label": "Cliff door" }
+		if not _vis(e):
+			return {}
+		if e["kind"] == "door":
+			var label := str(maps[e["to"]]["name"])
+			return { "here": false, "pos": _zone(a).get_center(), "label": label, "dest": label }
+		return { "here": true, "pos": a["pos"] + Vector2(0, -14) if e["kind"] == "npc" else _zone(a).get_center(), "label": str(e.get("label", "it")) }
+	return {}
 
 func _idx_eff(s: String, mid: String, i: int, depth: int) -> void:
 	if not s.begins_with("md:"):
@@ -3835,14 +3897,58 @@ func _index_missions() -> void:
 					queue.append([str(ch.get("to", "")), dp + 1])
 				queue.append([str(nd.get("to", "")), dp + 1])
 
+# These two authored passages lead out through dialogue, not a normal warp.
+# Do not infer that any blocked door with dialogue is a usable route.
+func _dialogue_exit(a: Dictionary) -> String:
+	var e: Dictionary = a["e"]
+	var nid := str(e.get("node", ""))
+	var label := ""
+	if map_id == "ship" and e.get("id") == "hatch" and nid == "e_hatch" and _vis(e):
+		label = "Boarding hatch"
+	elif map_id == "ante" and e.get("id") == "x" and nid == "ea_out" and not _vis(e):
+		label = "Colonnade exit"
+	if label == "":
+		return ""
+	for choice in nodes.get(_leaf(nid), {}).get("ch", []):
+		if str(choice.get("to", "")).begins_with("!warp:") and _cond(choice.get("if", "")):
+			return label
+	return ""
+
+func _local_exit_target(p: String) -> Dictionary:
+	var loc := str(S.get("loc", ""))
+	for a in actors:
+		var label := _dialogue_exit(a)
+		var instruction := ""
+		if label == "Boarding hatch" and loc != "" and loc != "space":
+			instruction = "Go to the boarding hatch at the back of the ship. I have marked it for you."
+		elif label == "Colonnade exit" and p == "ea_m" and not _flag("ea_heard"):
+			instruction = "Step through the colonnade exit and choose the hearing room. I have marked the exit for you."
+		if instruction != "":
+			return { "here": true, "pos": _zone(a).get_center(), "label": label, "route_text": instruction }
+	return {}
+
 func _objective_target() -> Dictionary:
+	if not sim_mode:
+		var first := _arrival_step_target(_pinned())
+		if not first.is_empty():
+			return first
 	var p := _pinned()
-	if p == "" or not md_where.has(p) or sim_mode:
+	if p == "" or sim_mode:
 		return { }
+	if not md_where.has(p):
+		return _local_exit_target(p)
 	var cands: Array = md_where[p]
 	var best := -1
 	var bd := 9999
 	var where := { }
+	# The arrival mission completes deeper in the fair, but Quill's first
+	# instruction is to meet the Marshal here. Use the actual live NPC
+	# position until the first conversation has happened.
+	if p == "g_m_arrive" and map_id == "fair" and not _flag("g_met_bolo"):
+		for a in actors:
+			var e: Dictionary = a["e"]
+			if e.get("node") == "eg_bolo" and _vis(e):
+				return { "here": true, "pos": a["pos"] + Vector2(0, -14), "label": str(e.get("label", "Grand Marshal")) }
 	for it in cands:
 		var e: Dictionary = maps[it[0]]["ents"][it[1]]
 		if not _cond(e.get("if", "")):
@@ -3857,7 +3963,7 @@ func _objective_target() -> Dictionary:
 		var nm := str(e2.get("label", "it"))
 		return { "here": true, "pos": _zone(a).get_center() if e2["kind"] != "npc" else a["pos"] + Vector2(0, -14), "label": nm }
 	if where.is_empty():
-		return { }
+		return _local_exit_target(p)
 
 	var seen := { map_id: true }
 	var queue := []
@@ -3875,14 +3981,17 @@ func _objective_target() -> Dictionary:
 			if e4["kind"] == "door" and _cond(e4.get("if", "")) and not seen.has(e4["to"]):
 				seen[e4["to"]] = true
 				queue.append([e4["to"], it2[1]])
-	return { }
+	return _local_exit_target(p)
 
 func _where_text() -> String:
 	var o := _objective_target()
 	if o.is_empty():
 		return ""
+	obj = o
 	obj_show_t = 45.0
 	mark_t = 0.0
+	if o.has("route_text"):
+		return str(o["route_text"])
 	if o["here"]:
 		return "It is here, in %s. I have marked the spot for you." % str(M["name"])
 	if str(o["dest"]) == str(o["label"]):
@@ -4139,13 +4248,17 @@ func _travel_list() -> void:
 			travel.append([to, float(e["tx"]), float(e["ty"]), str(e.get("face", "d")), str(maps[to]["name"])])
 			queue.append(to)
 
-# Only show physical exits already visible in this room. Visited rooms may be
-# named, but neither locked doors nor unexplored destination names belong here.
+# Show only usable exits. Dialogue-driven passages get a neutral local label;
+# standard doors show a destination name only if the player has visited it.
 func _map_exit_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var visited: Dictionary = S.get("vis", {})
 	for a in actors:
 		var e: Dictionary = a["e"]
+		var route := _dialogue_exit(a)
+		if route != "":
+			out.append({"label": route, "pos": _zone(a).get_center()})
+			continue
 		if e.get("kind") != "door" or not _vis(e):
 			continue
 		var destination := str(e.get("to", ""))
@@ -4238,11 +4351,9 @@ func _d_map(c: CanvasItem) -> void:
 	c.draw_texture_rect(_map_texture(), Rect2(org, ws * sc), false)
 	c.draw_rect(Rect2(org, ws * sc), C_LINE, false, 1.5)
 	if not map_exits_tab:
-		for a in actors:
-			var e: Dictionary = a["e"]
-			if e["kind"] == "door" and _vis(e):
-				var dp: Vector2 = org + _zone(a).get_center() * sc
-				c.draw_rect(Rect2(dp - Vector2(3, 3), Vector2(6, 6)), C_AMBER)
+		for row in map_exits:
+			var dp: Vector2 = org + (row["pos"] as Vector2) * sc
+			c.draw_rect(Rect2(dp - Vector2(3, 3), Vector2(6, 6)), C_AMBER)
 	if not obj.is_empty():
 		var op: Vector2 = org + (obj["pos"] as Vector2) * sc
 		c.draw_arc(op, 6.0, 0, TAU, 16, C_TEAL, 2.0)
@@ -4657,19 +4768,33 @@ func _scene_pan(c: CanvasItem, n: String) -> void:
 			var sy: float = float(m[1]) * 2.0
 			c.draw_line(Vector2(sx, sy), Vector2(sx + 26.0 + float(m[2]) * 40.0, sy), Color(1, 1, 1, 0.1 + 0.16 * float(m[2])), 1.0)
 
+# Wayfinding is functional HUD art: keep the shape readable against both pale
+# and dark paintings, even at the resting end of the optional movement.
+func _door_cue_points(a: Dictionary) -> PackedVector2Array:
+	var e: Dictionary = a["e"]
+	if e["kind"] != "door" or not _vis(e):
+		return PackedVector2Array()
+	var z := _zone(a)
+	var dv: Vector2 = { "u": Vector2(0, -1), "d": Vector2(0, 1), "l": Vector2(-1, 0), "r": Vector2(1, 0) }.get(e.get("dir", "u"), Vector2(0, -1))
+	var bob := 3.0 * sin(time * 3.0) if not fx_off and _c("flash") == 1 else 0.0
+	var p := z.get_center() + dv * bob
+	var side := Vector2(-dv.y, dv.x)
+	return PackedVector2Array([p + dv * 7.0, p - dv * 4.0 + side * 6.0, p - dv * 4.0 - side * 6.0])
+
+func _draw_door_cues(c: CanvasItem) -> void:
+	for a in actors:
+		var points := _door_cue_points(a)
+		if points.is_empty():
+			continue
+		c.draw_colored_polygon(points, C_AMBER)
+		points.append(points[0])
+		c.draw_polyline(points, C_INK, 2.0, true)
+
 func _draw_world_fx(c: CanvasItem, cam: Vector2) -> void:
 	var k: float = _cs()
 	if st == St.PLAY or st == St.DIALOG:
 
-		for a in actors:
-			var e: Dictionary = a["e"]
-			if e["kind"] != "door" or not _vis(e):
-				continue
-			var z := _zone(a)
-			var dv: Vector2 = { "u": Vector2(0, -1), "d": Vector2(0, 1), "l": Vector2(-1, 0), "r": Vector2(1, 0) }.get(e.get("dir", "u"), Vector2(0, -1))
-			var p := z.get_center() + dv * (3.0 * sin(time * 3.0))
-			var sd := Vector2(-dv.y, dv.x)
-			c.draw_colored_polygon(PackedVector2Array([p + dv * 6.0, p - dv * 3.0 + sd * 6.0, p - dv * 3.0 - sd * 6.0]), Color(C_AMBER, 0.42 + 0.2 * sin(time * 3.0)))
+		_draw_door_cues(c)
 
 		for i in marks:
 			if int(i) >= actors.size():
@@ -5398,6 +5523,24 @@ func _discard_wardrobe() -> void:
 	_make_player()
 	st = St.PLAY
 
+func _cycle_suit(dx: int) -> void:
+	var si := 0
+	for k in SUIT_DESIGNS.size():
+		if SUIT_DESIGNS[k][1] == _suit_id():
+			si = k
+			break
+	look["suit_d"] = SUIT_DESIGNS[posmod(si + dx, SUIT_DESIGNS.size())][1]
+	_sfx("move", -12)
+
+# Register and draw these before the full row so a chevron click cannot fall through to Confirm.
+func _create_suit_arrows(y: float) -> Array[Rect2]:
+	return [Rect2(162, y - 23, 32, 32), Rect2(368, y - 23, 32, 32)]
+
+func _register_create_suit_steps(y: float) -> void:
+	var arrows := _create_suit_arrows(y)
+	_hit(arrows[0], "create-suit-step", -1)
+	_hit(arrows[1], "create-suit-step", 1)
+
 func _u_create() -> void:
 	if _u_confirm():
 		return
@@ -5429,12 +5572,7 @@ func _u_create() -> void:
 		elif key == "outfit":
 			_cycle_outfit(dx)
 		elif key == "suit":
-			var si := 0
-			for k in SUIT_DESIGNS.size():
-				if SUIT_DESIGNS[k][1] == _suit_id():
-					si = k
-			look["suit_d"] = SUIT_DESIGNS[(si + dx + SUIT_DESIGNS.size()) % SUIT_DESIGNS.size()][1]
-			_sfx("move", -12)
+			_cycle_suit(dx)
 	if _has_her() and not create_return and (_just("tabl") or _just("tabr")):
 		_switch_hero()
 	if _just("back"):
@@ -5451,6 +5589,8 @@ func _u_create() -> void:
 			_switch_hero()
 		elif key == "outfit":
 			_cycle_outfit(1)
+		elif key == "suit":
+			_cycle_suit(1)
 		elif key != "done":
 			create_row = n - 1
 		elif create_return:
@@ -5539,6 +5679,8 @@ func _d_create(c: CanvasItem) -> void:
 			var locked: bool = create_return and key == "track"
 			if sel:
 				c.draw_rect(Rect2(36, y - 23, 370, 32), Color(1, 1, 1, 0.07))
+			if key == "suit":
+				_register_create_suit_steps(y)
 			_hit(Rect2(36, y - 23, 370, 32), "create", i)
 			_txt(c, Vector2(48, y), labels[key], 16, C_AMBER if sel else C_DIM)
 			var v := ""
@@ -5555,9 +5697,17 @@ func _d_create(c: CanvasItem) -> void:
 					v = _suit_name()
 			if sel and key == "name":
 				v = ("%s to %s a name" % [_gl("A"), "type" if kb_mode else "choose"]) if pname == "" else pname + "   (%s: edit)" % _gl("A")
-			elif sel and not locked:
+			elif sel and not locked and key != "suit":
 				v = "<  " + v + "  >"
-			_txt(c, Vector2(170, y), v, 16, C_DIM if locked else C_TEXT)
+			if key == "suit":
+				var arrows := _create_suit_arrows(y)
+				for a in range(arrows.size()):
+					var arrow := arrows[a]
+					c.draw_rect(arrow, Color(1, 1, 1, 0.07))
+					c.draw_string(font, Vector2(arrow.position.x, y), "<" if a == 0 else ">", HORIZONTAL_ALIGNMENT_CENTER, arrow.size.x, 16, C_AMBER if sel else C_DIM)
+				c.draw_string(font, Vector2(194, y), v, HORIZONTAL_ALIGNMENT_CENTER, 174, 16, C_TEXT)
+			else:
+				_txt(c, Vector2(170, y), v, 16, C_DIM if locked else C_TEXT)
 			if key == "track":
 				desc_y = y
 			y += 36.0
@@ -5569,7 +5719,8 @@ func _d_create(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(48, 334, 150, 32), C_AMBER if bsel else Color(1, 1, 1, 0.1))
 		c.draw_string(font, Vector2(48, 356), "Done" if create_return else "Begin", HORIZONTAL_ALIGNMENT_CENTER, 150, 17, C_INK if bsel else C_DIM)
 	_panel(c, Rect2(424, 66, 190, 262))
-	c.draw_texture_rect(_face(_hero()), Rect2(449, 78, 140, 140), false)
+	c.draw_string(font, Vector2(424, 90), "Reference portrait", HORIZONTAL_ALIGNMENT_CENTER, 190, 12, C_DIM)
+	c.draw_texture_rect(_face(_hero()), Rect2(459, 98, 120, 120), false)
 	if can_switch:
 		var hint := "%s / %s: change ambassador" % [_gl("L1"), _gl("R1")]
 		if kb_mode:
@@ -5579,10 +5730,14 @@ func _d_create(c: CanvasItem) -> void:
 	var outfit_tex := _char(_outfit_sheet())
 	c.draw_texture_rect_region(outfit_tex, Rect2(440, 226, 80, 80), Rect2(0, _walk_sheet_row(outfit_tex, fr) * 96, 96, 96))
 	c.draw_texture_rect_region(_char(_suit_sheet()), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
+	c.draw_string(font, Vector2(440, 318), "Outfit", HORIZONTAL_ALIGNMENT_CENTER, 80, 12, C_AMBER)
+	c.draw_string(font, Vector2(520, 318), "Field suit", HORIZONTAL_ALIGNMENT_CENTER, 80, 12, C_AMBER)
 	if not name_edit:
 		if create_return:
 			_btn(c, Vector2(240, 378), "B", "Discard changes")
-		var confirm_label := "Change outfit" if create_row == _create_rows().find("outfit") else "Next"
+		var display_rows := _create_rows()
+		var selected: String = display_rows[clampi(create_row, 0, display_rows.size() - 1)]
+		var confirm_label := "Change outfit" if selected == "outfit" else ("Change suit" if selected == "suit" else "Next")
 		_btn(c, Vector2(430, 378), "A", confirm_label)
 
 

@@ -26,4 +26,5 @@ func _t() -> void:
 					bad += 1
 					print("UNWRAPPABLE %s: %s" % [id, t])
 	print("WIDTH DONE bad=%d" % bad)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit()

@@ -5,6 +5,12 @@
 name: Release
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'game-SPOILERS/**'
+      - 'tools/**'
+      - '.github/workflows/release.yml'
   push:
     tags: ["v*"]
   workflow_dispatch:
@@ -14,24 +20,35 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   GODOT_URL: https://github.com/godotengine/godot/releases/download/4.4.1-stable
 
 jobs:
-  release:
+  candidate:
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
+        with:
+          persist-credentials: false
+
       - name: Work out the version
+        id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           V="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
-          grep -q "const VERSION := \"$V\"" game-SPOILERS/main.gd || { echo "VERSION in main.gd is not $V"; exit 1; }
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            V=$(awk -F'"' '/^const VERSION := / {print $2}' game-SPOILERS/main.gd)
+          fi
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          grep -Fx "const VERSION := \"$V\"" game-SPOILERS/main.gd
+          echo "version=$V" >> "$GITHUB_OUTPUT"
           test -f "docs/changelog/$V.md" || { echo "docs/changelog/$V.md is missing"; exit 1; }
           echo "V=$V" >> "$GITHUB_ENV"
 
@@ -44,10 +61,19 @@ jobs:
           rm godot.zip templates.tpz
           echo "GODOT=$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_ENV"
 
-      - name: Import and export the pack
+      - name: Import the full project
         run: |
-          "$GODOT" --headless --path game-SPOILERS --import || true
-          "$GODOT" --headless --path game-SPOILERS --export-pack Linux "$RUNNER_TEMP/envoy.pck"
+          "$GODOT" --version | grep -E '^4\.4\.1\.stable'
+          "$GODOT" --headless --path game-SPOILERS --import > "$RUNNER_TEMP/import.log" 2>&1
+          if grep -Ei 'error:|failed to import' "$RUNNER_TEMP/import.log"; then exit 1; fi
+
+      - name: Run every regression suite
+        run: python3 tools/check_release.py
+
+      - name: Export the tested pack
+        run: |
+          "$GODOT" --headless --path game-SPOILERS --export-pack Linux "$RUNNER_TEMP/envoy.pck" > "$RUNNER_TEMP/export.log" 2>&1
+          if grep -Ei 'error:|failed to export' "$RUNNER_TEMP/export.log"; then exit 1; fi
           test -s "$RUNNER_TEMP/envoy.pck"
 
       - name: Package the zip
@@ -57,11 +83,35 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
           unzip -q "$RUNNER_TEMP/out/Envoy-$V-Linux.zip"
-          timeout 180 ./Envoy/Envoy.x86_64 --headless --quit-after 300 > log.txt 2>&1 || { cat log.txt; exit 1; }
-          if grep -Ei "couldn't load project|script error|parse error" log.txt; then exit 1; fi
+          XDG_DATA_HOME="$RUNNER_TEMP/clean-profile" timeout 180 ./Envoy/Envoy.x86_64 --headless --quit-after 300 > log.txt 2>&1 || { cat log.txt; exit 1; }
+          if grep -Ei "couldn't load project|error:|missing image:" log.txt; then exit 1; fi
 
-      - name: Publish the release
+      - name: Save tested candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: Envoy-Linux
+          path: ${{ runner.temp }}/out/Envoy-${{ steps.version.outputs.version }}-Linux.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    if: github.event_name != 'pull_request'
+    needs: candidate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Envoy-Linux
+          path: ${{ runner.temp }}/out
+      - name: Publish the tested ZIP
         env:
+          V: ${{ needs.candidate.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v$V" "$RUNNER_TEMP/out/Envoy-$V-Linux.zip" \
