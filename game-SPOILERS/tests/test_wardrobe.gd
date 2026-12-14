@@ -12,12 +12,39 @@ func expect(condition: bool, description: String) -> void:
 	if not condition:
 		fails += 1
 
+func _click_suit_controls(from_mirror: bool) -> void:
+	var rows := _create_rows()
+	var row := rows.find("suit")
+	expect(row >= 0, "field suit row is present")
+	if row < 0:
+		return
+	var old_hits := hits.duplicate()
+	hits.clear()
+	var y := 92.0 + row * 36.0
+	_register_create_suit_steps(y)
+	_hit(Rect2(36, y - 23, 370, 32), "create", row)
+	var arrows := _create_suit_arrows(y)
+	var previous := _suit_id()
+	var where := "mirror" if from_mirror else "creator"
+	for i in range(arrows.size()):
+		create_row = rows.find("name")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		click.position = arrows[i].get_center()
+		_input(click)
+		_u_create()
+		expect(create_row == row and not name_edit, "suit chevron focuses the suit instead of advancing in " + where)
+		expect((_suit_id() != previous) if i == 0 else (_suit_id() == previous), "suit chevrons change the design in both directions in " + where)
+	hits = old_hits
+
 func _test_wardrobe() -> void:
 	# Exercise the actual creator entry point and navigation in both directions.
 	for i in range(5):
 		await get_tree().process_frame
 	set_process(false)
 	_to_create()
+	_click_suit_controls(false)
 	var rows := _create_rows()
 	var row := rows.find("outfit")
 	expect(row >= 0, "creation shows an outfit row")
@@ -126,7 +153,11 @@ func _test_wardrobe() -> void:
 		expect(_replace_slot(2, JSON.stringify(snapshot), true) and _load() and _outfit_name() == "Classic", "old replay snapshot without an outfit loads classic clothes")
 		snapshot["look"]["outfit"] = "removed_design"
 		expect(_replace_slot(2, JSON.stringify(snapshot), true) and _load() and _outfit_name() == "Classic", "unknown outfit ID falls back safely")
+	# Clear the prior movement actions before testing state.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	_do("creator")
+	_click_suit_controls(true)
 	expect(_create_rows().has("outfit"), "the in-world mirror can change clothes without restarting")
 	look["outfit"] = "origami"
 	create_row = _create_rows().find("done")
