@@ -5717,7 +5717,8 @@ func _d_create(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(48, 334, 150, 32), C_AMBER if bsel else Color(1, 1, 1, 0.1))
 		c.draw_string(font, Vector2(48, 356), "Done" if create_return else "Begin", HORIZONTAL_ALIGNMENT_CENTER, 150, 17, C_INK if bsel else C_DIM)
 	_panel(c, Rect2(424, 66, 190, 262))
-	c.draw_texture_rect(_face(_hero()), Rect2(449, 78, 140, 140), false)
+	c.draw_string(font, Vector2(424, 90), "Portrait reference", HORIZONTAL_ALIGNMENT_CENTER, 190, 12, C_DIM)
+	c.draw_texture_rect(_face(_hero()), Rect2(459, 98, 120, 120), false)
 	if can_switch:
 		var hint := "%s / %s: change ambassador" % [_gl("L1"), _gl("R1")]
 		if kb_mode:
@@ -5727,6 +5728,8 @@ func _d_create(c: CanvasItem) -> void:
 	var outfit_tex := _char(_outfit_sheet())
 	c.draw_texture_rect_region(outfit_tex, Rect2(440, 226, 80, 80), Rect2(0, _walk_sheet_row(outfit_tex, fr) * 96, 96, 96))
 	c.draw_texture_rect_region(_char(_suit_sheet()), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
+	c.draw_string(font, Vector2(440, 318), "Outfit", HORIZONTAL_ALIGNMENT_CENTER, 80, 12, C_AMBER)
+	c.draw_string(font, Vector2(520, 318), "Field suit", HORIZONTAL_ALIGNMENT_CENTER, 80, 12, C_AMBER)
 	if not name_edit:
 		if create_return:
 			_btn(c, Vector2(240, 378), "B", "Discard changes")
