@@ -6,11 +6,14 @@ extends "res://main.gd"
 # behind it. Where the arrow has nothing to point at, or points at something
 # that changes nothing, this suite fails and says where.
 #
-# Then it plays again as people really do: answering however they like, poking
-# at whatever is in the room, wandering through doors, doing well or badly at
-# the activities, and visiting the places in another order. The arrow still
-# has to bring every one of those players to the end of every place.
-#   ENVOY_ARROW_SEEDS=12   how many of those free players to run (default 4)
+# Then it plays again as people really do. A thorough player talks to everyone
+# until they have nothing new to say, tries every answer, looks behind every
+# door, and tracks each side mission as soon as it is given. Free players
+# answer however they like, poke at whatever is in the room, wander through
+# doors, do well or badly at the activities, and visit the places in another
+# order. The arrow still has to bring every one of them to the end of every
+# place, and between them they must be able to finish every mission there is.
+#   ENVOY_ARROW_SEEDS=12   how many free players to run (default 4)
 #   ENVOY_ARROW_LOG=1      print every move
 
 const NOISE := ["pt", "sn", "ak", "vis", "lg", "here", "sl", "vc", "nw", "name", "snaps", "pin"]
@@ -25,7 +28,13 @@ var verbose := OS.get_environment("ENVOY_ARROW_LOG") != ""
 var guesses := 0
 var skips := 0
 var moves := 0
-var free := false       # a free player: own choices, wandering, mixed results
+var mode := "arrow"     # "arrow", "thorough" or "free"
+var free := false       # anyone but the arrow follower: makes choices of their own
+var heard := { }        # thorough: conversations with nothing new left in them
+var went := { }         # thorough: doors already tried for somewhere new
+var chat_key := ""       # thorough: the conversation under way, if it was their idea
+var said_new := false   # ...and whether it had anything new in it
+var tracking := ""      # thorough: the side mission being followed
 var strayed := false    # the last move was a free player's own idea
 var rng := RandomNumberGenerator.new()
 var taken := { }        # lines a free player has already said, by conversation
@@ -37,6 +46,8 @@ var heading := ""       # map the arrow is sending us to, when it is not on this
 var tried := { }        # choices already taken in the conversation under way
 var trail: Array[String] = []
 var odd := { }
+var completed := { }    # missions some player has completed
+var taken_on := { }     # missions some player was given
 var last_line := ""
 
 func ok(c: bool, m: String) -> void:
@@ -106,7 +117,16 @@ func act() -> String:
 	if took > 4000 and verbose:
 		print("SLOW %.2f ms: %s on %s after %s" % [took / 1000.0, p, map_id, str(goal_now.keys())])
 	if o.is_empty():
-		return "the arrow has nothing to point at (mission %s needs %s)" % [p, str(wants_now().keys())]
+		if free and str(S.get("pin", "")) == p:
+			# A mission the player chose to track, with nothing to point at:
+			# worth knowing about, but they can always go back to the main one.
+			tally("NO TARGET for tracked %s: nothing in reach can do %s" % [p, str(_goal_wants(p).keys())])
+			if verbose:
+				print("      because: ", why_nothing(p))
+			S.erase("pin")
+			tracking = ""
+			return ""
+		return "the arrow has nothing to point at (mission %s needs %s: %s)" % [p, str(_goal_wants(p).keys()), why_nothing(p)]
 	if guessing:
 		guesses += 1
 		tally("GUESS %s: nothing in reach can do %s" % [p, str(_goal_wants(p).keys())])
@@ -116,6 +136,93 @@ func act() -> String:
 	heading = "" if o["here"] else str(o["to"])
 	use(int(o["ent"]))
 	return ""
+
+# A free player sometimes opens the Codex and tracks another open mission of
+# the place they are in, a side mission as readily as a main one.
+func track_another() -> void:
+	var open := open_missions(_mission_world())
+	if open.size() < 2:
+		return
+	var id := str(open[rng.randi_range(0, open.size() - 1)])
+	if id != _pinned():
+		S["pin"] = id
+		note("track %s" % id)
+
+# Why the arrow has nothing for a mission: everything that could ever meet
+# its next need, and what is wrong with each right now.
+func why_nothing(p: String) -> String:
+	var out := []
+	for k in _goal_wants(p):
+		for it in eff_where.get(k, []):
+			var mid: String = it[0]
+			var i: int = it[1]
+			if i >= _ent_count(mid):
+				out.append("%s[%d] is not there now" % [mid, i])
+				continue
+			var e := _ent_at(mid, i)
+			var what := "ok"
+			if not _usable(e):
+				what = "cannot be used (if: %s)" % str(e.get("if", ""))
+			elif not _walk_talk(str(e["node"]), { k: true })["hit"]:
+				what = "its conversation cannot get there now"
+			elif mid != map_id and _route_to({ mid: [i] }).is_empty():
+				what = "no way there from %s" % map_id
+			out.append("%s %s on %s: %s" % [k, str(e.get("id", i)), mid, what])
+	return "; ".join(PackedStringArray(out)) if not out.is_empty() else "nothing in the world sets it"
+
+# A thorough player: first anyone here who may have something new to say,
+# then any door to somewhere they have not been. Whoever would move the main
+# mission on is left for the arrow, so that everything else is seen first.
+func explore() -> bool:
+	var own := _own_mission()
+	var main_wants: Dictionary = _goal_wants(own) if own != "" else { }
+	for i in actors.size():
+		var e: Dictionary = actors[i]["e"]
+		var node := str(e.get("node", ""))
+		if node == "" or (_vis(e) if e["kind"] == "door" else not _vis(e)):
+			continue
+		var key := "%s:%d:%s" % [map_id, i, _leaf(node)]
+		if heard.has(key):
+			continue
+		if not main_wants.is_empty() and _walk_talk(node, main_wants)["hit"]:
+			continue
+		chat_key = key
+		said_new = false
+		heading = ""
+		use(i)
+		return true
+	var vis: Dictionary = S.get("vis", { })
+	for i in actors.size():
+		var e: Dictionary = actors[i]["e"]
+		if e["kind"] != "door" or not _vis(e) or vis.has(str(e["to"])) or went.has(map_id + ">" + str(e["to"])):
+			continue
+		went[map_id + ">" + str(e["to"])] = true
+		heading = ""
+		use(i)
+		return true
+	return false
+
+# A thorough player keeps a side mission tracked whenever there is one that can
+# be moved on right now, and lets the arrow serve the main one otherwise.
+func side_quest() -> void:
+	var w := _mission_world()
+	for id in S["m"]:
+		if int(S["m"][id]) != 0 or not bool(mdata[id].get("opt", false)) or str(mdata[id].get("w", "")) != w:
+			continue
+		S["pin"] = id
+		_objective_target()
+		if not pin_idle and not guessing and not obj_empty():
+			if tracking != id:
+				note("track side mission %s" % id)
+			tracking = id
+			return
+	if tracking != "":
+		note("no side mission can be moved on now")
+	tracking = ""
+	S.erase("pin")
+
+func obj_empty() -> bool:
+	return goal_now.is_empty() or _objective_target().is_empty()
 
 # A free player pokes at something else in the room instead.
 func wander() -> bool:
@@ -158,12 +265,13 @@ func pick() -> int:
 			continue
 		if not tried.has(_ckey(dchoices[k])):
 			fresh.append(k)
-		if free and not taken.has(dnode_id + "/" + _ckey(dchoices[k])) and (not leaves(dchoices[k]) or rng.randf() < 0.08):
+		if free and not taken.has(dnode_id + "/" + _ckey(dchoices[k])) and (not leaves(dchoices[k]) or (mode == "free" and rng.randf() < 0.08)):
 			untaken.append(k)
-	# A free player says whatever they have not said before, and only when that
-	# runs out falls back on what the arrow needs.
+	# Anyone but the arrow follower says whatever they have not said before,
+	# and only when that runs out falls back on what the arrow needs.
 	if not untaken.is_empty():
-		return untaken[rng.randi_range(0, untaken.size() - 1)]
+		said_new = true
+		return untaken[rng.randi_range(0, untaken.size() - 1) if mode == "free" else 0]
 	if heading != "":
 		for k in fresh:
 			if _walk_talk(str(dchoices[k].get("to", "")), { })["warps"].has(heading):
@@ -225,9 +333,21 @@ func step() -> String:
 				start_dialog(urgent)
 				return ""
 			moves += 1
-			if free and rng.randf() < 0.3 and wander():
-				strayed = true
-				return ""
+			if chat_key != "":
+				if not said_new:
+					heard[chat_key] = true
+				chat_key = ""
+			if mode == "thorough":
+				if explore():
+					strayed = true
+					return ""
+				side_quest()
+			elif mode == "free":
+				if rng.randf() < 0.1:
+					track_another()
+				if rng.randf() < 0.3 and wander():
+					strayed = true
+					return ""
 			return act()
 		_:
 			return "an unexpected screen came up (%d)" % st
@@ -250,6 +370,11 @@ func follow(what: String, done: Callable) -> bool:
 			var now := stamp()
 			idle = idle + 1 if now == last else 0
 			last = now
+			if idle >= 20 and free and str(S.get("pin", "")) != "":
+				# Tracking that mission got them nowhere; they go back to the main one.
+				tally("STUCK while tracking %s: after %s" % [str(S["pin"]), str(goal_now.keys())])
+				S.erase("pin")
+				idle = 0
 			if idle >= patience:
 				why = "the arrow goes in circles (mission %s needs %s)" % [_pinned(), str(wants_now().keys())]
 		if why != "":
@@ -338,7 +463,12 @@ func play(who: String, early: Array, late: Array) -> void:
 	_new_state()
 	toasts.clear()
 	st = St.PLAY
+	free = mode != "arrow"
 	taken = { }
+	heard = { }
+	went = { }
+	chat_key = ""
+	tracking = ""
 	moves = 0
 	guesses = 0
 	skips = 0
@@ -350,6 +480,7 @@ func play(who: String, early: Array, late: Array) -> void:
 	ok(_pinned() == "" and _objective_target().is_empty(), "%s: no objective in flight" % who)
 	if not free:
 		ok(guesses == 0 and skips == 0, "%s, the opening: the arrow never had to guess (%d) or pass over a step (%d)" % [who, guesses, skips])
+	record(who, "")
 	var line := "opening %d" % moves
 	# A place the star map does not offer yet goes to the back of the queue;
 	# the last two (which close the year) wait until the others are done.
@@ -401,14 +532,42 @@ func visit(who: String, leg: Array) -> bool:
 		S["loc"] = "space"
 		_close_world(w, true)
 		_set_map("ship", 12, 12.2, "u")
+	record(who, w)
 	last_line = ", %s %d%s%s" % [w, moves, "" if done else " NOT FINISHED", (" (%d guesses, %d passed over)" % [guesses, skips]) if guesses + skips > 0 else ""]
 	return true
+
+# Note how each mission of a place ended. The arrow follower, who does
+# everything the main missions ask, must have completed every main mission it
+# was given: one left "set aside" would be a mission that cannot be finished.
+func record(who: String, world: String) -> void:
+	for id in S["m"]:
+		if str(mdata[id].get("w", "")) != world:
+			continue
+		taken_on[id] = true
+		if int(S["m"][id]) == 1:
+			completed[id] = true
+		elif not free and not bool(mdata[id].get("opt", false)):
+			ok(false, "%s, %s: main mission %s was left unfinished (state %d)" % [who, world, id, int(S["m"][id])])
 
 func _t() -> void:
 	await get_tree().process_frame
 	data_checks()
 	play("arrow follower", BIG + SMALL, LAST)
-	free = true
+	mode = "thorough"
+	play("thorough player", BIG + SMALL, LAST)
+	# Between them, those two must have been given every mission there is and
+	# have finished it: a mission neither can finish is one nobody can.
+	var never := []
+	var unseen := []
+	for id in mdata:
+		if not taken_on.has(id):
+			unseen.append(id)
+		elif not completed.has(id):
+			never.append(id)
+	ok(unseen.is_empty(), "every mission is given to the arrow follower or the thorough player; never given: %s" % str(unseen))
+	ok(never.is_empty(), "every mission can be finished by one of them; never finished: %s" % str(never))
+	print("missions finished by the arrow follower or the thorough player: %d of %d" % [completed.size(), mdata.size()])
+	mode = "free"
 	var seeds := int(OS.get_environment("ENVOY_ARROW_SEEDS")) if OS.get_environment("ENVOY_ARROW_SEEDS") != "" else 4
 	for n in seeds:
 		rng.seed = 1000 + n
