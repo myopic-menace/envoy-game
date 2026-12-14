@@ -81,6 +81,7 @@ func _run() -> void:
 	var second := g._write_photo(img, folder, "now")
 	check(first != second and FileAccess.file_exists(first) and FileAccess.file_exists(second), "Photos are unique")
 	check(g._write_photo(null, folder, "bad").is_empty(), "Failed capture")
+	_compatibility()
 	_gallery()
 	_saves()
 	_character()
@@ -100,6 +101,7 @@ func _run() -> void:
 	g.vol_music = 8
 	g._apply_volume()
 	check(not AudioServer.is_bus_mute(bus), "Unmute")
+	await preload("res://tests/audio_cleanup.gd").finish(g)
 	print("Player edges: %d checks DONE failures=%d" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -204,3 +206,19 @@ func _character() -> void:
 	g.virt.append("ok")
 	g._u_create()
 	check(g.st == Game.St.PLAY and g.look == look and g.S["name"] == "New" and g.pname == "New", "Discard restores name and clothing")
+
+# Synthetic save created by the unmodified v1.3.8 writer.
+func _compatibility() -> void:
+	var raw := FileAccess.get_file_as_string("res://tests/save_138.json")
+	g._set_slot(2)
+	write(g.SAVE_PATH, raw)
+	write(g._chapter_path(2, "fixture"), raw)
+	check(g._load(), "Load 1.3.8")
+	check(g.pname == "Fixture" and g.ppos == Vector2(120, 216) and g.facing == "u", "1.3.8 location and player")
+	check(g.look["avatar"] == 1 and g.look["outfit"] == "origami" and g.look["suit_d"] == "suit_juniper", "1.3.8 appearance")
+	check(g._save() and g._load(), "Resave and reload 1.3.8")
+	check(g.S["pt"] == 321.5 and g.S["m"]["fixture_mission"] == 1 and g.S["j"].has("fixture_record"), "Progress preserved")
+	check(g.dlog == [["Fixture", "Sample line"]] and g.S["snaps"] == ["fixture"], "Log and replay index preserved")
+	check(FileAccess.get_file_as_string(g._chapter_path(2, "fixture")) == raw, "Original replay retained")
+	g._set_slot(0)
+	g._new_state()

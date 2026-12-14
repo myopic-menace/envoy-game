@@ -102,4 +102,5 @@ func _t() -> void:
 	e = Story.world_ending("earth", s)
 	ok(str(e["cards"]).find("where a thumb of glass used to") >= 0, "relic rides where the fragment used to be")
 	print("DONE fails=%d" % fails)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit()

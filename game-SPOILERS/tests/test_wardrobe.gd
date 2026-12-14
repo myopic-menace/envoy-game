@@ -135,4 +135,5 @@ func _test_wardrobe() -> void:
 	expect(st == St.PLAY and _load() and _outfit_name() == "Origami", "the mirror writes the change when Done is confirmed")
 	_delete_slot(2)
 	print("WARDROBE DONE fails=%d" % fails)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit(0 if fails == 0 else 1)

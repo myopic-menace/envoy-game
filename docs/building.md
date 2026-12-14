@@ -9,7 +9,21 @@ godot --headless --path game-SPOILERS --import     # first time, or after adding
 godot --path game-SPOILERS                         # play
 ```
 
-## Tests
+## Release checks
+
+After import on Linux, run `python3 tools/check_release.py` from the repository root with Godot 4.4.1 on PATH or set GODOT to its absolute path. This runs all 13 suites with separate disposable profiles. Use this runner for save tests because some suites erase test slots. Scene tests use a fixed 60 Hz simulation for scripted button timing. The player suite loads a synthetic save made with the v1.3.8 writer, saves again and checks progress and replay history.
+
+Pull requests changing the game, tools or release workflow build a candidate using the complete repository. The workflow checks import logs, runs the suites, exports and launches the packaged game from a fresh folder. Download the Envoy-Linux artifact within seven days for hardware testing. Pull requests cannot publish a release.
+
+Before publishing, check the candidate on Steam Deck using a disposable profile.
+
+1. Copy a backed-up 1.3.8 slot and its chapter files into the test profile. Continue, save, restart and verify position, clothing, log and replay.
+2. Highlight Yes on a disposable slot, tap No near each edge and verify no replacement. Check both Map tabs and Photo return to Pause.
+3. Suspend during Auto dialogue and resume. Verify the same page is paused and no choice was made.
+4. Mute Music during a transition, switch tracks twice, then unmute. Check voice and effects remain audible.
+5. Take two photos in quick succession and verify both PNGs in Pictures/Envoy.
+
+## Individual tests
 
 Each test is a scene in `game-SPOILERS/tests/` whose script extends `main.gd`. Run headless under a virtual display:
 
@@ -18,6 +32,7 @@ ENVOY_TEST=1 xvfb-run -a godot --path game-SPOILERS res://tests/test_135.tscn
 ```
 
 Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`, `test_136` (saves, menus, suits), `test_wren` (galley suppers). `test_wardrobe` is a scene too. Script tests run as `godot --headless --path game-SPOILERS --script tests/<name>.gd`: `test_choice_paging`, `test_map_touch`, `test_map_exits`, `test_pause_navigation`. Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). All passed on 2026-12-11 (1.3.6).
+Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`, `test_136` (saves, menus, suits). `test_wardrobe` is a scene too. Script tests run as `godot --headless --path game-SPOILERS --script tests/<name>.gd`: `test_choice_paging`, `test_map_touch`, `test_map_exits`, `test_pause_navigation`. Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). The player suite also runs independently via `python3 tools/check_player_edges.py`.
 
 Testing tips: in dialogue tests set `choice_t = 0` before confirming a choice; a `!warp` takes a few hundred frames; `test_135b` sets `fx_off = false` to test fades.
 

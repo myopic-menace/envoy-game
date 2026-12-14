@@ -131,4 +131,5 @@ func _t() -> void:
 	var jl := _journey_lines()
 	ok(str(jl[0][0]) == "Now: Gate three", "journey Now line: " + str(jl.slice(0, 2)))
 	print("DONE fails=%d" % fails)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit()
