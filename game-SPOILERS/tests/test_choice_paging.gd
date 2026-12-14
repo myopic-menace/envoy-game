@@ -30,6 +30,8 @@ func _click(at: Vector2) -> void:
 	game._input(tap)
 
 func _run() -> void:
+	preload("res://tests.gd").deck_screen(root)
+	await process_frame
 	for action in ["up", "down", "ok", "tabl", "pause", "esc", "back", "hint", "log"]:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)

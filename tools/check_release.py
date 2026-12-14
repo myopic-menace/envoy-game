@@ -2,7 +2,6 @@
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -50,11 +49,7 @@ def main():
                        XDG_CACHE_HOME=tmp, ENVOY_TEST="1", ENVOY_EDGE_ROOT=tmp, ENVOY_SIM="")
             args = (["--fixed-fps", "60", f"res://tests/{name}.tscn"] if name in SCENES
                     else ["--script", f"tests/{name}.gd"])
-            # Scene suites measure wrapped text, which needs a real renderer: run them on a
-            # virtual display when xvfb-run is there, as docs/building.md describes.
             cmd = [GODOT, "--headless", "--path", str(PROJECT), *args]
-            if name in SCENES and shutil.which("xvfb-run"):
-                cmd = ["xvfb-run", "-a", GODOT, "--audio-driver", "Dummy", "--path", str(PROJECT), *args]
             try:
                 result = subprocess.run(
                     cmd,

@@ -175,4 +175,5 @@ func _t() -> void:
 			var tot := maxf(108.0, (30.0 if who != "sys" else 14.0) + th + 12.0) + chh
 			ok(tot < 360.0, "fits at large text: %s (%d)" % [id, int(tot)])
 	print("DONE fails=%d" % fails)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit()
