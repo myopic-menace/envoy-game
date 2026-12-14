@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-14 · Claude (1.3.9 release and Steam Deck installer)
+- Changed: Combined every open PR (#35, #36, #37, #45–#52) on one branch on top of main; #36's code was already covered by main, so only its test was kept. Three new guidance suites now release audio before quitting, `tools/check_release.py` runs all 19 suites (scene suites under `xvfb-run` with the dummy audio driver), and two wardrobe labels were reworded. Rewrote `tools/release/install-envoy.sh`: newest zip from Downloads, one fixed install folder, exactly one Steam entry with artwork, duplicates removed, an "Update Envoy" desktop launcher. Version 1.3.9.
+- Next: the mission and arrow rework (patch in project files, not merged); PR 50 makes only the suit row's arrows clickable; check door markers in a rendered screenshot; integrate the staged walking sheets and environment art.
+- Questions for Everett: does the installer leave exactly one Envoy, with art, on the Deck?
+
 ## 2026-12-13 · ChatGPT (environment artwork)
 - Changed: Staged four replacement props, eight vegetation variants, four masters and a checked placement list in art/results/environment-refresh-SPOILERS.
 - Next: Claude to integrate the PNGs and apply the suggested image assignments after checking the map indices. Verify in Godot alongside the previous walking art. No playable build changes.

@@ -3101,7 +3101,7 @@ func _u_saves() -> void:
 				_set_slot(i)
 				_continue_game()
 			if full:
-				_ask("Replace Save %d%s? Uses the saved look." % [i + 1, who], ch)
+				_ask("Replace Save %d%s with this chapter? It uses the look saved with it." % [i + 1, who], ch)
 			else:
 				ch.call()
 		"export":
@@ -5719,7 +5719,7 @@ func _d_create(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(48, 334, 150, 32), C_AMBER if bsel else Color(1, 1, 1, 0.1))
 		c.draw_string(font, Vector2(48, 356), "Done" if create_return else "Begin", HORIZONTAL_ALIGNMENT_CENTER, 150, 17, C_INK if bsel else C_DIM)
 	_panel(c, Rect2(424, 66, 190, 262))
-	c.draw_string(font, Vector2(424, 90), "Portrait reference", HORIZONTAL_ALIGNMENT_CENTER, 190, 12, C_DIM)
+	c.draw_string(font, Vector2(424, 90), "Reference portrait", HORIZONTAL_ALIGNMENT_CENTER, 190, 12, C_DIM)
 	c.draw_texture_rect(_face(_hero()), Rect2(459, 98, 120, 120), false)
 	if can_switch:
 		var hint := "%s / %s: change ambassador" % [_gl("L1"), _gl("R1")]
