@@ -320,11 +320,11 @@ static func nodes() -> Dictionary:
 		"Six people come across in patched suits, one at a time. The last one is carrying the tug's cat in a sealed stew-pot. Nobody remarks on this.",
 		"Back in the dock, Tumm cracks the Marigold's hold to check her frames. He stops. He looks at you. He very slowly closes it again. He was not quick enough."], "to": "" }
 	n["mr_tu_after"] = { "who": "tumm", "t": "I shut it as fast as I could. You've good eyes, for two. I'm not saying what's in there. I'm saying Mags is in her office, and I've never seen her wait for anybody before.", "to": "" }
-	n["emr_flea"] = { "branch": [["chart_tessera", "mr_fl_again"], ["mr_met_flea", "mr_fl_hub"], ["", "mr_fl_1"]] }
+	n["emr_flea"] = { "branch": [["chart_tessera & mr_letters", "mr_fl_again"], ["mr_met_flea", "mr_fl_hub"], ["", "mr_fl_1"]] }
 	n["mr_fl_1"] = { "who": "flea", "set": ["mr_met_flea"], "t": "Star charts! Genuine! Drawn from life! This one's got a treasure on it. They've all got a treasure on. I'm Flea. I'm in charge of the corridor.", "to": "mr_fl_hub" }
 	n["mr_fl_hub"] = { "who": "flea", "t": "You buying?", "ch": [
 		{ "t": "What do you keep in the toolbox?", "if": "!mr_letters", "to": "mr_fl_box" },
-		{ "t": "I've no money. I could tell you about a world.", "to": "mr_fl_trade" },
+		{ "t": "I've no money. I could tell you about a world.", "if": "!chart_tessera", "to": "mr_fl_trade" },
 		{ "t": "Not today.", "to": "" }] }
 	n["mr_fl_box"] = { "who": "flea", "set": ["mr_letters", "j:mr_r_list"], "t": [
 		"Letters. Mags's ones. She writes to your lot and asks to be on the list for medicine. Eleven times. They write back. I've got all eleven. They're all the same; that's how I learned to read. Look.",
