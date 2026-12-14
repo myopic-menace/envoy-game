@@ -24,6 +24,8 @@ Implementation: [draft #60](https://github.com/myopic-menace/envoy-game/pull/60)
 
 **Payoff verified in source:** an accepted protocol enables the floor recommendation (`ea_fl_rec`), the vote has a distinct result (`ea_r_prot`), and the ending pays it off in the joint landing card. Preserve that gate and all recorded choice values. Test accepted, declined, deferred and absent state, with a second visit after making the follow-up choice. For a declined or deferred player who leaves again without accepting, the floor option must remain unavailable.
 
+Implementation: [draft #61](https://github.com/myopic-menace/envoy-game/pull/61). Godot 4.4.1: 72 assertions passed through actual choice and interaction handlers; unchanged dialogue failed 10 of those assertions. Coverage includes explicit accept, refuse, defer, absent state, revisits, and the ending vote gate. No rendered or device playthrough.
+
 ## Keep
 
 The ceremony's sealed history sets up the same question Sefa faces in the exercise: what does a refusal ask of the person offering help? The exercise gives the player a choice about how to respond, and the first-report ending echoes that choice in three different ways. Preserve that setup and payoff; repair the out-of-step readback rather than making the theme more explicit.
