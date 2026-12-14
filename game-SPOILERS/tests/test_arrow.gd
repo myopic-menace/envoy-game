@@ -14,6 +14,8 @@ extends "res://main.gd"
 # order. The arrow still has to bring every one of them to the end of every
 # place, and between them they must be able to finish every mission there is.
 #   ENVOY_ARROW_SEEDS=12   how many free players to run (default 4)
+#   ENVOY_ARROW_FIRST=17   which free player to start with (default 1), to
+#                          play one of them again on its own
 #   ENVOY_ARROW_LOG=1      print every move
 
 const NOISE := ["pt", "sn", "ak", "vis", "lg", "here", "sl", "vc", "nw", "name", "snaps", "pin"]
@@ -472,6 +474,19 @@ func data_checks() -> void:
 					found = found or eff_where.has(key) or t.begins_with("!")
 				ok(found, "mission %s: something in the world can bring about '%s'" % [id, part])
 
+# The places in a free player's own order. A seed always means the same game,
+# whatever was played before it: the list is copied before it is shuffled
+# (BIG + SMALL is one shared constant), with our own generator.
+func shuffled(game_seed: int) -> Array:
+	rng.seed = game_seed
+	var legs: Array = (BIG + SMALL).duplicate()
+	for i in range(legs.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = legs[i]
+		legs[i] = legs[j]
+		legs[j] = tmp
+	return legs
+
 # One whole game: the opening, then each place as the star map offers it.
 func play(who: String, early: Array, late: Array) -> void:
 	_new_state()
@@ -586,16 +601,9 @@ func _t() -> void:
 	print("missions finished by the arrow follower or the thorough player: %d of %d" % [completed.size(), mdata.size()])
 	mode = "free"
 	var seeds := int(OS.get_environment("ENVOY_ARROW_SEEDS")) if OS.get_environment("ENVOY_ARROW_SEEDS") != "" else 4
-	for n in seeds:
-		rng.seed = 1000 + n
-		var legs := BIG + SMALL
-		# Fisher-Yates with our own generator, so a seed always means the same game.
-		for i in range(legs.size() - 1, 0, -1):
-			var j := rng.randi_range(0, i)
-			var tmp = legs[i]
-			legs[i] = legs[j]
-			legs[j] = tmp
-		play("free player %d" % (n + 1), legs, LAST)
+	var first := int(OS.get_environment("ENVOY_ARROW_FIRST")) if OS.get_environment("ENVOY_ARROW_FIRST") != "" else 1
+	for n in range(first, first + seeds):
+		play("free player %d" % n, shuffled(999 + n), LAST)
 	for m in odd:
 		print("%4d x %s" % [odd[m], m])
 	if looks > 0:

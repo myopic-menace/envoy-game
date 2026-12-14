@@ -10,19 +10,19 @@ Keep player-facing updates spoiler-free. Use exact scenes, screenshots, and priv
 - [ ] **SAVE-02 [Check]** Save-slot separation: alternate slots and return to title; names, playtime, position, settings, and outfit IDs should not cross slots.
 - [ ] **SAVE-03 [Check]** Autosave boundary: interrupt during a door transition and during a dialogue action; a reload must not split applied consequences from location or repeat earned progress.
 - [ ] **SAVE-04 [Check]** Honest UI on disk errors: simulate unavailable save path; no success toast, and Save and Quit asks before leaving without a save.
-- [ ] **SAVE-05 [Check]** Older-save migration: load a pinned older fixture with missing or now-retired identifiers; keep gameplay progress and original slot, with an intentional fallback.
+- [ ] **SAVE-05 [Check]** Older-save migration: load a pinned older fixture with missing or now-retired identifiers; keep gameplay progress and original slot, with an intentional fallback. *1.3.10: mission progress from older saves is settled on load and identifiers this version does not know are ignored; `test_missions` loads an older save at every moment of four whole games. Other kinds of retired identifier are still to check.*
 - [ ] **SAVE-06 [Check]** Stuck location recovery: load a fixture in blocked geometry or beside a closed exit; offer a safe recovery without inventing progress or writing other slots.
 
 ## P1: first session and navigation
 
 - [x] **NAV-01 [On main]** Close Codex or Journey from Pause back into Pause, with direct and glossary return targets preserved. [#28](https://github.com/myopic-menace/envoy-game/pull/28) merged; eight Godot checks passed.
 - [ ] **NAV-02 [Check]** Review how Map and Photo return from Pause after [#26](https://github.com/myopic-menace/envoy-game/pull/26) and [#27](https://github.com/myopic-menace/envoy-game/pull/27); explicit travel may resume, mere Close should preserve context.
-- [ ] **NAV-03 [On main; route check pending]** [Exits tab #27](https://github.com/myopic-menace/envoy-game/pull/27) is on main. Try a route cold, comparing the numbered map marker to the actual usable door and return route.
+- [ ] **NAV-03 [On main; route check pending]** [Exits tab #27](https://github.com/myopic-menace/envoy-game/pull/27) is on main. Try a route cold, comparing the numbered map marker to the actual usable door and return route. *1.3.10: `test_arrow` walks every route the arrow gives in every place, and `test_interactive_exits` checks the Exits rows against the passages. A cold human route check is still open.*
 - [ ] **NAV-04 [Check]** Wrong-way recovery: intentionally take the plausible wrong exit. From the new room, identify the way back without consulting a walkthrough or assuming the map knows undiscovered names.
-- [ ] **NAV-05 [Check]** First objective in a fresh profile: at each step ask “what do I know?” and “what can I do?” Verify signposting explains a verb, not a destination the player has not learned.
-- [ ] **NAV-06 [Check]** Return to an unfinished task after a long detour: re-open Codex/Map and identify one useful first step without rereading the full mission log.
+- [ ] **NAV-05 [Check]** First objective in a fresh profile: at each step ask “what do I know?” and “what can I do?” Verify signposting explains a verb, not a destination the player has not learned. *1.3.10: a test player who does only what the arrow says finishes the opening and every place with no guesses (`test_arrow`). Whether the wording explains a verb is still a human check.*
+- [ ] **NAV-06 [Check]** Return to an unfinished task after a long detour: re-open Codex/Map and identify one useful first step without rereading the full mission log. *1.3.10: "Now:" names a mission of the place you are in, and the arrow serves the first mission that can be moved on.*
 - [ ] **NAV-07 [Check]** In-world interact cues: approach from both sides and at diagonals; verify that the prompt names the thing that will actually activate. [Draft #35](https://github.com/myopic-menace/envoy-game/pull/35) covers the in-world exit cue visibility and reduced motion: 12 rendered checks and 14 map checks passed. Prompt targeting for other interactables still needs testing.
-- [ ] **NAV-08 [Check]** Closed or one-way exits: test the route before and after the state change; no misleading movement hint or stale fast-travel entry.
+- [ ] **NAV-08 [Check]** Closed or one-way exits: test the route before and after the state change; no misleading movement hint or stale fast-travel entry. *1.3.10: the arrow routes only through exits usable in the current state, and passes over a step that is closed off (`test_arrival_waypoints`, `test_arrow`). Fast-travel entries are still to check.*
 - [ ] **NAV-09 [Check]** Map orientation under different room art crops: player marker, door zones and art landmarks agree at common aspect ratios.
 - [ ] **NAV-10 [Check]** Transitions: time room-to-room movement and returning after a mistake; remove dead waiting only if audio, autosave and player orientation remain intact.
 - [ ] **NAV-11 [Check]** First-run controls: compare contextual hints with actual bindings for keyboard, controller and Always Run. Main already builds the hint from the current input and Always Run setting. Smoke-test that shipped text and do not reopen #20 without a regression.
@@ -44,7 +44,7 @@ Keep player-facing updates spoiler-free. Use exact scenes, screenshots, and priv
 ## P1: story, continuity and character
 
 - [ ] **STORY-01 [Review]** Recheck current status of [#23](https://github.com/myopic-menace/envoy-game/pull/23); follow opposite paths through the next relevant exchange and make sure later wording matches each path.
-- [ ] **STORY-02 [Check]** Reorder optional stops. Dialogue, objective counts and next-stop hints should agree with what the player actually did and know what remains.
+- [ ] **STORY-02 [Check]** Reorder optional stops. Dialogue, objective counts and next-stop hints should agree with what the player actually did and know what remains. *1.3.10: random test players visit the places in shuffled orders and finish each one; missions settle per place. Dialogue agreement is still a human check.*
 - [ ] **STORY-03 [Check]** Never met, met, returned: compare which facts characters assume in all three states; flag only differences reachable through ordinary play.
 - [ ] **STORY-04 [Check]** Main-thread promise and payoff: map the first mention, player action and later confirmation for each major objective; check missing explanations and premature conclusions.
 - [ ] **STORY-05 [Check]** Both protagonists: catch inconsistent names, portrait assignments or player framing across representative quests and outcomes.

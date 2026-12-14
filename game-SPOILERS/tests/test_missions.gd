@@ -10,6 +10,8 @@ extends "res://tests/test_arrow.gd"
 # the suite works out what version 1.3.9 would have had in its save at that
 # moment, brings that save up to date, and expects the same missions and the
 # same arrow as this version has.
+#   ENVOY_MISSION_SEEDS=20   how many free players to run (default 2)
+#   ENVOY_MISSION_FIRST=17   which free player to start with (default 1)
 
 # Missions added in 1.3.10: no older save has heard of them.
 const ADDED := ["k_m_keeper", "h_m_matron"]
@@ -194,6 +196,17 @@ func c_fit() -> void:
 			ok(str(e.get("node", "")) != "" and talk_warps.get(mid, []).has(maps[mid]["ents"].find(e)), "'%s' on %s names something that can take you somewhere" % [way, mid])
 			ok(_fit_lines(font, way.substr(0, 1).to_upper() + way.substr(1), 162.0, 13).size() <= 2, "'%s' fits a row in the list of ways out" % way)
 	ok(ways >= 16, "the hatches, ferries and lifts have names (%d)" % ways)
+	# Place names as Quill says them in a sentence.
+	var articled := 0
+	for mid in maps:
+		var place := str(maps[mid]["name"])
+		var said_as := _in_prose(str(mid))
+		ok(said_as == place or said_as == "the " + place.trim_prefix("The "), "'%s' is said as itself, with or without 'the' (%s)" % [place, said_as])
+		if maps[mid].has("the"):
+			articled += 1
+			ok(maps[mid]["the"] == true and not place.begins_with("The ") and said_as == "the " + place, "'%s' is marked to take 'the' and has none of its own" % place)
+		ok(not said_as.begins_with("The "), "'%s' does not put a capital 'The' in the middle of a sentence" % said_as)
+	ok(_in_prose("measures") == "the Hall of Measures" and _in_prose("hall") == "the Great Hall" and _in_prose("lume") == "Lume, the Delta City" and _in_prose("maren_home") == "Maren's House", "place names read naturally in a sentence (%d marked)" % articled)
 
 # ---- which mission comes first ---------------------------------------------
 func c_order() -> void:
@@ -378,7 +391,8 @@ func c_codex() -> void:
 		if r.has("hdr"):
 			heads.append("%s %d" % [str(r["hdr"]), int(r["n"])])
 	ok(heads == ["Active 2", "Optional 2", "Complete 2", "Set aside 1"], "each group has a heading and a count: %s" % str(heads))
-	ok(str(list[6]["sub"]) == "Set aside", "a mission set aside says so: %s" % str(list[6]["sub"]))
+	ok(str(list[6]["sub"]) == "Set aside  ·  its moment has passed", "a mission set aside says so, and that it cannot be taken up again: %s" % str(list[6]["sub"]))
+	ok(width(str(list[6]["sub"]).to_upper(), 11) <= 320.0, "…in a line that fits under the heading")
 	S["pin"] = "s_maren"
 	list = codex_missions()
 	ok(str(list[2]["id"]) == "s_maren" and str(list[2]["sub"]) == "Optional  ·  tracked" and not bool(list[0]["pin"]), "a side mission the player tracks leads its group and is the one marked")
@@ -678,9 +692,9 @@ func standing() -> void:
 		if wt != "":
 			flaw("Quill tells the way with nothing to point at (%s): %s" % [where, wt])
 	else:
-		var form := "here" if bool(obj["here"]) else ("by a named passage" if obj.has("by") else ("next door" if str(obj["dest"]) == str(obj["label"]) else "by way of"))
+		var form := "here" if bool(obj["here"]) else ("by a named passage" if obj.has("by") else ("next door" if str(obj["goal"]) == str(obj["to"]) else "by way of"))
 		forms[form] = int(forms.get(form, 0)) + 1
-		var must := [_in_prose(str(M["name"]))] if bool(obj["here"]) else [_in_prose(str(obj["dest"]))]
+		var must := [_in_prose(map_id)] if bool(obj["here"]) else [_in_prose(str(obj["goal"]))]
 		if obj.has("by"):
 			# A hatch, a ferry or a lift is told by name; a person who takes
 			# you somewhere is simply marked.
@@ -709,7 +723,7 @@ func standing() -> void:
 			e["way"] = way
 			var tail := "I have marked who can take you there." if e["kind"] == "npc" else "I have marked the way out of here."
 			forms["a passage without its name"] = int(forms.get("a passage without its name", 0)) + 1
-			if not bare.ends_with(tail) or not bare.contains(_in_prose(str(obj["dest"]))):
+			if not bare.ends_with(tail) or not bare.contains(_in_prose(str(obj["goal"]))):
 				flaw("an unnamed passage is still told (%s): %s" % [where, bare])
 	# Now the same moment as an older save.
 	S["m"] = old_m.duplicate()
@@ -762,22 +776,19 @@ func _t() -> void:
 	mode = "thorough"
 	play("thorough player", BIG + SMALL, LAST)
 	mode = "free"
-	for n in 2:
-		rng.seed = 2000 + n
-		var legs := BIG + SMALL
-		for i in range(legs.size() - 1, 0, -1):
-			var j := rng.randi_range(0, i)
-			var tmp = legs[i]
-			legs[i] = legs[j]
-			legs[j] = tmp
-		play("free player %d" % (n + 1), legs, LAST)
+	var seeds := int(OS.get_environment("ENVOY_MISSION_SEEDS")) if OS.get_environment("ENVOY_MISSION_SEEDS") != "" else 2
+	var first := int(OS.get_environment("ENVOY_MISSION_FIRST")) if OS.get_environment("ENVOY_MISSION_FIRST") != "" else 1
+	for n in range(first, first + seeds):
+		play("free player %d" % n, shuffled(1999 + n), LAST)
 	aging = false
-	ok(aged >= 1000 and flaws == 0, "an older save taken at any of %d moments of four whole games settles to the same missions and the same arrow (%d differences)" % [aged, flaws])
+	ok(aged >= 1000 and flaws == 0, "an older save taken at any of %d moments of %d whole games settles to the same missions and the same arrow (%d differences)" % [aged, seeds + 2, flaws])
 	ok(aged_apart >= aged / 2 and aged_added >= aged / 4, "and that was no empty comparison: at %d of those moments the older save differed before it was settled, at %d it lacked a mission added since" % [aged_apart, aged_added])
 	print("older saves compared: %d moments, %d differing before being settled, %d lacking an added mission" % [aged, aged_apart, aged_added])
 	for form in ["here", "by a named passage", "next door", "by way of", "someone who takes you", "a passage without its name"]:
 		ok(int(forms.get(form, 0)) > 0, "Quill's directions were heard in the shape '%s' (%d times)" % [form, int(forms.get(form, 0))])
 	print("directions heard: ", forms)
+	for m in odd:
+		print("%4d x %s" % [odd[m], m])
 	print("Missions: %d checks" % checks)
 	print("DONE fails=%d" % fails)
 	await preload("res://tests/audio_cleanup.gd").finish(self)

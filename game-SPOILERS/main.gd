@@ -2294,7 +2294,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.3.9"
+const VERSION := "1.3.10"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "tz_out"]
@@ -4296,7 +4296,7 @@ func _route_to(goals: Dictionary) -> Dictionary:
 		var it: Array = queue.pop_front()
 		if goals.has(it[0]):
 			var e: Dictionary = actors[it[1]]["e"]
-			var hop := { "here": false, "pos": _actor_spot(it[1]), "label": str(maps[it[3]]["name"]), "dest": str(maps[it[0]]["name"]), "ent": it[1], "to": it[3] }
+			var hop := { "here": false, "pos": _actor_spot(it[1]), "label": str(maps[it[3]]["name"]), "dest": str(maps[it[0]]["name"]), "ent": it[1], "to": it[3], "goal": it[0] }
 			if it[2]:
 				hop["by"] = str(e.get("way", ""))
 				hop["who"] = e["kind"] == "npc"
@@ -4384,21 +4384,26 @@ func _where_text() -> String:
 	# A guess is said to be one.
 	var pre := "I am not sure of this one, but it is my best guess. " if guessing else ""
 	if o["here"]:
-		return pre + "It is here, in %s. I have marked the spot for you." % _in_prose(str(M["name"]))
-	var dest := _in_prose(str(o["dest"]))
+		return pre + "It is here, in %s. I have marked the spot for you." % _in_prose(map_id)
+	var dest := _in_prose(str(o["goal"]))
 	if o.has("by"):
 		if str(o["by"]) != "":
 			return pre + "Make for %s, by the %s. I have marked it for you." % [dest, str(o["by"])]
 		if o["who"]:
 			return pre + "Make for %s. I have marked who can take you there." % dest
 		return pre + "Make for %s. I have marked the way out of here." % dest
-	if str(o["dest"]) == str(o["label"]):
+	if str(o["goal"]) == str(o["to"]):
 		return pre + "Make for %s. I have marked the way." % dest
-	return pre + "Make for %s, by way of %s. I have marked the way." % [dest, _in_prose(str(o["label"]))]
+	return pre + "Make for %s, by way of %s. I have marked the way." % [dest, _in_prose(str(o["to"]))]
 
-# A place's name as it reads in the middle of a sentence: "the Great Hall".
-func _in_prose(place: String) -> String:
-	return "the " + place.substr(4) if place.begins_with("The ") else place
+# A place's name as it reads in the middle of a sentence: "the Great Hall",
+# and "the Hall of Measures" for a map whose title has no article of its own
+# but wants one (marked "the" in the map data).
+func _in_prose(mid: String) -> String:
+	var place := str(maps[mid]["name"])
+	if place.begins_with("The "):
+		return "the " + place.substr(4)
+	return "the " + place if bool(maps[mid].get("the", false)) else place
 
 func _leaf(id: String) -> String:
 	var guard := 0
@@ -5579,7 +5584,9 @@ func _codex_list() -> Array:
 				var grp := 3 if state == 2 else (2 if done else (1 if opt else 0))
 				if grp != want:
 					continue
-				var it := { "id": id, "title": str(mdata[id]["title"]), "text": str(mdata[id]["text"]), "sub": str(names[grp]) + ("  ·  tracked" if id == pin else ""),
+				# Said plainly, so nobody goes back to look for a way to finish it.
+				var sub := "Set aside  ·  its moment has passed" if state == 2 else str(names[grp]) + ("  ·  tracked" if id == pin else "")
+				var it := { "id": id, "title": str(mdata[id]["title"]), "text": str(mdata[id]["text"]), "sub": sub,
 					"new": nw.has(id), "m": state == 0, "grp": names[grp], "done": done, "aside": state == 2, "pin": id == pin }
 				if id == pin:
 					part.push_front(it)
