@@ -27,6 +27,7 @@ var checks := 0
 var verbose := OS.get_environment("ENVOY_ARROW_LOG") != ""
 var guesses := 0
 var skips := 0
+var stood_in := 0      # times the arrow served another mission than the place's first
 var moves := 0
 var mode := "arrow"     # "arrow", "thorough" or "free"
 var free := false       # anyone but the arrow follower: makes choices of their own
@@ -127,6 +128,12 @@ func act() -> String:
 			tracking = ""
 			return ""
 		return "the arrow has nothing to point at (mission %s needs %s: %s)" % [p, str(_goal_wants(p).keys()), why_nothing(p)]
+	if _serving() != p and str(S.get("pin", "")) != p:
+		# The place's own first mission had nothing to do, so the arrow went on
+		# to another. Fine for a player off the path; a gap in the story data
+		# if it happens to the one who only does what the arrow says.
+		stood_in += 1
+		tally("STOOD IN %s for %s: nothing in reach can do %s" % [_serving(), p, str(_goal_wants(p).keys())])
 	if guessing:
 		guesses += 1
 		tally("GUESS %s: nothing in reach can do %s" % [p, str(_goal_wants(p).keys())])
@@ -353,6 +360,11 @@ func step() -> String:
 			return "an unexpected screen came up (%d)" % st
 	return ""
 
+# Called each time a player stands still, between one move and the next.
+# Suites that build on this one look at the state of the game here.
+func standing() -> void:
+	pass
+
 # Follow the arrow until `done` says stop. Fails if it runs dry or goes round
 # in circles: many moves in a row, at the arrow's bidding, that change nothing
 # but the room. A free player gets more patience, because its own answers
@@ -362,8 +374,10 @@ func follow(what: String, done: Callable) -> bool:
 	var idle := 0
 	var patience := 40 if free else 10
 	for guard in 4000:
-		if st == St.PLAY and done.call():
-			return true
+		if st == St.PLAY:
+			standing()
+			if done.call():
+				return true
 		var was_play := st == St.PLAY
 		var why := step()
 		if why == "" and was_play and not strayed:
@@ -472,6 +486,7 @@ func play(who: String, early: Array, late: Array) -> void:
 	moves = 0
 	guesses = 0
 	skips = 0
+	stood_in = 0
 	trail.clear()
 	start_dialog("wake")
 	if not follow(who + ", the opening", func (): return _flag("launched")):
@@ -479,7 +494,7 @@ func play(who: String, early: Array, late: Array) -> void:
 	ok(open_missions("").is_empty(), "%s: nothing from the opening is still active after launch: %s" % [who, str(open_missions(""))])
 	ok(_pinned() == "" and _objective_target().is_empty(), "%s: no objective in flight" % who)
 	if not free:
-		ok(guesses == 0 and skips == 0, "%s, the opening: the arrow never had to guess (%d) or pass over a step (%d)" % [who, guesses, skips])
+		ok(guesses == 0 and skips == 0 and stood_in == 0, "%s, the opening: the arrow never had to guess (%d), pass over a step (%d) or turn to another mission (%d)" % [who, guesses, skips, stood_in])
 	record(who, "")
 	var line := "opening %d" % moves
 	# A place the star map does not offer yet goes to the back of the queue;
@@ -514,6 +529,7 @@ func visit(who: String, leg: Array) -> bool:
 	moves = 0
 	guesses = 0
 	skips = 0
+	stood_in = 0
 	trail.clear()
 	var done := follow("%s, %s" % [who, w], func (): return _flag(w + "_done"))
 	if done:
@@ -523,6 +539,7 @@ func visit(who: String, leg: Array) -> bool:
 		if not free:
 			ok(guesses == 0, "%s, %s: the arrow never had to guess (%d times)" % [who, w, guesses])
 			ok(skips == 0, "%s, %s: the arrow never had to pass over a step (%d times)" % [who, w, skips])
+			ok(stood_in == 0, "%s, %s: the arrow never had to turn to another mission (%d times)" % [who, w, stood_in])
 	else:
 		# Leave the place so the rest of the game can still be checked.
 		if st == St.DIALOG:

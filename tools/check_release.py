@@ -8,7 +8,8 @@ import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1] / "game-SPOILERS"
 SCENES = ("test_134", "test_135", "test_135b", "test_136", "test_rv",
-          "test_rv2", "test_wardrobe", "test_wren", "widths")
+          "test_rv2", "test_wardrobe", "test_wren", "widths", "test_arrow",
+          "test_missions")
 SCRIPTS = ("test_choice_paging", "test_map_touch", "test_map_exits",
            "test_pause_navigation", "test_player_edges", "test_door_cues",
            "test_save_generation_validation", "test_interactive_exits",

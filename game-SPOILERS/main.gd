@@ -623,8 +623,10 @@ func _apply(effects: Array) -> void:
 			S[a2[0]] = int(a2[1]) if a2[1].is_valid_int() else a2[1]
 		else:
 			S[s] = true
-	if not effects.is_empty() and not _revisiting():
-		_mission_sweep()
+	if not effects.is_empty():
+		mark_t = 0.0 # look again at where the arrow should point
+		if not _revisiting():
+			_mission_sweep()
 
 func _save_text() -> String:
 	return JSON.stringify({ "v": 2, "S": S, "map": map_id, "px": ppos.x, "py": ppos.y, "face": facing, "look": look, "name": pname, "when": int(Time.get_unix_time_from_system()) })
@@ -743,6 +745,7 @@ func _load() -> bool:
 	last_when = int(d.get("when", 0))
 	dlog = S.get("lg", [])
 	banner_t = 0.0
+	_objective_target()
 	_tr("load slot %d" % (slot + 1))
 	return true
 
@@ -819,7 +822,10 @@ func _process(d: float) -> void:
 		if mark_t <= 0.0:
 			mark_t = 0.5
 			_scan_marks()
-			obj = _objective_target() if (_c("compass") == 1 or obj_show_t > 0.0) else { }
+			# Looked up even when the arrow is hidden: the "Now:" line names the
+			# mission this finds something to do for.
+			var aim := _objective_target()
+			obj = aim if (_c("compass") == 1 or obj_show_t > 0.0) else { }
 			var urgent := _quill_urgent() if fx_phase == 0 else ""
 			if urgent != "":
 				start_dialog(urgent)
@@ -2414,6 +2420,9 @@ var guessing := false   # the arrow points at something that cannot help yet
 var skipped := 0        # steps of the tracked mission the arrow had to pass over
 var goal_now := { }     # what the arrow is after: the effects that would move the mission on
 var pin_idle := false   # nothing can be done yet for the mission the player chose to track
+var serving := ""       # the mission the arrow last found something to do for
+var serving_for := ""   # ...and the mission that was being tracked when it did
+var follows := { }      # mission -> missions handed out by the one line that completes it
 var obj: Dictionary = { }
 var push_t := 0.0
 var obj_show_t := 0.0
@@ -3787,7 +3796,7 @@ func _hint(level: int) -> void:
 		nodes["_hint"] = { "who": who, "t": Story.hint(S), "to": "" }
 		start_dialog(_quill_node())
 		return
-	var p := _pinned()
+	var p := _serving()
 	var t := ""
 	if level == 0:
 		t = ("Keep this in mind: %s. %s" % [mdata[p]["title"], mdata[p]["text"]]) if p != "" else Story.hint(S)
@@ -3812,7 +3821,9 @@ func _hint(level: int) -> void:
 #      Through doors, and through any conversation that ends by taking you
 #      somewhere else: the boarding hatch, a ferry, a lift's list of floors.
 # The arrow takes the first need that something within reach can meet, so a
-# step that can no longer be done never leaves it pointing at a dead end.
+# step that can no longer be done never leaves it pointing at a dead end; and
+# the first mission that has such a need (_mission_queue), so one with nothing
+# to do for now never leaves it blank while another can be got on with.
 # Mission data may carry: "w" (the world it belongs to), "opt" (a side
 # mission), "steps" (ordered conditions to meet first), "done" (a condition
 # that completes it, for missions the story never closes with md:), "then"
@@ -3843,15 +3854,37 @@ func _quill_urgent() -> String:
 			return str(b[1])
 	return ""
 
-# The mission the player is tracking: the one they chose in the Codex while it
-# is still open, otherwise the one the place itself puts first.
-func _pinned() -> String:
+# The missions the arrow can serve, in the order it tries them: the one the
+# player chose to track in the Codex while it is still open, then the open
+# main missions of the place they are in, oldest first. Side missions stand in
+# only when no main one is open: the arrow does not draw anyone off the story
+# and onto an errand they did not ask to follow.
+func _mission_queue() -> Array:
+	var out := []
 	if not S.has("m"):
-		return ""
-	var p := str(S.get("pin", ""))
-	if p != "" and int(S["m"].get(p, -1)) == 0:
-		return p
-	return _own_mission()
+		return out
+	var here := _mission_world()
+	var side := []
+	for id in S["m"]:
+		if int(S["m"][id]) != 0 or not mdata.has(id) or str(mdata[id].get("w", "")) != here:
+			continue
+		if bool(mdata[id].get("opt", false)):
+			side.append(id)
+		else:
+			out.append(id)
+	if out.is_empty():
+		out = side
+	var pin := str(S.get("pin", ""))
+	if pin != "" and mdata.has(pin) and int(S["m"].get(pin, -1)) == 0:
+		out.erase(pin)
+		out.push_front(pin)
+	return out
+
+# The mission the player is tracking: the one they chose, otherwise the one
+# the place itself puts first.
+func _pinned() -> String:
+	var queue := _mission_queue()
+	return "" if queue.is_empty() else str(queue[0])
 
 # What the place you are in puts first: its oldest open main mission, which is
 # the one Quill's own advice is about, and a side mission only when no main
@@ -3871,13 +3904,11 @@ func _own_mission() -> String:
 	return side
 
 # The mission the arrow is serving, which is the tracked one unless nothing
-# can be done for that yet (see _objective_target).
+# could be done for that when the arrow last looked (see _objective_target).
 func _serving() -> String:
 	var p := _pinned()
-	if pin_idle and p == str(S.get("pin", "")):
-		var own := _own_mission()
-		if own != "":
-			return own
+	if p != "" and p == serving_for and serving != "" and S.has("m") and int(S["m"].get(serving, -1)) == 0:
+		return serving
 	return p
 
 func _objective_line() -> String:
@@ -3897,8 +3928,10 @@ func _mission_sweep(quiet: bool = false) -> void:
 			# Not done, and the chance to do it has gone: set it aside.
 			if mdata[id].has("until") and _cond(mdata[id]["until"]):
 				S["m"][id] = 2
+				mark_t = 0.0
 			continue
 		S["m"][id] = 1
+		mark_t = 0.0
 		if not quiet:
 			toasts.append(["Mission complete: " + str(mdata[id]["title"]), 4.0])
 			_sfx("sting_done", -9)
@@ -3922,8 +3955,20 @@ func _close_world(world: String, quiet: bool = false) -> void:
 	if str(S.get("pin", "")) != "" and int(S["m"].get(str(S["pin"]), 0)) != 0:
 		S.erase("pin")
 
-# Saves made before 1.3.10 can hold missions the story never closed.
+# Saves made before 1.3.10 can hold missions the story never closed, and can
+# lack a mission that has since been added between two older ones. Such a
+# mission is handed out by the same line that completes the one before it
+# (`follows`), so a save in which the earlier one is complete and the later
+# one was never given is given it now. What follows then settles it as it
+# settles the rest: complete if what it asks was done, set aside if its place
+# was left behind.
 func _settle_missions() -> void:
+	for a in follows:
+		if int(S["m"].get(a, -1)) != 1:
+			continue
+		for b in follows[a]:
+			if not S["m"].has(b) and not (mdata[b].has("until") and _cond(mdata[b]["until"])):
+				S["m"][b] = 0
 	_mission_sweep(true)
 	if _flag("launched"):
 		_close_world("", true)
@@ -3958,11 +4003,42 @@ func _idx_eff(s: String, mid: String, i: int, depth: int) -> void:
 			arr.append([mid, i, depth])
 			eff_where[k] = arr
 
+# Which missions are handed out by the very line that completes another:
+# where one line, and no other, completes mission A and in the same breath
+# starts mission B, B always follows A (see _settle_missions).
+func _index_follows() -> void:
+	follows = { }
+	var closers := { }
+	for id in nodes:
+		var nd = nodes[id]
+		if not (nd is Dictionary):
+			continue
+		var lists := [nd.get("set", [])]
+		for ch in nd.get("ch", []):
+			lists.append(ch.get("set", []))
+		for l in lists:
+			var ended := []
+			var given := []
+			for s in l:
+				var e := str(s)
+				if e.begins_with("md:"):
+					ended.append(e.substr(3))
+				elif e.begins_with("m:") and mdata.has(e.substr(2)):
+					given.append(e.substr(2))
+			for a in ended:
+				closers[a] = int(closers.get(a, 0)) + 1
+				if not given.is_empty():
+					follows[a] = follows.get(a, []) + given
+	for a in follows.keys():
+		if int(closers[a]) != 1 or mdata.get(a, { }).has("done"):
+			follows.erase(a)
+
 # For every entity, note every effect its conversation could ever reach
 # (eff_where) and whether it could ever take you to another map (talk_warps).
 func _index_missions() -> void:
 	eff_where = { }
 	talk_warps = { }
+	_index_follows()
 	for mid in maps:
 		var ents: Array = maps[mid]["ents"]
 		for i in ents.size():
@@ -4267,28 +4343,31 @@ func _target_for(p: String) -> Dictionary:
 	goal_now = ladder[0]
 	return guess
 
-# What the arrow points at. A mission the player chose to track comes first;
-# but while nothing can be done for it (a side mission taken on before its
-# time), the arrow goes on serving the place's own next mission, and comes
-# back to the tracked one as soon as there is something to do for it.
+# What the arrow points at: the first mission in the queue that something
+# within reach can move on. So a mission with nothing to do yet (a side
+# mission tracked before its time, or one whose next step is closed off for
+# now) never blanks the arrow while another can be got on with, and the arrow
+# comes back to it as soon as there is something to do. Only when none of
+# them can be moved on does it offer its best guess for the first.
 func _objective_target() -> Dictionary:
-	var p := _pinned()
+	var queue := _mission_queue()
 	guessing = false
 	skipped = 0
 	goal_now = { }
 	pin_idle = false
-	if p == "" or sim_mode:
+	serving = ""
+	serving_for = ""
+	if queue.is_empty() or sim_mode:
 		return { }
-	var o := _target_for(p)
-	if (o.is_empty() or guessing) and p == str(S.get("pin", "")):
-		var own := _own_mission()
-		if own != "" and own != p:
-			var o2 := _target_for(own)
-			if not o2.is_empty() and not guessing:
-				pin_idle = true
-				return o2
-			o = _target_for(p)
-	return o
+	serving_for = str(queue[0])
+	for id in queue:
+		var o := _target_for(str(id))
+		if not o.is_empty() and not guessing:
+			serving = str(id)
+			pin_idle = serving != serving_for and serving_for == str(S.get("pin", ""))
+			return o
+	serving = serving_for
+	return _target_for(serving)
 
 func _where_text() -> String:
 	var o := _objective_target()
@@ -4297,17 +4376,24 @@ func _where_text() -> String:
 	obj = o
 	obj_show_t = 45.0
 	mark_t = 0.0
+	# A guess is said to be one.
+	var pre := "I am not sure of this one, but it is my best guess. " if guessing else ""
 	if o["here"]:
-		return "It is here, in %s. I have marked the spot for you." % str(M["name"])
+		return pre + "It is here, in %s. I have marked the spot for you." % _in_prose(str(M["name"]))
+	var dest := _in_prose(str(o["dest"]))
 	if o.has("by"):
 		if str(o["by"]) != "":
-			return "Make for %s, by the %s. I have marked it for you." % [str(o["dest"]), str(o["by"])]
+			return pre + "Make for %s, by the %s. I have marked it for you." % [dest, str(o["by"])]
 		if o["who"]:
-			return "Make for %s. I have marked who can take you there." % str(o["dest"])
-		return "Make for %s. I have marked the way out of here." % str(o["dest"])
+			return pre + "Make for %s. I have marked who can take you there." % dest
+		return pre + "Make for %s. I have marked the way out of here." % dest
 	if str(o["dest"]) == str(o["label"]):
-		return "Make for %s. I have marked the way." % str(o["dest"])
-	return "Make for %s, by way of %s. I have marked the way." % [str(o["dest"]), str(o["label"])]
+		return pre + "Make for %s. I have marked the way." % dest
+	return pre + "Make for %s, by way of %s. I have marked the way." % [dest, _in_prose(str(o["label"]))]
+
+# A place's name as it reads in the middle of a sentence: "the Great Hall".
+func _in_prose(name: String) -> String:
+	return "the " + name.substr(4) if name.begins_with("The ") else name
 
 func _leaf(id: String) -> String:
 	var guard := 0
@@ -5470,7 +5556,11 @@ func _codex_list() -> Array:
 	var tab: String = TABS[tab_i]
 	var nw: Dictionary = S.get("nw", { })
 	if tab == "Missions":
+		# Marked as tracked: the mission the player chose, or else the one the
+		# "Now:" line names.
 		var pin := _pinned()
+		if pin != str(S.get("pin", "")):
+			pin = _serving()
 		var names := ["Active", "Optional", "Complete", "Set aside"]
 		for want in [0, 1, 2, 3]:
 			var part := []
