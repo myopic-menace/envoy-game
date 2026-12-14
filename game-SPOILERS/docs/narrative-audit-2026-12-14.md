@@ -14,6 +14,12 @@ Private reviewer notes. Contains late-game details. This is a source-based narra
 
 **Review recommendation:** give the lease its own brief take in Thessaly's voice, preserve the lost and won recaps, and keep the existing unvisited fallback silent. Check won, lost, lease, and visit order with Gala not yet resolved. Do not introduce a new state or imply that the lease is a win.
 
+## STORY-03 — A second proposal remembers a promise not made
+
+**Source-verified for explicit decline versus deferral.** `story_stations.gd` `cs_th_3` records `protocol=yes/no/later`. Only `cs_th_later` explicitly promises to ask again; `cs_th_no` accepts the refusal and says the two envoys will continue as they are. In `story_earth.gd`, `eea_thessaly` sends every non-yes state to `ea_th_ask`, which opens “I said that I would ask again.” This works after deferral but rewrites the earlier exchange after a firm refusal. The second proposal itself can stay: the possibility of making the agreement law is a credible reason to reconsider. Keep the deferred callback, give a refusal a fresh approach, and use wording that does not imply a prior exchange if the save has no recorded protocol choice. Missing-state behavior is a compatibility check, not a claim the player can reach the finale without meeting Thessaly.
+
+**Payoff verified in source:** an accepted protocol enables the floor recommendation (`ea_fl_rec`), the vote has a distinct result (`ea_r_prot`), and the ending pays it off in the joint landing card. Preserve that gate and all recorded choice values. Test accepted, declined, deferred and absent state, with a second visit after making the follow-up choice. For a declined or deferred player who leaves again without accepting, the floor option must remain unavailable.
+
 ## Keep
 
 The ceremony's sealed history sets up the same question Sefa faces in the exercise: what does a refusal ask of the person offering help? The exercise gives the player a choice about how to respond, and the first-report ending echoes that choice in three different ways. Preserve that setup and payoff; repair the out-of-step readback rather than making the theme more explicit.
