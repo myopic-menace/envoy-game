@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-13 · ChatGPT (environment artwork)
+- Changed: Staged four replacement props, eight vegetation variants, four masters and a checked placement list in art/results/environment-refresh-SPOILERS.
+- Next: Claude to integrate the PNGs and apply the suggested image assignments after checking the map indices. Verify in Godot alongside the previous walking art. No playable build changes.
+- Questions for Everett: none.
+
 ## 2026-12-13 · ChatGPT (walking artwork)
 - Changed: Staged twelve replacement sheets and masters in art/results/walk-refresh-SPOILERS after Everett approved the sample direction. All 96 cells passed border, silhouette and baseline checks.
 - Next: Claude to review portrait matches and mirrored steps, integrate approved sheets and test in Godot. No build changes here.
