@@ -1711,6 +1711,11 @@ func _walk_sheet_mirrored(t: Texture2D, face: String, fr: int) -> bool:
 func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int) -> void:
 
 	var k: float = _cs()
+	if map_id == "lowtide" and t.resource_path == "res://hd/figs/sennah.png":
+		# This pose rests on the council stone; the talk anchor remains on the accessible floor.
+		var seated := _img("figs/sennah_seated.png")
+		c.draw_texture_rect(seated, Rect2(pos - Vector2(CH / 2.0, CH + 12.0) * k, Vector2(CH, CH) * k), false)
+		return
 	c.draw_set_transform(pos + Vector2(0, -2), 0.0, Vector2(k, 0.38 * k))
 	c.draw_circle(Vector2.ZERO, 9.0, Color(0.05, 0.08, 0.2, 0.26))
 	var col: int = { "d": 0, "l": 1, "r": 2, "u": 3 }.get(face, 0)
