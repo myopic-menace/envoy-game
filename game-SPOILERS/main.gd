@@ -1709,8 +1709,19 @@ func _walk_sheet_mirrored(t: Texture2D, face: String, fr: int) -> bool:
 	return fr == 3 and face in ["d", "u"] and not _walk_sheet_is_outfit(t) and not NO_FLIP.has(t.resource_path.get_file().get_basename())
 
 func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int) -> void:
+	# This desk is painted into the room: lower the panel behind its top edge.
+	# Leave the shared standing sheets and the scene's interaction anchors alone.
+	if map_id == "hearing" and t.resource_path.get_file() in ["hale.png", "okonkwo.png", "lindqvist.png"]:
+		var scale := CH * _cs() / 96.0
+		c.draw_texture_rect_region(t, Rect2(pos.x - 48.0 * scale, pos.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
+		return
 
 	var k: float = _cs()
+	if map_id == "lowtide" and t.resource_path == "res://hd/figs/sennah.png":
+		# This pose rests on the council stone; the talk anchor remains on the accessible floor.
+		var seated := _img("figs/sennah_seated.png")
+		c.draw_texture_rect(seated, Rect2(pos - Vector2(CH / 2.0, CH + 12.0) * k, Vector2(CH, CH) * k), false)
+		return
 	c.draw_set_transform(pos + Vector2(0, -2), 0.0, Vector2(k, 0.38 * k))
 	c.draw_circle(Vector2.ZERO, 9.0, Color(0.05, 0.08, 0.2, 0.26))
 	var col: int = { "d": 0, "l": 1, "r": 2, "u": 3 }.get(face, 0)
@@ -1878,6 +1889,8 @@ func draw_world(c: CanvasItem) -> void:
 		elif e["kind"] == "npc":
 			if e.get("gfx", "") == "quill":
 				list.append([pos.y, "quill", pos + Vector2(0, -22 + sin(time * 3.0) * 2.0)])
+			elif map_id == "hall" and e.get("id", "") in ["b_hale", "b_ok", "b_lind"]:
+				list.append([pos.y, "seated_panel", _char(e["spr"]), pos])
 			else:
 				var fr := 0
 				if a["walk"] > 0.0:
@@ -1894,6 +1907,12 @@ func draw_world(c: CanvasItem) -> void:
 		match it[1]:
 			"spr": c.draw_texture_rect(it[2], it[3], false)
 			"char": _draw_char(c, it[2], it[3], it[4], it[5])
+			"seated_panel":
+				# The hall painting includes a desk in front of the chairs. Use the
+				# front idle frame's upper body only and anchor its crop to the desk.
+				var scale := CH * _cs() / 96.0
+				var seat: Vector2 = it[3]
+				c.draw_texture_rect_region(it[2], Rect2(seat.x - 48.0 * scale, seat.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
 			"quill": _draw_quill(c, it[2])
 	if map_id == "campus":
 		if _flag("sworn"):
@@ -4928,6 +4947,20 @@ func _feather(c: CanvasItem, tx: int, ty: int, dx: int, dy: int, tex: Texture2D)
 		uv.append(Vector2((ox + (q.x - px) * 2.0) / 768.0, (oy + (q.y - py) * 2.0) / 768.0))
 	c.draw_polygon(p, cols, uv, tex)
 
+# Framed object/architecture pictures for the Artifacts detail pane. Separate
+# from the cinematic gallery, so opening a journal entry does not unlock art there.
+const CODEX_ARTIFACT_ART := {
+	"a_rubbing": "codex_artifacts/ines_rubbing.jpg",
+	"a_relic": "codex_artifacts/asterion_fragment.jpg",
+	"a_regulator": "spr/regulator_ruin.png",
+	"u_shard": "spr/tideglass_shard.png",
+	"u_frag": "codex_artifacts/lowtide_fragment.jpg",
+	"k_a_bead": "codex_artifacts/pell_bead.jpg",
+	"h_a_stone": "spr/old_anchor_stone.png",
+	"vd_a_arch": "spr/old_root_arch.png",
+	"qm_a_vault": "scene/quiet_moon_vault.jpg",
+}
+
 const CODEX_ART := {
 	"a_relic": "@the_relic", "bk_p_astrid": "astrid", "bk_p_ravi": "ravi", "bk_p_tobias": "tobias", "bk_w": "@brink_aurora", "cs_p_osei": "osei",
 	"cs_p_petrov": "petrov", "cs_p_thessaly": "thessaly", "cs_w": "@station_coalition", "ea_p_adeyemi": "speaker", "ea_p_ruiz": "ruiz", "ea_p_sato":
@@ -5093,6 +5126,11 @@ func _room_under(c: CanvasItem) -> void:
 
 	if map_id == "ship" and _flag("relic_set") and not _flag("frag_gone"):
 		_draw_cradle_relic(c)
+	if _quarters_occupied():
+		c.draw_texture_rect(_img("spr/d_quarters_resting.png"), Rect2(50.0, 61.0, 88.0, 54.0), false)
+
+func _quarters_occupied() -> bool:
+	return map_id == "dquart" and _flag("mr_rescued")
 
 func _draw_cradle_relic(c: CanvasItem) -> void:
 	var gp := Vector2(455.0, 226.0)
@@ -5207,6 +5245,9 @@ func _codex_art_for(e: Dictionary) -> Array:
 	if bool(e.get("m", false)) or e.has("pin"):
 		return []
 	var id := str(e.get("id", ""))
+	var object_path := str(CODEX_ARTIFACT_ART.get(id, ""))
+	if not object_path.is_empty() and ResourceLoader.exists("res://hd/" + object_path):
+		return ["artifact", _img(object_path)]
 	var v: String = str(CODEX_ART.get(id, ""))
 	if v == "" and jdata.has(id) and str(jdata[id].get("cat", "")) == "People":
 		for k in Story.WHO:
@@ -5244,7 +5285,7 @@ func _cx_layout(e: Dictionary) -> Dictionary:
 	var kind: String = "" if art.is_empty() else str(art[0])
 	var top := 114.0
 	var first := 114.0
-	if kind == "face":
+	if kind in ["face", "artifact"]:
 		top = 162.0
 		first = 162.0
 	elif kind == "scene":
@@ -5439,10 +5480,18 @@ func _d_codex_detail(c: CanvasItem, e: Dictionary) -> void:
 	var tsz := _rsize(15)
 	var kind: String = lay["kind"]
 	var ty: float = float(lay["first"]) if pg == 0 else float(lay["top"])
-	if kind == "face":
+	if kind in ["face", "artifact"]:
 		var r := Rect2(282, 66, 84, 84)
 		c.draw_rect(r.grow(2.0), Color(0.03, 0.04, 0.09, 0.9))
-		c.draw_texture_rect(lay["art"][1], r, false)
+		var t: Texture2D = lay["art"][1]
+		if kind == "artifact":
+			# Keep the entire object visible: existing sprites and scene art
+			# come in different aspect ratios, unlike character portraits.
+			var ts := t.get_size()
+			var fitted := ts * minf(r.size.x / ts.x, r.size.y / ts.y)
+			c.draw_texture_rect(t, Rect2(r.get_center() - fitted * 0.5, fitted), false)
+		else:
+			c.draw_texture_rect(t, r, false)
 		c.draw_rect(r, C_LINE, false, 1.5)
 		c.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1.5), Color(C_AMBER, 0.55))
 		var tl := _rich(null, Vector2.ZERO, 224.0, str(e["title"]), 0, 18, C_AMBER)
