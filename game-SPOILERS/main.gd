@@ -1878,6 +1878,8 @@ func draw_world(c: CanvasItem) -> void:
 		elif e["kind"] == "npc":
 			if e.get("gfx", "") == "quill":
 				list.append([pos.y, "quill", pos + Vector2(0, -22 + sin(time * 3.0) * 2.0)])
+			elif map_id == "hall" and e.get("id", "") in ["b_hale", "b_ok", "b_lind"]:
+				list.append([pos.y, "seated_panel", _char(e["spr"]), pos])
 			else:
 				var fr := 0
 				if a["walk"] > 0.0:
@@ -1894,6 +1896,12 @@ func draw_world(c: CanvasItem) -> void:
 		match it[1]:
 			"spr": c.draw_texture_rect(it[2], it[3], false)
 			"char": _draw_char(c, it[2], it[3], it[4], it[5])
+			"seated_panel":
+				# The hall painting includes a desk in front of the chairs. Use the
+				# front idle frame's upper body only and anchor its crop to the desk.
+				var scale := CH * _cs() / 96.0
+				var seat: Vector2 = it[3]
+				c.draw_texture_rect_region(it[2], Rect2(seat.x - 48.0 * scale, seat.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
 			"quill": _draw_quill(c, it[2])
 	if map_id == "campus":
 		if _flag("sworn"):
