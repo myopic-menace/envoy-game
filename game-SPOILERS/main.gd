@@ -1709,6 +1709,12 @@ func _walk_sheet_mirrored(t: Texture2D, face: String, fr: int) -> bool:
 	return fr == 3 and face in ["d", "u"] and not _walk_sheet_is_outfit(t) and not NO_FLIP.has(t.resource_path.get_file().get_basename())
 
 func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int) -> void:
+	# This desk is painted into the room: lower the panel behind its top edge.
+	# Leave the shared standing sheets and the scene's interaction anchors alone.
+	if map_id == "hearing" and t.resource_path.get_file() in ["hale.png", "okonkwo.png", "lindqvist.png"]:
+		var scale := CH * _cs() / 96.0
+		c.draw_texture_rect_region(t, Rect2(pos.x - 48.0 * scale, pos.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
+		return
 
 	var k: float = _cs()
 	c.draw_set_transform(pos + Vector2(0, -2), 0.0, Vector2(k, 0.38 * k))
