@@ -346,8 +346,8 @@ static func nodes() -> Dictionary:
 	n["mr_wy_crates"] = { "who": "wynn", "t": "That was me. Forty crates off your wheel station, between one manifest and the next. Easiest lift of my life. Nobody there has ever had anything stolen; they don't know what it looks like. If you're reporting it, report me. Mags only said yes.", "to": "" }
 	n["mr_wy_again"] = { "who": "wynn", "t": "I'll fly again. Not yet. When I've stopped hearing the water.", "to": "" }
 	n["emr_bunks"] = { "branch": [["mr_rescued", "mr_bk_b"], ["", "mr_bk_a"]] }
-	n["mr_bk_a"] = { "who": "sys", "t": "The bunks. Six of them have been made up fresh, blankets turned down, a mug set by each. Nobody is in them. Somebody did this in the last hour, for something to do with their hands.", "to": "" }
-	n["mr_bk_b"] = { "who": "sys", "t": "The bunks. Six of them are occupied: six people asleep with their boots on. A cat is sitting on the nearest, washing, with the air of having planned the whole thing.", "to": "" }
+	n["mr_bk_a"] = { "who": "sys", "t": "The bunks. Two made-up bunks in here, blankets turned down. Nobody is in them. There are four more ready in the next room. Somebody did this in the last hour, for something to do with their hands.", "to": "" }
+	n["mr_bk_b"] = { "who": "sys", "t": "The bunks. Two people asleep with their boots on. The other four are resting in the next room. Out there, the cat is washing with the air of having planned the whole thing.", "to": "" }
 	n["emr_stall"] = { "who": "sys", "t": "A market stall of instruments: a brass orrery, jars of bolts sorted by thread, a telescope with one lens. A sign: 'ALL GENUINE. ALL MENDED. SOME TWICE.'", "to": "" }
 	n["emr_stage"] = { "who": "sys", "t": "A small stage with a red curtain and one microphone. A chalkboard: 'TONIGHT: whoever turns up.' Under it, in another hand: 'Last night: nobody. It was very good.'", "to": "" }
 	n["emr_crates"] = { "who": "sys", "t": "The dock's own cargo: crates and trunks, no two alike, each re-labelled so many times the labels are the thickest part. None of them has a gold seal. Those are still in the tug.", "to": "" }

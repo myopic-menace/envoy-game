@@ -5093,6 +5093,11 @@ func _room_under(c: CanvasItem) -> void:
 
 	if map_id == "ship" and _flag("relic_set") and not _flag("frag_gone"):
 		_draw_cradle_relic(c)
+	if _quarters_occupied():
+		c.draw_texture_rect(_img("spr/d_quarters_resting.png"), Rect2(50.0, 61.0, 88.0, 54.0), false)
+
+func _quarters_occupied() -> bool:
+	return map_id == "dquart" and _flag("mr_rescued")
 
 func _draw_cradle_relic(c: CanvasItem) -> void:
 	var gp := Vector2(455.0, 226.0)
