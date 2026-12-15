@@ -44,3 +44,19 @@ The ceremony's sealed history sets up the same question Sefa faces in the exerci
 ## Next coverage
 
 Build a matrix of earlier choice, what each participant could know, recap, and ending for each major arrival and departure. Start with one unresolved or skipped optional stop, one negotiated middle outcome, and one opposite pair of choices. Then trace relationship vows and the end-to-postgame handoff. Log source evidence separately from rendered playthrough results and do not file fixes for compression that reads as intentional characterization. No game files governing behavior were changed in this pass; no physical playthrough verified.
+
+## December 15: integrated candidate and older-save smoke
+
+Tested #56 at `20c980450bb5f1d9e58b55c9847c246c849cf8ce` with #59–#61 applied in order on a disposable local source overlay. Verified the exact [Linux workflow artifact](https://github.com/myopic-menace/envoy-game/actions/runs/49349353140/artifacts/16789436041) against GitHub’s SHA-256, extracted its imported assets, and verified `maps.json` against the pinned Git blob. The scripts and project files came from the pinned candidate; this tests the integrated source and matching assets, not a newly exported executable. Used Godot 4.4.1, headless, in an isolated XDG profile.
+
+| Test | Passed |
+| --- | ---: |
+| Callback branches from #61, including repeat visits | 72 |
+| Candidate #56 interaction-driven exit checks | 81 |
+| Mentoring and agreement recap branches | 11 |
+| Older-save route, return, save and reopen | 19 |
+| **Total** | **183** |
+
+The route uses a fabricated record with the 1.3.9 serializer’s v2 shape, not a real player save. It starts aboard ship, uses movement and Interact to reach the actual hatch choice, verifies the saved deferral’s recap, then uses the actual walking-triggered return chooser. It reopens a freshly instantiated game after writing the slot and verifies the returned location, name, outfit, past outcomes, journal, and new choice progress. The NPC dialogue is invoked directly in this route; the separate callback suite exercises Interact at the NPC. No controller, rendered full playthrough, real historical save, or rebuilt signed/released executable was tested.
+
+To repeat on the same combined candidate: copy [the saved fixture](fixtures/narrative-candidate-roundtrip.gd.txt) to `game-SPOILERS/tests/test_combined_handoff.gd` locally. Set `ENVOY_TEST=1` and `ENVOY_CALLBACK_ROOT` to a fresh temporary directory; place `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, and `XDG_CACHE_HOME` under that directory. Run `godot --headless --path game-SPOILERS --script res://tests/test_combined_handoff.gd`, plus the candidate’s `test_interactive_exits.gd` and #61’s `test_story_callback.gd` the same way. These docs and fixture are review evidence; no code merge or release is implied.
