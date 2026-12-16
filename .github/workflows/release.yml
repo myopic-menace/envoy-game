@@ -22,6 +22,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request stops the older check, so only one
+# ~340 MB candidate is built and stored per pull request at a time.
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   GODOT_URL: https://github.com/godotengine/godot/releases/download/4.4.1-stable
 
@@ -93,7 +99,9 @@ jobs:
           path: ${{ runner.temp }}/out/Envoy-${{ steps.version.outputs.version }}-Linux.zip
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          # Each zip is ~340 MB and counts against the account's 0.5 GB of
+          # Actions storage; releases keep the published zip for good.
+          retention-days: 1
 
   publish:
     if: github.event_name != 'pull_request'
