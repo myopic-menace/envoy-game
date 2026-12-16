@@ -7,6 +7,7 @@ var kind := ""
 var t := 0.0
 var play_t := 0.0
 var done := false
+var cancelled := false
 var result := 0
 var summary := ""
 var phase := "intro"
@@ -46,6 +47,7 @@ func start(k: String, m) -> void:
 	t = 0.0
 	play_t = 0.0
 	done = false
+	cancelled = false
 	result = 0
 	summary = ""
 	phase = "intro"
@@ -59,7 +61,7 @@ func update(d: float) -> bool:
 			main._sfx("ok", -8)
 			phase = "play"
 		elif main._just("back"):
-			summary = "Session cancelled."
+			cancelled = true
 			done = true
 		return done
 	play_t += d
