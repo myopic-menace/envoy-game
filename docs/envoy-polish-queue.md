@@ -36,6 +36,7 @@ Keep player-facing updates spoiler-free. Use exact scenes, screenshots, and priv
 ## P1: reasoning, pacing and input
 
 - [ ] **PLAY-01 [Check]** Each puzzle’s first attempt should make inputs, goal and feedback inferable. Capture a real failure before changing instructions.
+  - Dec. 16 recovery slice: [draft #69](https://github.com/myopic-menace/envoy-game/pull/69) fixes Cancel on the activity instructions screen recording a result and running the follow-up anyway. Godot 4.4.1 passed 88 checks (main failed 68), including every activity intro, a preserved previous result, and starting again then intentionally skipping. Review pending; first-attempt clarity and the hint ladder remain open.
 - [ ] **PLAY-02 [Check]** Hint ladder: first hint suggests what to inspect, second gives direction, final gives actionable help. Check for repeats and early solution spoilers.
 - [ ] **PLAY-03 [Check]** Puzzle retries: intentionally make the same error twice, back out and return; preserve the right work and explain the next useful move.
 - [ ] **PLAY-04 [Check]** Relaxed/skip paths: finish the same objective through each, then verify later dialogue, state and journal agree.
