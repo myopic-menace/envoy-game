@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-16 · Claude (Actions storage)
+- Changed: Envoy's ~340 MB candidate zips were filling the account's free 0.5 GB of Actions storage (26 kept at once, 7 days each). The release workflow now keeps the Envoy-Linux artifact for 1 day and cancels an older pull request check when a newer push arrives. Releases are unchanged.
+- Next: download a pull request's candidate the same day if it is needed for Steam Deck testing.
+- Questions for Everett: none.
+
 ## 2026-12-14 · Claude (1.3.9 release and Steam Deck installer)
 - Changed: Combined every open PR (#35, #36, #37, #45–#52) on one branch on top of main; #36's code was already covered by main, so only its test was kept. Three new guidance suites now release audio before quitting, `tools/check_release.py` runs all 19 suites (scene suites under `xvfb-run` with the dummy audio driver), and two wardrobe labels were reworded. Rewrote `tools/release/install-envoy.sh`: newest zip from Downloads, one fixed install folder, exactly one Steam entry with artwork, duplicates removed, an "Update Envoy" desktop launcher. Version 1.3.9.
 - Next: the mission and arrow rework (patch in project files, not merged); PR 50 makes only the suit row's arrows clickable; check door markers in a rendered screenshot; integrate the staged walking sheets and environment art.
