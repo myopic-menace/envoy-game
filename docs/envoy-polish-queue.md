@@ -42,6 +42,7 @@ Keep player-facing updates spoiler-free. Use exact scenes, screenshots, and priv
 - [ ] **PLAY-04 [Check]** Relaxed/skip paths: finish the same objective through each, then verify later dialogue, state and journal agree.
 - [ ] **PLAY-05 [Check]** Input buffering: hold confirm through a scene change; never accidentally accept the first consequential choice or skip a readable prompt.
 - [ ] **PLAY-06 [Check]** Input switching: swap controller and keyboard on a paused screen and a live choice; button glyphs, focus and repeat remain consistent.
+  - Dec. 17: [draft #71](https://github.com/myopic-menace/envoy-game/pull/71) makes activity intro instructions follow keyboard/controller and the chosen glyphs / confirm-back mapping. 180 Godot checks passed (39 baseline failures); no rendered or physical-controller test. Review pending.
 - [ ] **PLAY-07 [Review]** Crowded choices in [#25](https://github.com/myopic-menace/envoy-game/pull/25): run an actual conversation at Deck size with both fonts and sizes; no overlap, missed focus, or off-page touch.
 - [ ] **PLAY-08 [Review]** Travel and Close in [#26](https://github.com/myopic-menace/envoy-game/pull/26): check visible rows, scroll, empty list, tap selection and controller parity.
 - [ ] **PLAY-09 [Check]** Consequence confirmation: long choice text fits; cancel leaves flags unchanged; confirm applies exactly once even with fast-forward or key repeat.
