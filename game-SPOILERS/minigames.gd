@@ -21,21 +21,21 @@ const C_GOOD := Color("86dccb")
 const C_BAD := Color("efa8c8")
 
 const INTRO := {
-	"pilot": ["Flight: docking", "Bring the ship to rest inside each docking ring.\n\nLeft stick: thrust. There is no air, so you keep drifting.\nHold A: brake.\n\nArrive slowly. Hitting rock costs time."],
-	"walk": ["Spacewalk: hull repair", "Three hull panels are damaged. Repair each, then return to the airlock.\n\nLeft stick: thruster puffs (uses propellant).\nHold B: brake (uses more).\nA at a panel: start the repair, then press A when the needle is in the green.\n\nSmall puffs. Let yourself drift."],
+	"pilot": ["Flight: docking", "Bring the ship to rest inside each docking ring.\n\n{steer}: thrust. There is no air, so you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Hitting rock costs time."],
+	"walk": ["Spacewalk: hull repair", "Three hull panels are damaged. Repair each, then return to the airlock.\n\n{steer}: thruster puffs (uses propellant).\nHold {brake}: brake (uses more).\n{A} at a panel: start the repair, then press {A} when the needle is in the green.\n\nSmall puffs. Let yourself drift."],
 	"debate": ["Debate practice", "The motion: 'A guest must always finish what is on their plate.'\nInstructor Odile argues for. You argue against.\n\nEach turn, pick the reply that answers what she actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
-	"land": ["Mountain approach", "Kiran's courier, your hands. Bring her to rest inside each marker ring on the way up the valley.\n\nLeft stick: thrust. The air is thin: you keep drifting.\nHold A: brake.\n\nArrive slowly. Clipping rock costs time."],
+	"land": ["Mountain approach", "Kiran's courier, your hands. Bring her to rest inside each marker ring on the way up the valley.\n\n{steer}: thrust. The air is thin: you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Clipping rock costs time."],
 	"song1": ["The dusk song", "Noor has cut the song into phrases and marked the ones she is sure of.\n\nWork out what the new phrase says from the pattern. Three phrases."],
 	"song2": ["The Choir", "It is speaking slowly, for you. Noor writes each phrase as it comes.\n\nWork out what the new phrase says. Three phrases."],
-	"dive": ["The descent", "Three of Quillon's recorders hang on lines in the kelp. Read each one, then return to the bell.\n\nLeft stick: suit jets (uses air).\nHold B: brake (uses more).\nA at a recorder: take the reading, and press A again as the needle crosses the band."],
-	"cook": ["The Great Pot", "Six steps to a stew. For each one, press A as the spoon crosses the bright band.\n\nThe band gets narrower. Odo gets louder. Do not look at Odo."],
-	"skiff": ["The Canyon Run", "Bring the skiff to rest inside each gate, three in all. Fastest time wins.\n\nLeft stick: lean on the wind. You keep drifting.\nHold A: brake.\n\nRocks cost three seconds each. They do not move for anyone."],
-	"tumble": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. A: take them."],
-	"tumblep": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. A: take them."],
+	"dive": ["The descent", "Three of Quillon's recorders hang on lines in the kelp. Read each one, then return to the bell.\n\n{steer}: suit jets (uses air).\nHold {brake}: brake (uses more).\n{A} at a recorder: take the reading, and press {A} again as the needle crosses the band."],
+	"cook": ["The Great Pot", "Six steps to a stew. For each one, press {A} as the spoon crosses the bright band.\n\nThe band gets narrower. Odo gets louder. Do not look at Odo."],
+	"skiff": ["The Canyon Run", "Bring the skiff to rest inside each gate, three in all. Fastest time wins.\n\n{steer}: lean on the wind. You keep drifting.\nHold {A}: brake.\n\nRocks cost three seconds each. They do not move for anyone."],
+	"tumble": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. {A}: take them."],
+	"tumblep": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. {A}: take them."],
 	"gdebate": ["The Speaking", "The motion: 'The canyon wall is unregistered ground, and may be claimed.'\nFactor Vesh speaks for. You speak against.\n\nAnswer what he actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
 	"lumen": ["The recordings", "Each clip shows a light pattern, and what was happening when it was made. Nobody from Camp Fern is in any of them.\n\nWork out what the new pattern says. Three clips."],
 	"vault": ["The spiral wall", "A few marks, cut deep, repeated in different orders. Beside each group there is a small carved picture. Whoever made this wanted it read.\n\nWork out what each new line says. Three lines."],
-	"shoals": ["The Shoals", "Ice and rock, all of it drifting. Three legs: out, in close beside the tug, and home with her on the line.\n\nLeft stick: thrust. You keep drifting.\nHold A: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
+	"shoals": ["The Shoals", "Ice and rock, all of it drifting. Three legs: out, in close beside the tug, and home with her on the line.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
 	"fdebate": ["The Floor", "The question: what becomes of the Outreach Service.\nDelegate Voss and Delegate Tanaka will each put two questions.\n\nAnswer what they actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
 	"translate": ["Translation", "You'll see a few sentences in an unknown script with their meanings, then a new sentence.\n\nWork out what it says from the pattern. Four puzzles, getting harder."],
 }
@@ -102,13 +102,19 @@ func _skip() -> void:
 	main._sfx("ok", -8)
 	done = true
 
+func _intro_text() -> String:
+	var steer := "Arrow keys" if main.kb_mode else "Left stick"
+	# Esc cancels menus via _just(), but held braking reads the back action.
+	var brake: String = "X" if main.kb_mode else main._gl("B")
+	return main._gtxt(str(INTRO[kind][1]).replace("{steer}", steer).replace("{brake}", brake))
+
 func draw(c: CanvasItem) -> void:
 	call("_d_" + kind, c)
 	if phase == "intro":
 		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.08, 0.16, 0.72))
 		main._panel(c, Rect2(110, 70, 420, 250))
 		main._ctxt(c, 104, INTRO[kind][0], 20, C_AQUA)
-		main._wrap(c, Vector2(134, 136), 372, INTRO[kind][1], 14, C_TEXT)
+		main._wrap(c, Vector2(134, 136), 372, _intro_text(), 14, C_TEXT)
 		var x := 240.0
 		x += main._btn(c, Vector2(x, 298), "A", "Start")
 		main._btn(c, Vector2(x, 298), "B", "Cancel")
