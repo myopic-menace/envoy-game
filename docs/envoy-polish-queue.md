@@ -85,3 +85,9 @@ Keep player-facing updates spoiler-free. Use exact scenes, screenshots, and priv
 ## Execution loop
 
 Start with the most likely actual player harm, not a round-robin. Reproduce it, capture the smallest useful fixture, implement narrowly, and run the actual engine or platform path. Before a new draft, check open and merged work so only one person fixes a seam. Link evidence and tests, keep hardware limits explicit, and leave Claude a focused review. Review candidate counts each day, batch updates, and keep test saves and spoilers out of chat.
+
+## Dec. 18 sprint closeout
+
+- On #56 head `20c980450bb5f1d9e58b55c9847c246c849cf8ce`, applied #69 and #71 together to a disposable local copy. The changed source hunks matched uniquely. Pinned top-level Godot scripts and game data to #56's Git blobs before overlaying the two drafts; used previously staged assets. No branch or release was changed.
+- With Godot 4.4.1 and disposable user data: `tests/test_activity_intro_controls.gd` 180/180; `tests/test_minigame_intro_cancel.gd` 88/88; `tests/test_interactive_exits.gd` 81/81. Both activity drafts also passed their separate GitHub Release workflows. This is 349 focused headless checks, not a packaged-build or visual campaign run.
+- Next: reconcile #56 with main (including the visual refresh), choose which story and activity drafts to take, and validate one clean Linux export with a disposable existing save. Check controller input, a short route with backtracking, and save/reopen in a rendered game and on Deck when available. Do not treat the individual draft workflows as coverage for the combined build.
