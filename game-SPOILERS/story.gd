@@ -533,7 +533,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Tycho. Luna.", "set": ["origin=luna"], "to": "iv_why" }] }
 	n["iv_origin_known"] = { "who": "lind", "t": "For the record: home is {home}. You had a letter last night. You needn't look surprised, it's a small campus.", "to": "iv_why" }
 	n["iv_why"] = { "who": "hale", "t": "Four years ago you could have done anything. Why this?", "ch": [
-		{ "t": "I grew up on the stories where it goes wrong. I'd like to be in a better one.", "set": ["why=atone"], "to": "iv_why_a" },
+		{ "t": "I grew up on stories where it goes wrong. I'd like to be in a better one.", "set": ["why=atone"], "to": "iv_why_a" },
 		{ "t": "Someone helped my family once, and asked for nothing.", "set": ["why=kind"], "to": "iv_why_k" },
 		{ "t": "I want to know who else is out there.", "set": ["why=curious"], "to": "iv_why_c" }] }
 	n["iv_why_a"] = { "who": "ok", "t": "Then you'll be careful. Be careful that you're not ONLY careful. Nobody ever wrote a good story about a person who stayed on the step.", "to": "iv_creed" }
