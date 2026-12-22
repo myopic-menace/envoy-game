@@ -799,9 +799,14 @@ func _process(d: float) -> void:
 		St.OPEN: _u_open(d)
 		St.MINI:
 			if mini.update(d):
-				S["mg_" + mini.kind] = mini.result
-				nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
-				start_dialog("_mg")
+				if mini.cancelled:
+					# Cancel on the intro is not an attempt or a skip.
+					mini_next = ""
+					st = St.PLAY
+				else:
+					S["mg_" + mini.kind] = mini.result
+					nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
+					start_dialog("_mg")
 	if st != prev_st:
 		prev_st = st
 		st_t = 0.0
