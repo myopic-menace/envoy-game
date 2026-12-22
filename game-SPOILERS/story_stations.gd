@@ -150,9 +150,11 @@ static func nodes() -> Dictionary:
 		{ "t": "We go where we are asked.", "to": "cs_th_asked" },
 		{ "t": "You'd have cut down a forest with people in it.", "if": "verdance_done & !verdance==cleared", "set": ["th_accuse"], "to": "cs_th_accuse" },
 		{ "t": "I signed the ruling. You still asked for the concession.", "if": "verdance_done & verdance==cleared", "set": ["th_accuse"], "to": "cs_th_accuse_cleared" },
-		{ "t": "You sell people the thing that harms them. Politely.", "if": "!verdance_done", "set": ["th_accuse"], "to": "cs_th_accuse_general" }] }
+		{ "t": "You sell people the thing that harms them. Politely.", "if": "!verdance_done", "set": ["th_accuse"], "to": "cs_th_accuse_general" },
+		{ "t": "There's a third way to do it. I met her by the notices.", "if": "wn_met", "to": "cs_th_went" }] }
 	n["cs_th_honest"] = { "who": "thessaly", "bg": "two_envoys", "t": "...I had six replies prepared, Ambassador, and none of them was to that. Thank you. I will tell you what keeps me awake, then, since we are trading: that my people cannot tell the difference between a price and a value, and I am paid not to teach them.", "to": "cs_th_3" }
 	n["cs_th_asked"] = { "who": "thessaly", "bg": "two_envoys", "t": "They ask because your first ambassadors taught them that asking works. A people who have learned to ask Earth are a people who have learned something about themselves. I don't say it is a bad lesson. I say it is yours, and you wrote it.", "to": "cs_th_3" }
+	n["cs_th_went"] = { "who": "thessaly", "bg": "two_envoys", "t": "The Went. Yes. Three peoples out here with ships, and one of them wants nothing. We sent them a factor once. He was gone a year. He came back with a bowl he had made himself, and he will not tell us what it cost. I think of them when I cannot sleep. I believe they sleep very well.", "to": "cs_th_3" }
 	n["cs_th_accuse"] = { "who": "thessaly", "bg": "two_envoys", "t": "Yes. And been stopped, by you, at no cost to yourselves. It is very comfortable to be the conscience and never the purse. I don't resent it. I only note who pays for the tea.", "to": "cs_th_3" }
 	n["cs_th_accuse_cleared"] = { "who": "thessaly", "bg": "two_envoys", "t": "We did. Yours is the signature that made it lawful, not the hand that drew the boundary. I don't confuse the two. I don't think either of us gets to put the paper down.", "to": "cs_th_3" }
 	n["cs_th_accuse_general"] = { "who": "thessaly", "bg": "two_envoys", "t": "Politeness can hide a price. So can a gift. It is very comfortable to be the conscience and never the purse. I don't resent it. I only note who pays for the tea.", "to": "cs_th_3" }
@@ -198,8 +200,10 @@ static func nodes() -> Dictionary:
 	n["mx_il_1"] = { "who": "ilve", "set": ["mx_met_ilve", "j:mx_p_ilve"], "t": "Ambassador! Forgive me. Ilve, clerk, third desk. I was to meet you with the tray, and then the tray had a card on it, and the card said nobody was to meet you. I'm so sorry. I'm carrying nine ledgers. I only have the two arms.", "to": "mx_il_hub" }
 	n["mx_il_hub"] = { "who": "ilve", "t": "Is there anything the Ambassador requires?", "ch": [
 		{ "t": "Give me half of those.", "to": "mx_il_help" },
+		{ "t": "Who's the visitor with the jar?", "if": "wn_mx & !mx_il_jar", "set": ["mx_il_jar"], "to": "mx_il_jar" },
 		{ "t": "Who consigned Lot 9?", "to": "mx_il_ask" },
 		{ "t": "Carry on, Ilve.", "to": "" }] }
+	n["mx_il_jar"] = { "who": "ilve", "t": "One of the Went. She bought a button, for the exact price, and she's signed for nothing. There's no form for somebody who doesn't owe us anything. First desk has gone to lie down.", "to": "mx_il_hub" }
 	n["mx_il_ask"] = { "who": "ilve", "t": "I couldn't possibly say. The consignor's name is confidential. It's in the fourth ledger from the top. Which I can't reach. Because of the other eight. I couldn't possibly say.", "to": "" }
 	n["mx_il_help"] = { "who": "ilve", "set": ["mx_irregular"], "t": [
 		"Oh. Nobody has ever... thank you. That one's Lot 9's consignment. Since you are holding it, and since it has fallen open: consignor 'W.', a drifter pilot. Salvage licence for Tessera: none.",
@@ -339,8 +343,9 @@ static func nodes() -> Dictionary:
 		"A whole world? With weather? ...Go on, then. ...It RAINS? On purpose? All right. That's worth a chart. A real one. Not the treasure ones.",
 		"Mum drew this from Wynn's log, the last run. Three mountains and a sun with a hoop on it. Wynn says don't go. Wynn says there's gardens and nobody in them and it's the quietest place she ever stood. I think it sounds nice."], "to": "" }
 	n["mr_fl_again"] = { "who": "flea", "t": "That one's real. Don't lose it. And don't go. Or go and tell me. One of those.", "to": "" }
-	n["emr_otti"] = { "branch": [["mr_rescued", "mr_ot_after"], ["", "mr_ot_wait"]] }
+	n["emr_otti"] = { "branch": [["wn_mr & mr_rescued & !mr_ot_w", "mr_ot_went"], ["mr_rescued", "mr_ot_after"], ["", "mr_ot_wait"]] }
 	n["mr_ot_wait"] = { "who": "otti", "t": "Stew's on. No, not for you; not yet. Six bowls out, see? I've put them out, so they have to come back. That's how it works. You go and see Tumm. I'll put out a seventh.", "to": "" }
+	n["mr_ot_went"] = { "who": "otti", "set": ["mr_ot_w"], "t": "That one with the jar? Comes by every year or so. Eats nothing till she's mended something. I don't hold with it. I put a bowl out for her all the same, and she puts it back, clean. That's eleven years we've been having the same argument. I'd miss it.", "to": "" }
 	n["mr_ot_after"] = { "who": "otti", "t": "Sit, sit. Stew. No, it isn't for sale; nothing I cook is for sale; you eat, and tomorrow you fix something. That's the price. You fixed six people today. You're paid up till spring.", "to": "" }
 	n["emr_wynn"] = { "branch": [["mr_wynn & mr_rescued & !mr_wy_c", "mr_wy_2"], ["mr_wynn", "mr_wy_again"], ["mr_rescued", "mr_wy_1"], ["", "mr_wy_0"]] }
 	n["mr_wy_0"] = { "who": "wynn", "set": ["j:mr_p_wynn"], "t": "You're what Mags got for 'any ship'. Good. There's a slab of ice the size of this bar at the second marker, and it turns the wrong way. Go under it. ...It should be me. I know it. Everyone's too kind to say so.", "ch": [

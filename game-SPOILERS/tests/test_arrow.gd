@@ -22,7 +22,8 @@ const NOISE := ["pt", "sn", "ak", "vis", "lg", "here", "sl", "vc", "nw", "name",
 # Places with the star-map line that sets the course for each.
 const BIG := [["sedge", "sedge_go"], ["oum", "u_go"], ["kiln", "k_go"], ["halcyon", "h_go"], ["gala", "g_go"], ["verdance", "vd_go"]]
 const SMALL := [["tycho", "ty_go"], ["quiet", "qm_go"], ["brink", "bk_go"], ["ember", "em_go"], ["concord", "cs_go"], ["exchange", "mx_go"], ["mags", "mr_go"]]
-const LAST := [["earth", "ea_go"], ["tessera", "tz_go"]]
+const LAST := [["went", "wn_go"], ["earth", "ea_go"], ["tessera", "tz_go"]]
+const LAST_B := [["earth", "ea_go"], ["tessera", "tz_go"], ["went", "wn_go"]]
 
 var fails := 0
 var checks := 0
@@ -603,7 +604,7 @@ func _t() -> void:
 	var seeds := int(OS.get_environment("ENVOY_ARROW_SEEDS")) if OS.get_environment("ENVOY_ARROW_SEEDS") != "" else 4
 	var first := int(OS.get_environment("ENVOY_ARROW_FIRST")) if OS.get_environment("ENVOY_ARROW_FIRST") != "" else 1
 	for n in range(first, first + seeds):
-		play("free player %d" % n, shuffled(999 + n), LAST)
+		play("free player %d" % n, shuffled(999 + n), LAST if n % 2 else LAST_B)
 	for m in odd:
 		print("%4d x %s" % [odd[m], m])
 	if looks > 0:

@@ -779,7 +779,7 @@ func _t() -> void:
 	var seeds := int(OS.get_environment("ENVOY_MISSION_SEEDS")) if OS.get_environment("ENVOY_MISSION_SEEDS") != "" else 2
 	var first := int(OS.get_environment("ENVOY_MISSION_FIRST")) if OS.get_environment("ENVOY_MISSION_FIRST") != "" else 1
 	for n in range(first, first + seeds):
-		play("free player %d" % n, shuffled(1999 + n), LAST)
+		play("free player %d" % n, shuffled(1999 + n), LAST if n % 2 else LAST_B)
 	aging = false
 	ok(aged >= 1000 and flaws == 0, "an older save taken at any of %d moments of %d whole games settles to the same missions and the same arrow (%d differences)" % [aged, seeds + 2, flaws])
 	ok(aged_apart >= aged / 2 and aged_added >= aged / 4, "and that was no empty comparison: at %d of those moments the older save differed before it was settled, at %d it lacked a mission added since" % [aged_apart, aged_added])

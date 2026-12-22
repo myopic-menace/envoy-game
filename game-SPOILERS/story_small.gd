@@ -71,6 +71,7 @@ static func nodes() -> Dictionary:
 		{ "t": "MAGS' REST: 'Tug adrift. You'll do.'", "if": "!mags_done", "to": "mr_go" },
 		{ "t": "THE MERIDIAN EXCHANGE: 'Lot 9.'", "if": "!exchange_done", "to": "mx_go" },
 		{ "t": "CONCORD STATION: 'Envoy Thessaly requests the pleasure.'", "if": "worlds>=1 & !concord_done", "to": "cs_go" },
+		{ "t": "Where there is no light at all: 'You need not.'", "if": "worlds>=2 & wn_met | worlds>=3 & !went_done", "to": "wn_go" },
 		{ "t": "Back.", "to": "" }] }
 
 
@@ -97,9 +98,11 @@ static func nodes() -> Dictionary:
 		"Eleven years I've kept this relay. Nineteen days out, nineteen back, and one old woman in the middle seeing that nothing's dropped. They're replacing me with a box next month. That's not why I asked you."], "to": "ty_ha_hub" }
 	n["ty_ha_hub"] = { "who": "halima", "t": "Sit. The chair's only for me, but I've a crate.", "ch": [
 		{ "t": "Eleven years, alone?", "if": "!ty_alone", "set": ["ty_alone"], "to": "ty_ha_alone" },
+		{ "t": "Do you ever get a message that isn't for anyone?", "if": "ty_alone & !ty_dark", "set": ["ty_dark"], "to": "ty_ha_dark" },
 		{ "t": "Then why did you ask me?", "to": "ty_ha_why" },
 		{ "t": "I'll look round, if I may.", "to": "" }] }
 	n["ty_ha_alone"] = { "who": "halima", "t": "Alone? I've four thousand people's letters going through my kitchen. I know whose mother is ill and whose garden's flooded. I've never been so crowded in my life. I simply don't have to feed any of them.", "to": "" }
+	n["ty_ha_dark"] = { "who": "halima", "t": "One. Every spring, in no language I've got. It sounds like somebody counting. It goes by out past the relay, forty little gaps in the stars, nose to tail, no lamps. I flash the dish at them. They've never once flashed back. But they do dip, all forty, one after another. It takes ten minutes.", "to": "ty_ha_hub" }
 	n["ty_ha_why"] = { "who": "halima", "set": ["ty_asked", "j:ty_r_held"], "t": [
 		"Because I've been doing something for eleven years that isn't in the manual, and the box won't do it, and I can't decide whether that's a loss or a mercy.",
 		"Sometimes a message comes through for one of you: a death, a house burned down. And I look at the log, and that ambassador is nineteen days away in the middle of stopping a war. So I hold it. Three days. Five. Until the work's done.",

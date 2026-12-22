@@ -32,6 +32,7 @@ func run() -> void:
 		["mx_m", "exchange", "mx_met_maris", {"vdock":"x", "vcorr":"r0", "voffice":"maris"}],
 		["mr_m", "mags", "mr_met_mags", {"ddock":"x", "dcorr":"r0", "doffice":"mags"}],
 		["tz_m", "tessera", "tz_table", {"tessera":"table"}],
+		["wn_m", "went", "wn_met_swept", {"went_lead":"x", "went_table":"swept"}],
 	]
 	for spec in specs:
 		var pid := str(spec[0])
