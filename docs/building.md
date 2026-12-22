@@ -11,7 +11,7 @@ godot --path game-SPOILERS                         # play
 
 ## Release checks
 
-After import on Linux, run `python3 tools/check_release.py` from the repository root with Godot 4.4.1 on PATH or set GODOT to its absolute path. This runs every suite (20) with separate disposable profiles. Without a screen, `tests.gd` sizes the window to the Deck's 1280 x 800 so text-fit checks measure correctly. Use this runner for save tests because some suites erase test slots. Scene tests use a fixed 60 Hz simulation for scripted button timing. The player suite loads a synthetic save made with the v1.3.8 writer, saves again and checks progress and replay history.
+After import on Linux, run `python3 tools/check_release.py` from the repository root with Godot 4.4.1 on PATH or set GODOT to its absolute path. This runs every suite (21) with separate disposable profiles. Without a screen, `tests.gd` sizes the window to the Deck's 1280 x 800 so text-fit checks measure correctly. Use this runner for save tests because some suites erase test slots. Scene tests use a fixed 60 Hz simulation for scripted button timing. The player suite loads a synthetic save made with the v1.3.8 writer, saves again and checks progress and replay history.
 
 Pull requests changing the game, tools or release workflow build a candidate using the complete repository. The workflow checks import logs, runs the suites, exports and launches the packaged game from a fresh folder. Download the Envoy-Linux artifact within a day for hardware testing (it is kept for one day to save Actions storage). Pull requests cannot publish a release.
 
@@ -31,9 +31,21 @@ Each test is a scene in `game-SPOILERS/tests/` whose script extends `main.gd`. R
 ENVOY_TEST=1 xvfb-run -a godot --path game-SPOILERS res://tests/test_135.tscn
 ```
 
-Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`, `test_136` (saves, menus, suits), `test_wren` (galley suppers). `test_wardrobe` is a scene too. Script tests run as `godot --headless --path game-SPOILERS --script tests/<name>.gd`: `test_choice_paging`, `test_map_touch`, `test_map_exits`, `test_pause_navigation`, `test_player_edges`, `test_door_cues`, `test_save_generation_validation`, `test_interactive_exits`, `test_arrival_hint_alignment`, `test_arrival_waypoints`. Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). The player suite also runs independently via `python3 tools/check_player_edges.py`.
+Suites: `test_135`, `test_135b`, `widths` (every choice fits the 530 px box), `test_134`, `test_rv`, `test_rv2`, `test_136` (saves, menus, suits), `test_wren` (galley suppers), `test_arrow` and `test_missions` (see "Missions and the arrow" below). `test_wardrobe` is a scene too. Script tests run as `godot --headless --path game-SPOILERS --script tests/<name>.gd`: `test_choice_paging`, `test_map_touch`, `test_map_exits`, `test_pause_navigation`, `test_player_edges`, `test_door_cues`, `test_save_generation_validation`, `test_interactive_exits`, `test_arrival_hint_alignment`, `test_arrival_waypoints`. Each ends with `DONE fails=0` (`WIDTH DONE bad=0` for widths). The player suite also runs independently via `python3 tools/check_player_edges.py`.
 
 Testing tips: in dialogue tests set `choice_t = 0` before confirming a choice; a `!warp` takes a few hundred frames; `test_135b` sets `fx_off = false` to test fades.
+
+## Missions and the arrow
+
+The compass arrow, "Just tell me where to go" and the map's Exits list come from one mechanism in `main.gd` (the block headed "guidance"). It reads the story data, so a new place or mission needs data, never a special case in the engine:
+
+- A mission is a dictionary in a story file's `missions()`. Besides `title` and `text` it may carry `opt` (a side mission), `steps` (conditions to meet first, in order), `done` (a condition that completes it by itself), `then` (the mission that starts when `done` is met) and `until` (a condition after which a side mission can no longer be done). A mission with no `done` is completed by an `md:<id>` effect in the story. Each mission belongs to a place (`w`), set from the file it is in.
+- The arrow works out what the tracked mission needs next, finds everything in the world whose conversation can bring that about in the state the game is in, and routes there through doors and through any conversation that ends by taking you somewhere. A mission whose next need is not listed as a step can leave the arrow guessing, and `test_arrow` fails when that happens.
+- In `maps.json`, an entity that takes you somewhere by conversation (a hatch, a ferry, a lift) has a `way` name, used in Quill's directions and in the Exits list. A map whose name wants "the" in a sentence has `"the": true`.
+- A line of Quill's own marked `"urgent": true` is spoken as soon as its branch condition holds, without the player asking.
+- Leaving a place completes or sets aside its missions (`_close_world`), and loading a save does the same for saves from earlier versions (`_settle_missions`).
+
+`test_arrow` plays the whole game doing only what the arrow says, then as a thorough player and as random ones (`ENVOY_ARROW_SEEDS=40` for more of them, `ENVOY_ARROW_FIRST=17 ENVOY_ARROW_SEEDS=1` to replay the 17th alone, `ENVOY_ARROW_LOG=1` to print every move). `test_missions` covers the life of a mission and loads an older save at every moment of four whole games (`ENVOY_MISSION_SEEDS` and `ENVOY_MISSION_FIRST` work the same way). Run both after any change to the story's missions, conversations or maps.
 
 ## Make a build
 

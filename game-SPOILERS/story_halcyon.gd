@@ -10,9 +10,10 @@ static func missions() -> Dictionary:
 		"h_m_council": { "title": "The raft council", "text": "'Something below us is singing. Our children have started singing back.' Matron Ovessa sits in the pearl dome at the centre of Halcyon, north across the bridges from the landing raft." },
 		"h_m_listen": { "title": "Who hears it", "text": "Talk to the people this is happening to. A father in the sail loft, south of the dome. The harbourmaster on the west raft. An old scholar of the wind-harps, by the dome. And the children, who are at the Singing Dock on the east side, where they are not supposed to be." },
 		"h_m_song": { "title": "What it says", "text": "Noor is at the Singing Dock with her recorders. The song rises at dusk. Somebody should find out what it says before anybody decides what to do about it." },
-		"h_m_dive": { "title": "Below", "text": "The diving bell hangs at the east end of the Singing Dock. Harbourmaster Tuck has the key and Matron Ovessa has the say." },
-		"h_m_decide": { "title": "Speak to the council", "text": "You know what the song says and who is singing it. Matron Ovessa will call the council when you ask." },
-		"h_m_stone": { "title": "The tied stone", "text": "On the sea floor west of the bell line there is a carved stone with rope on it. The knots are a sailmaker's." },
+		"h_m_matron": { "done": "h_bell_ok", "title": "What the Matron should hear", "text": "Noor has the first phrase, and it is a greeting. Matron Ovessa should hear that before anyone decides anything: the pearl dome, at the centre of Halcyon." },
+		"h_m_dive": { "steps": ["h_bell_key"], "title": "Below", "text": "The diving bell hangs at the east end of the Singing Dock. Harbourmaster Tuck has the key and Matron Ovessa has the say." },
+		"h_m_decide": { "done": "halcyon", "title": "Speak to the council", "text": "You know what the song says and who is singing it. Matron Ovessa will call the council when you ask." },
+		"h_m_stone": { "opt": true, "done": "h_qu_stone", "title": "The tied stone", "text": "On the sea floor west of the bell line there is a carved stone with rope on it. The knots are a sailmaker's." },
 	}
 
 static func journal() -> Dictionary:
@@ -241,7 +242,7 @@ static func nodes() -> Dictionary:
 	n["h_song_skip"] = { "who": "sys", "bg": "singing_dock", "t": "Dusk. Light comes up out of the water, then the sound. Noor works for two hours without looking up, muttering, crossing out. The children hum along. One of them corrects her, and is right.", "to": "h_song_done" }
 	n["h_song_after"] = { "branch": [["mg_song1>=1", "h_song_good"], ["", "h_song_done"]] }
 	n["h_song_good"] = { "who": "noor", "t": "You've got an ear. You always did; you hid it behind the ethics marks. That's the grammar. Now the whole phrase.", "to": "h_song_done" }
-	n["h_song_done"] = { "who": "noor", "bg": "singing_dock", "set": ["h_tr1", "j:h_r_song1", "md:h_m_song"], "t": [
+	n["h_song_done"] = { "who": "noor", "bg": "singing_dock", "set": ["h_tr1", "j:h_r_song1", "md:h_m_song", "m:h_m_matron"], "t": [
 		"There. 'We hear the small ones above. We hear the small ones sing. Are the small ones above afraid?' And again. And again. Every night for a season.",
 		"It's not a lure, {name}. It's 'hello, are you all right?' And the only ones who've answered are seven. Somebody enormous has been knocking very politely on the bottom of this city, and the grown-ups have been hiding behind the furniture."], "to": "h_song_done2" }
 	n["h_song_done2"] = { "who": "quill", "t": "I'd like it noted that I identified structure first. I'd also like it noted that I couldn't have done the rest. The Matron should hear this. And then, I think, we should go and say hello properly.", "to": "" }

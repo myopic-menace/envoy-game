@@ -11,8 +11,8 @@ extends RefCounted
 static func missions() -> Dictionary:
 	return {
 		"vd_m_arrive": { "title": "Camp Fern", "text": "The Service asks for a ruling under the Open Worlds Convention: are the Lumen of Verdance people? The station director, Dr Ansah, is in the comms hut at the north end of camp." },
-		"vd_m_evidence": { "title": "What would count", "text": "Look for yourself. The lab (Okafor and six years of recordings), the quarters (Dr Lindholm), the mess (Bao). East of camp: the observation hide by the ringed garden, the platform tree, a heap of stones at the foot of a great tree, and whatever is in the roots to the north-east. Surveyor Thane is camped across the stream, south of the landing pad. He is waiting for you." },
-		"vd_m_rule": { "title": "The ruling", "text": "When you are ready, tell Surveyor Thane, in the blue tent south of the landing pad. Once it is sealed it is final, for both the Coalition and the Meridian." },
+		"vd_m_evidence": { "steps": ["vd_e_garden", "vd_e_lang", "vd_ev>=3", "vd_arch"], "title": "What would count", "text": "Look for yourself. The lab (Okafor and six years of recordings), the quarters (Dr Lindholm), the mess (Bao). East of camp: the observation hide by the ringed garden, the platform tree, a heap of stones at the foot of a great tree, and whatever is in the roots to the north-east. Surveyor Thane is camped across the stream, south of the landing pad. He is waiting for you." },
+		"vd_m_rule": { "done": "verdance", "title": "The ruling", "text": "When you are ready, tell Surveyor Thane, in the blue tent south of the landing pad. Once it is sealed it is final, for both the Coalition and the Meridian." },
 	}
 
 static func journal() -> Dictionary:

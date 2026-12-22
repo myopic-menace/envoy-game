@@ -10,9 +10,9 @@ extends RefCounted
 
 static func missions() -> Dictionary:
 	return {
-		"g_m_arrive": { "title": "The Thousand-Stall Fair", "text": "The request came from Nim Canyon: 'We are told we may win if we are taller. Please send someone tall.' The Grand Marshal is outside the big top, north up the striped carpet. The burrows are in the canyon wall, west of the fairground." },
-		"g_m_prepare": { "title": "Best of four", "text": "The Claim Match: the Great Pot, the Canyon Run, Tumble, and the Speaking. The burrow must win three; a tie goes to the claimant. Worth seeing first: Head Judge Wamba (pavilion, west side), Chef Odo and Bix (cook tent, east), Tully (skiff garage, south-east), Fenn (workshop in the canyon wall), Factor Vesh (blue caravan, south-west). When you're ready, tell the Grand Marshal." },
-		"g_m_ledger": { "title": "Before Marshal Gubb", "text": "'Regulation stature' was added to fair-law three hundred and six years ago. The First Ledger is older than that. It is in the Head Judge's room, on the shelf at the far left, and nobody consults it." },
+		"g_m_arrive": { "steps": ["g_met_bolo"], "title": "The Thousand-Stall Fair", "text": "The request came from Nim Canyon: 'We are told we may win if we are taller. Please send someone tall.' The Grand Marshal is outside the big top, north up the striped carpet. The burrows are in the canyon wall, west of the fairground." },
+		"g_m_prepare": { "steps": ["g_met_wamba", "g_met_fenn"], "title": "Best of four", "text": "The Claim Match: the Great Pot, the Canyon Run, Tumble, and the Speaking. The burrow must win three; a tie goes to the claimant. Worth seeing first: Head Judge Wamba (pavilion, west side), Chef Odo and Bix (cook tent, east), Tully (skiff garage, south-east), Fenn (workshop in the canyon wall), Factor Vesh (blue caravan, south-west). When you're ready, tell the Grand Marshal." },
+		"g_m_ledger": { "opt": true, "title": "Before Marshal Gubb", "text": "'Regulation stature' was added to fair-law three hundred and six years ago. The First Ledger is older than that. It is in the Head Judge's room, on the shelf at the far left, and nobody consults it." },
 	}
 
 static func journal() -> Dictionary:

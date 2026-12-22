@@ -11,7 +11,7 @@ const PLACES := ["tessera"]
 
 static func missions() -> Dictionary:
 	return {
-		"tz_m": { "title": "Tessera", "text": "Nobody asked you to come. A city of terraces and ringed gardens, kept perfectly, with nobody in it. Sefa Tuilagi is with you, for the second half of what the Service promised him. A table is laid, up the street." },
+		"tz_m": { "steps": ["tz_table", "tz_told"], "done": "tessera_done", "title": "Tessera", "text": "Nobody asked you to come. A city of terraces and ringed gardens, kept perfectly, with nobody in it. Sefa Tuilagi is with you, for the second half of what the Service promised him. A table is laid, up the street." },
 	}
 
 static func journal() -> Dictionary:
