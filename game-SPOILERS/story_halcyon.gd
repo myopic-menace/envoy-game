@@ -10,9 +10,10 @@ static func missions() -> Dictionary:
 		"h_m_council": { "title": "The raft council", "text": "'Something below us is singing. Our children have started singing back.' Matron Ovessa sits in the pearl dome at the centre of Halcyon, north across the bridges from the landing raft." },
 		"h_m_listen": { "title": "Who hears it", "text": "Talk to the people this is happening to. A father in the sail loft, south of the dome. The harbourmaster on the west raft. An old scholar of the wind-harps, by the dome. And the children, who are at the Singing Dock on the east side, where they are not supposed to be." },
 		"h_m_song": { "title": "What it says", "text": "Noor is at the Singing Dock with her recorders. The song rises at dusk. Somebody should find out what it says before anybody decides what to do about it." },
-		"h_m_dive": { "title": "Below", "text": "The diving bell hangs at the east end of the Singing Dock. Harbourmaster Tuck has the key and Matron Ovessa has the say." },
-		"h_m_decide": { "title": "Speak to the council", "text": "You know what the song says and who is singing it. Matron Ovessa will call the council when you ask." },
-		"h_m_stone": { "title": "The tied stone", "text": "On the sea floor west of the bell line there is a carved stone with rope on it. The knots are a sailmaker's." },
+		"h_m_matron": { "done": "h_bell_ok", "title": "What the Matron should hear", "text": "Noor has the first phrase, and it is a greeting. Matron Ovessa should hear that before anyone decides anything: the pearl dome, at the centre of Halcyon." },
+		"h_m_dive": { "steps": ["h_bell_key"], "title": "Below", "text": "The diving bell hangs at the east end of the Singing Dock. Harbourmaster Tuck has the key and Matron Ovessa has the say." },
+		"h_m_decide": { "done": "halcyon", "title": "Speak to the council", "text": "You know what the song says and who is singing it. Matron Ovessa will call the council when you ask." },
+		"h_m_stone": { "opt": true, "done": "h_qu_stone", "title": "The tied stone", "text": "On the sea floor west of the bell line there is a carved stone with rope on it. The knots are a sailmaker's." },
 	}
 
 static func journal() -> Dictionary:
@@ -73,7 +74,7 @@ static func nodes() -> Dictionary:
 	n["h_comms1"] = { "who": "sys", "t": "The long-range set. A note from Noor, four days old: '{name}. Survey has me two systems from Halcyon doing tide tables. TIDE TABLES. If anything there so much as squeaks, call me.'", "to": "" }
 	n["h_comms2"] = { "who": "sys", "t": "The long-range set. Noor's skiff is moored off the Singing Dock; its beacon reads: 'SURVEY VESSEL TERN. DO NOT TOUCH THE RECORDERS. THIS MEANS YOU, QUILL.'", "to": "" }
 	n["h_qs"] = { "branch": [["", "eh_quill"]] }
-	n["eh_quill"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["eh_quill"] = { "who": "quill", "t": "Yes, Ambassador? I was counting beats. I can stop. I'd rather not.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "What do you make of it?", "to": "h_q_think" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
@@ -159,7 +160,7 @@ static func nodes() -> Dictionary:
 	n["h_so_asked"] = { "who": "sorrel", "t": [
 		"...Nobody's said it that way round. Yes. It asked. I couldn't answer; I don't have the words, I only have the feeling of the words.",
 		"I went down the ladder because I was angry. I stayed because it showed me how big the sea is. All of it. And I was in it, and I was all right. I'm not afraid of the water any more. They think it took something from me. It only took that."], "to": "h_so_2" }
-	n["h_so_what"] = { "who": "sorrel", "t": "Nothing happened TO me. I went. I listened. I came back. The council has asked me that eleven times and written 'calm' in the roll each time, as if it were a symptom.", "to": "h_so_2" }
+	n["h_so_what"] = { "who": "sorrel", "t": "Nothing happened TO me. I went. I listened. I came back. The council has asked me that six times and written 'calm' in the roll each time, as if it were a symptom.", "to": "h_so_2" }
 	n["h_so_2"] = { "who": "sorrel", "t": "The little ones will keep going down whatever the council says. You know that. I'd rather someone went with them who knows the ladder. I know the ladder. Nobody's asked me that either.", "ch": [
 		{ "t": "Would you take them, if it were allowed?", "set": ["h_sorrel_guide"], "to": "h_so_guide" },
 		{ "t": "I'll remember that.", "to": "" }] }
@@ -241,7 +242,7 @@ static func nodes() -> Dictionary:
 	n["h_song_skip"] = { "who": "sys", "bg": "singing_dock", "t": "Dusk. Light comes up out of the water, then the sound. Noor works for two hours without looking up, muttering, crossing out. The children hum along. One of them corrects her, and is right.", "to": "h_song_done" }
 	n["h_song_after"] = { "branch": [["mg_song1>=1", "h_song_good"], ["", "h_song_done"]] }
 	n["h_song_good"] = { "who": "noor", "t": "You've got an ear. You always did; you hid it behind the ethics marks. That's the grammar. Now the whole phrase.", "to": "h_song_done" }
-	n["h_song_done"] = { "who": "noor", "bg": "singing_dock", "set": ["h_tr1", "j:h_r_song1", "md:h_m_song"], "t": [
+	n["h_song_done"] = { "who": "noor", "bg": "singing_dock", "set": ["h_tr1", "j:h_r_song1", "md:h_m_song", "m:h_m_matron"], "t": [
 		"There. 'We hear the small ones above. We hear the small ones sing. Are the small ones above afraid?' And again. And again. Every night for a season.",
 		"It's not a lure, {name}. It's 'hello, are you all right?' And the only ones who've answered are seven. Somebody enormous has been knocking very politely on the bottom of this city, and the grown-ups have been hiding behind the furniture."], "to": "h_song_done2" }
 	n["h_song_done2"] = { "who": "quill", "t": "I'd like it noted that I identified structure first. I'd also like it noted that I couldn't have done the rest. The Matron should hear this. And then, I think, we should go and say hello properly.", "to": "" }
@@ -276,14 +277,14 @@ static func nodes() -> Dictionary:
 	n["h_mask_again"] = { "who": "sys", "t": "The place where the mask was. A shell, left behind.", "to": "" }
 	n["eh_stone"] = { "branch": [["h_stone", "h_stone_again"], ["", "h_stone_1"]] }
 	n["h_stone_1"] = { "who": "sys", "t": [
-		"A stone the size of a house, dark glass and pale rock, cut all over with a spiral. You know the spiral. So does the fragment in your pocket, which has gone warm.",
+		"A stone the size of a house, dark glass and pale rock, cut all over with a spiral. You know the spiral. You have seen it on every piece of old glass the Service owns.",
 		"Kelp rope is tied round it: a dozen lines, each ending in a neat complicated knot. Some are rotted to threads. Some are newer. None is new."], "to": "h_stone_2" }
 	n["h_stone_2"] = { "who": "noor", "set": ["h_stone", "j:h_a_stone", "m:h_m_stone"], "t": [
 		"Those are storm-hitches. I've seen Corrin tie one this morning. {name}. The Auren tied these. Generations of them. They used to COME down here.",
 		"And look at the middle. There's a hollow. Thumb-sized. Empty. Something sat in that and somebody took it out."], "to": "h_stone_3" }
 	n["h_stone_3"] = { "branch": [["frag_gone & !frag_oum", "h_stone_nofrag"], ["", "h_stone_ch"]] }
 	n["h_stone_nofrag"] = { "who": "quill", "t": "The same size as the fragment we left on Sedge. I'm beginning to think there's a hollow like this on every world we've been asked to. I'd like that not to be true. I think it's true.", "to": "" }
-	n["h_stone_ch"] = { "who": "sys", "t": "The fragment would fit. It is almost pulling toward the hollow.", "ch": [
+	n["h_stone_ch"] = { "who": "sys", "t": "The fragment in your pocket has gone warm. It would fit. It is almost pulling toward the hollow.", "ch": [
 		{ "t": "Set it in the hollow. Just to see.", "to": "h_stone_set" },
 		{ "t": "Leave the stone as it is.", "to": "h_stone_leave" }] }
 	n["h_stone_set"] = { "who": "sys", "set": ["h_first"], "t": [
@@ -384,7 +385,7 @@ static func ending(s: Dictionary) -> Dictionary:
 		"duet":
 			title = "Duet"
 			c = [
-				["sys", "They go to the dock at dusk, the whole city, clipped to the rail like washing. The song comes up. Nobody runs. Ovessa, who has never sung a note outside a lullaby, clears her throat like a judge and sings four notes, a gap, and two rising.", "singing_dock"],
+				["sys", ("You go down first, alone, and take back what you asked for. The Choir does not ask why. It says: GOOD. Then they come to the dock at dusk, the whole city, clipped to the rail like washing. The song comes up." if s.get("h_asked_quiet", false) else "They go to the dock at dusk, the whole city, clipped to the rail like washing. The song comes up.") + " Nobody runs. Ovessa, who has never sung a note outside a lullaby, clears her throat like a judge and sings four notes, a gap, and two rising.", "singing_dock"],
 				["sys", "There is a silence under the sea you could walk on. Then every wind-harp in Halcyon rings at once, and the water under the city turns from blue to gold.", scene],
 				["sys", "The children are not allowed down the ladder. Not yet. They are allowed on the dock, with a bell on, at dusk, with a grown-up. Half the grown-ups turn out to have been wanting an excuse." + (" Ovessa has said 'not yet' about the ladder four times. Each time it is a little shorter." if s.get("h_part", false) else ""), scene],
 			]
@@ -394,7 +395,7 @@ static func ending(s: Dictionary) -> Dictionary:
 			title = "The Bridge Children"
 			scene = "bridge_children"
 			c = [
-				["sys", "The first morning, twenty children go down the ladder in twenty sailcloth harnesses, each on a line, each line in a parent's hands. Sorrel counts them down. Tuck counts them up. The numbers match. He checks twice.", "singing_dock"],
+				["sys", ("You go down first, alone, and take back what you asked for. The Choir does not ask why. It says: GOOD. " if s.get("h_asked_quiet", false) else "") + "The first morning, twenty children go down the ladder in twenty sailcloth harnesses, each on a line, each line in a parent's hands. Sorrel counts them down. Tuck counts them up. The numbers match. He checks twice.", "singing_dock"],
 				["sys", "By the new moon they are diving from the rail. By the year's turn the older ones are teaching the younger the water-words, and bringing phrases up for Quillon like fish.", scene],
 				["sys", "The elders watch from the rail, anxious and proud, holding lines they no longer strictly need to hold. Nobody suggests they stop holding them. Corrin sleeps through the night. Pipit has been made, by acclamation, the city's first Speaker Below.", scene],
 			]

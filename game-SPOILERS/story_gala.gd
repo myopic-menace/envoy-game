@@ -10,9 +10,9 @@ extends RefCounted
 
 static func missions() -> Dictionary:
 	return {
-		"g_m_arrive": { "title": "The Thousand-Stall Fair", "text": "The request came from Nim Canyon: 'We are told we may win if we are taller. Please send someone tall.' The Grand Marshal is outside the big top, north up the striped carpet. The burrows are in the canyon wall, west of the fairground." },
-		"g_m_prepare": { "title": "Best of four", "text": "The Claim Match: the Great Pot, the Canyon Run, Tumble, and the Speaking. The burrow must win three; a tie goes to the claimant. Worth seeing first: Head Judge Wamba (pavilion, west side), Chef Odo and Bix (cook tent, east), Tully (skiff garage, south-east), Fenn (workshop in the canyon wall), Factor Vesh (blue caravan, south-west). When you're ready, tell the Grand Marshal." },
-		"g_m_ledger": { "title": "Before Marshal Gubb", "text": "'Regulation stature' was added to fair-law three hundred and six years ago. The First Ledger is older than that. It is in the Head Judge's room, on the shelf at the far left, and nobody consults it." },
+		"g_m_arrive": { "steps": ["g_met_bolo"], "title": "The Thousand-Stall Fair", "text": "The request came from Nim Canyon: 'We are told we may win if we are taller. Please send someone tall.' The Grand Marshal is outside the big top, north up the striped carpet. The burrows are in the canyon wall, west of the fairground." },
+		"g_m_prepare": { "steps": ["g_met_wamba", "g_met_fenn"], "title": "Best of four", "text": "The Claim Match: the Great Pot, the Canyon Run, Tumble, and the Speaking. The burrow must win three; a tie goes to the claimant. Worth seeing first: Head Judge Wamba (pavilion, west side), Chef Odo and Bix (cook tent, east), Tully (skiff garage, south-east), Fenn (workshop in the canyon wall), Factor Vesh (blue caravan, south-west). When you're ready, tell the Grand Marshal." },
+		"g_m_ledger": { "opt": true, "title": "Before Marshal Gubb", "text": "'Regulation stature' was added to fair-law three hundred and six years ago. The First Ledger is older than that. It is in the Head Judge's room, on the shelf at the far left, and nobody consults it." },
 	}
 
 static func journal() -> Dictionary:
@@ -27,11 +27,11 @@ static func journal() -> Dictionary:
 		"g_r_tumble": { "cat": "Records", "world": "Gala", "title": "Tumble", "text": "Twenty-one stones. Take one, two or three. Whoever takes the last stone wins. The Jubb think it is luck. The Nim have known for nine hundred years that it is arithmetic: leave your opponent a number that fours go into." },
 		"g_p_bolo": { "cat": "People", "world": "Gala", "title": "Grand Marshal Bolo", "text": "Master of the Fair, three hundred and first of the name. Rust-red, a sash that clanks, a tiny top hat, a megaphone. Booming, vain, and fair-minded in the way of someone who has never had to check." },
 		"g_p_wamba": { "cat": "People", "world": "Gala", "title": "Head Judge Wamba", "text": "Keeper of the Rulebook. Half-moon spectacles on eyes that are on top of her head. Incorruptible, exhausting, and privately troubled: 'I am told the same is not the same as fair. Nobody has told me which rule says so.'" },
-		"g_p_odo": { "cat": "People", "world": "Gala", "title": "Chef Odo", "text": "Champion of the Great Pot, six Fairs running. Aprons on aprons, a ladle in each hand, weeps when moved, and is always moved. Entered by Factor Vesh to cook against the burrow. His prize stew is not his recipe." },
+		"g_p_odo": { "cat": "People", "world": "Gala", "title": "Chef Odo", "text": "Champion of the Great Pot, three Fairs running. Aprons on aprons, a ladle in each hand, weeps when moved, and is always moved. Entered by Factor Vesh to cook against the burrow. His prize stew is not his recipe." },
 		"g_p_tully": { "cat": "People", "world": "Gala", "title": "Tully", "text": "Sand-skiff racer, young, reckless, cheerful. Entered by Factor Vesh for the Canyon Run. Does not throw races and does not fix them. Would race her own grandmother, and has, and lost." },
 		"g_p_tik": { "cat": "People", "world": "Gala", "title": "Speaker Tik", "text": "Eldest of the burrow at Nim Canyon: a hundred and four, grey-muzzled, a staff taller than she is. Wrote the request herself, short, 'because the tall do not read long letters from the short'." },
 		"g_p_fenn": { "cat": "People", "world": "Gala", "title": "Fenn", "text": "Nim engineer. Keeps the Fair's pumps and horn valves running. Has built a sand-skiff one-third the regulation size and never been allowed to enter it. Signs every drawing 'F.' in the corner; every one is filed under 'Fair, misc.'" },
-		"g_p_bix": { "cat": "People", "world": "Gala", "title": "Bix", "text": "Carries thirty bowls a trip for Chef Odo, on a tray she cannot see over. The canyon-root stew that has won the Great Pot six times is her grandmother's: nine hours, salt at the very end." },
+		"g_p_bix": { "cat": "People", "world": "Gala", "title": "Bix", "text": "Carries thirty bowls a trip for Chef Odo, on a tray she cannot see over. The canyon-root stew that has won the Great Pot three times is her grandmother's: nine hours, salt at the very end." },
 		"g_p_vesh": { "cat": "People", "world": "Varr Meridian", "title": "Factor Vesh", "text": "A Meridian trader who read the whole Rulebook, which nobody on Gala had done in three centuries. Courteous, exact, and entirely within the law. Wants the canyon for its spring. 'I merely noticed which way the floor tilts, and stood at the bottom.'" },
 	}
 
@@ -75,7 +75,7 @@ static func nodes() -> Dictionary:
 	n["g_starmap"] = { "who": "sys", "t": "Gala on the map: a small red world. If you put your ear to the screen you could probably hear the horns.", "to": "" }
 	n["g_comms"] = { "who": "sys", "t": "The long-range set. A message from Pim, eight days old: 'Is it true there's a planet that's just a fair?? Bring me a ribbon. Any ribbon. I'll say I won it.'", "to": "" }
 	n["g_qs"] = { "branch": [["", "eg_quill"]] }
-	n["eg_quill"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["eg_quill"] = { "who": "quill", "t": "Speak up, Ambassador. There are nine brass bands, and I can't find the switch on any of them.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "What do you make of it?", "to": "g_q_think" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
@@ -135,7 +135,7 @@ static func nodes() -> Dictionary:
 	n["g_wa_gubb"] = { "who": "wamba", "set": ["g_rule_gubb", "g_rules+1", "j:g_r_gubb", "m:g_m_ledger"], "t": [
 		"The Amendment of Marshal Gubb, three hundred and six years ago. 'A party may be represented only by a champion of regulation stature: no less than one and a half paces.' Reason given: 'for the dignity of the Fair.'",
 		"Before that? I couldn't say. The First Ledger is on the far shelf, to your left. Nobody consults it. It predates the index."], "to": "g_wa_hub" }
-	n["g_wa_ledger"] = { "who": "sys", "set": ["g_wamba_ok"], "t": "Wamba lowers her spectacles onto the eyes on top of her head and reads the bottom margin of the First Ledger. It takes eleven minutes. She does not blink. You are fairly sure she can't.", "to": "g_wa_led2" }
+	n["g_wa_ledger"] = { "who": "sys", "set": ["g_wamba_ok"], "t": "Wamba lowers her spectacles onto the eyes on top of her head and reads the bottom margin of the First Ledger. It takes seven minutes. She does not blink. You are fairly sure she can't.", "to": "g_wa_led2" }
 	n["g_wa_led2"] = { "who": "wamba", "t": [
 		"Forty signatures, by paw. Witnessed. Sealed. Dated the first day of the first Fair. This is admissible. It is the most admissible thing I have ever held.",
 		"I cannot move a motion; I am the judge. But if the Grand Marshal puts one, from the floor, in session, I will rule on it. I have already written the ruling. I wrote it while I was reading."], "to": "" }
@@ -236,14 +236,14 @@ static func nodes() -> Dictionary:
 	n["g_bx_d_ok"] = { "who": "bix", "t": "Mind your feet! Thirty bowls. Same as ever.", "to": "" }
 	n["eg_odo"] = { "branch": [["gala", "g_od_done"], ["g_met_odo", "g_od_hub"], ["", "g_od_1"]] }
 	n["g_od_1"] = { "who": "odo", "set": ["g_met_odo", "j:g_p_odo"], "t": [
-		"Odo. Champion of the Great Pot, six Fairs running. Forgive me. I'm not crying. It's the onions. There are no onions. It's the occasion.",
+		"Odo. Champion of the Great Pot, three Fairs running. Forgive me. I'm not crying. It's the onions. There are no onions. It's the occasion.",
 		"The Factor has entered me as his cook. A champion cooks for whoever enters him; that's the rule. So I cook against the burrow. Against Bix's people. With... never mind what with."], "to": "g_od_hub" }
 	n["g_od_hub"] = { "who": "odo", "t": "Was there something? I'm about to be moved by a turnip.", "ch": [
 		{ "t": "With their recipe.", "if": "g_bix & !g_odo", "to": "g_od_recipe" },
 		{ "t": "Why take the job?", "if": "!g_od_why", "set": ["g_od_why"], "to": "g_od_why" },
 		{ "t": "Good luck, Chef.", "to": "" }] }
 	n["g_od_recipe"] = { "who": "odo", "set": ["g_odo"], "t": [
-		"Yes. Nine hours, salt at the end. Her grandmother's. Six ribbons, and I never once said whose it was.",
+		"Yes. Nine hours, salt at the end. Her grandmother's. Three ribbons, and I never once said whose it was.",
 		"I shall cook honestly. I always do. But I'll tell you now: I can't see a pot when I'm crying, and I intend to cry. That isn't throwing it. It's only true."], "to": "" }
 	n["g_od_why"] = { "who": "odo", "t": "Nobody refuses an entry. It isn't done. If champions chose their own sides, the rich would have all the champions. ...Oh. Oh dear. I've just heard that.", "to": "" }
 	n["g_od_done"] = { "who": "odo", "t": "I've put her grandmother's name on the menu. In letters my size. It's a start. I cried on the paint.", "to": "" }
@@ -304,7 +304,7 @@ static func nodes() -> Dictionary:
 	n["eg_jubb_2"] = { "who": "jubb2", "t": "Lovely people, the Nim. Hard workers. Never enter anything, though! No competitive spirit. Shame.", "to": "" }
 	n["eg_jubb_3"] = { "who": "jubb", "t": "Tumble? All luck. I have lost four hundred games to the Nim who sweeps this tent. Unluckiest Jubb alive.", "to": "" }
 	n["eg_jubb_4"] = { "who": "jubb2", "t": "I've a seat in row ninety for the Claim Match! You can't see the ring from there. You can't see the tent from there. Wonderful atmosphere, though.", "to": "" }
-	n["eg_stall_fried"] = { "who": "sys", "t": "Fried things on sticks. The sign promises eleven kinds. The counter is level with your chin. A small stepladder leans against the side of the stall, unofficially.", "to": "" }
+	n["eg_stall_fried"] = { "who": "sys", "t": "Fried things on sticks. The sign promises thirteen kinds. The counter is level with your chin. A small stepladder leans against the side of the stall, unofficially.", "to": "" }
 	n["eg_stall_ribbon"] = { "who": "sys", "t": "Rosettes for everything: BEST IN SHOW, MOST IMPROVED, LOUDEST, PARTICIPANT. There is a whole tray of PARTICIPANT. It is the only tray kept at the bottom.", "to": "" }
 	n["eg_stall_ring"] = { "who": "sys", "t": "Ring-toss. Four rings a go, one per arm. You have a two-arm handicap and nobody has thought to adjust for it. You notice how that feels.", "to": "" }
 	n["eg_stall_fortune"] = { "who": "sys", "t": "A fortune-teller's booth. The sign shows a hand with a great many fingers. A slip in the dish reads: 'You will be asked to win something that is not yours.'", "to": "" }
@@ -323,14 +323,14 @@ static func nodes() -> Dictionary:
 	n["g_ma_1"] = { "who": "sys", "bg": "opening_parade", "set": ["g_in_match", "md:g_m_prepare"], "t": [
 		"The parade goes twice round the ring. Brass horns, four-armed drummers, Bolo out in front. And the banners, moving along at knee height, apparently by themselves, until you look down.",
 		"Sixty thousand in the stands. Factor Vesh bows to you from across the ring, exactly as low as the rules require."], "to": "g_ma_2" }
-	n["g_ma_2"] = { "who": "bolo", "t": "THE CLAIM MATCH! Vesh of the Meridian against the Burrow of Nim Canyon! Best of four! FIRST: the Great Pot! For the claimant: ODO, six times champion! And for the burrow...", "ch": [
+	n["g_ma_2"] = { "who": "bolo", "t": "THE CLAIM MATCH! Vesh of the Meridian against the Burrow of Nim Canyon! Best of four! FIRST: the Great Pot! For the claimant: ODO, three times champion! And for the burrow...", "ch": [
 		{ "t": "Bix cooks. At her own station. Rule 212.", "if": "g_station", "to": "g_c1_bix" },
 		{ "t": "I'll cook.", "to": "!mini:cook>g_c1_after" },
 		{ "t": "I'll cook, and trust to luck.", "to": "g_c1_luck" }] }
 	n["g_c1_bix"] = { "who": "sys", "set": ["g_w+1", "g_own+1", "g_c1=nim"], "t": [
 		"Fenn's station is wheeled in: knee-high, with a step and a pot Bix can see into. The crowd laughs. Then the smell reaches the front row, and the laughing stops, row by row, all the way to the top.",
 		"Wamba tastes both. She tastes Bix's twice, 'for the record'. Odo tastes Bix's and has to be helped to a stool."], "to": "g_c1_bix2" }
-	n["g_c1_bix2"] = { "who": "odo", "t": "That's it. That is how it's meant to taste. I've been making a copy of that for thirty years. Give her the ribbon. Give her mine as well.", "to": "g_r2" }
+	n["g_c1_bix2"] = { "who": "odo", "t": "That's it. That is how it's meant to taste. I've been making a copy of that for sixty years. Give her the ribbon. Give her mine as well.", "to": "g_r2" }
 	n["g_c1_after"] = { "branch": [["mg_cook>=4", "g_c1_win"], ["g_tip_cook & mg_cook>=3", "g_c1_win"], ["g_odo & mg_cook>=3", "g_c1_win"], ["", "g_c1_lose"]] }
 	n["g_c1_luck"] = { "branch": [["g_tip_cook", "g_c1_win"], ["g_odo", "g_c1_win"], ["", "g_c1_lose"]] }
 	n["g_c1_win"] = { "who": "sys", "bg": "the_cook_off", "set": ["g_w+1", "g_c1=you"], "t": "Your stew is brown, hot, and salted last. Odo's is magnificent and, by his own tearful admission, 'a bit damp'. Wamba consults Rule 219, on dampness. The ribbon is yours.", "to": "g_r2" }

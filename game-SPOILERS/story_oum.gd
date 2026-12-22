@@ -8,11 +8,11 @@ extends RefCounted
 static func missions() -> Dictionary:
 	return {
 		"u_m_water": { "title": "Lowtide's request", "text": "'Our water is forgetting how to be water.' Keeper Sennah sits at the ring of council stones in the middle of the village, north of where the Wren came down." },
-		"u_m_look": { "title": "Three pools", "text": "Lowtide drinks from glowmoss pools. One is failing. Look at all of them, and at whatever is near them: the school pool east of the stones, the weaver's pool to the west, and one far out on the flats to the south-west." },
-		"u_m_test": { "title": "One patch of dark", "text": "A guess is cheap. Change one thing for one patch of moss and nothing else, and give it a night. The Wren has a bunk." },
-		"u_m_council": { "title": "Speak at the stones", "text": "Keeper Sennah can call the council whenever you ask. Lowtide will act on what you tell it." },
-		"u_m_mim": { "title": "Mim's slate", "text": "Mim, a night-school student, has written something down and doesn't dare show it to the person it is for. She sits by the school pool." },
-		"u_m_shore": { "title": "The Old Shore", "text": "East along the waterline there is a ruin of dark glass, older than the village. Dab says the way under it only opens when the tide is right out." },
+		"u_m_look": { "done": "u_obsA & u_obsB & u_obsC & u_obs_lamps", "then": "u_m_test", "title": "Three pools", "text": "Lowtide drinks from glowmoss pools. One is failing. Look at all of them, and at whatever is near them: the school pool east of the stones, the weaver's pool to the west, and one far out on the flats to the south-west." },
+		"u_m_test": { "steps": ["u_cloth", "u_placed", "u_rested"], "title": "One patch of dark", "text": "A guess is cheap. Change one thing for one patch of moss and nothing else, and give it a night. The Wren has a bunk." },
+		"u_m_council": { "steps": ["u_met_tavi"], "done": "oum", "title": "Speak at the stones", "text": "Keeper Sennah can call the council whenever you ask. Lowtide will act on what you tell it." },
+		"u_m_mim": { "opt": true, "title": "Mim's slate", "text": "Mim, a night-school student, has written something down and doesn't dare show it to the person it is for. She sits by the school pool." },
+		"u_m_shore": { "opt": true, "title": "The Old Shore", "text": "East along the waterline there is a ruin of dark glass, older than the village. Dab says the way under it only opens when the tide is right out." },
 	}
 
 static func journal() -> Dictionary:
@@ -73,8 +73,8 @@ static func nodes() -> Dictionary:
 		{ "t": "Set the course.", "to": "u_go2" },
 		{ "t": "Let me think.", "to": "" }] }
 	n["u_go2"] = { "who": "sys", "bg": "space_transit", "set": ["loc=oum", "j:u_w_oum", "m:u_m_water"], "t": "Four days. The Service file on Oum is one page long. It says: tidal, breathable, one settlement, no prior contact. Pencilled in the margin: 'They asked for us by name. How did they know the name?'", "to": "u_go3" }
-	n["u_go3"] = { "who": "sys", "bg": "lowtide_night", "t": [
-		"Oum. Salt flats to every horizon, pale as paper, under a violet dusk and a ringed moon. You set the Wren down where the flats meet a shallow sea.",
+	n["u_go3"] = { "who": "sys", "bg": "oum_arrival", "t": [
+		"Oum. Salt flats to every horizon, pale as paper, under a violet dusk and a thin new moon. You set the Wren down where the flats meet a shallow sea.",
 		"A little way north: domes made of enormous shells, amber lanterns, and a few small round people who have stopped what they were doing to stare."], "to": "u_go4" }
 	n["u_go4"] = { "branch": [["maren==home", "u_go_maren"], ["", "u_go5"]] }
 	n["u_go_maren"] = { "who": "maren", "t": "I'll stay with the kettle, {name}. One world's worth of fixing was all I had in me. Go and listen. You're better at it than I was.", "to": "u_go5" }
@@ -86,7 +86,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Stay aboard.", "to": "" }] }
 	n["u_helm"] = { "who": "quill", "t": "We don't leave while the request stands, Ambassador. Speak at the stones first. Then the helm is yours.", "to": "" }
 	n["u_starmap"] = { "who": "sys", "t": "Oum fills the map: a pale world with one small amber light on it, right at the edge of the sea.", "to": "" }
-	n["u_comms"] = { "who": "sys", "t": "The long-range set. One message, eleven days old, from Noor: 'Survey has NOTHING on Oum. Bring me back something old. I don't mean a souvenir. I mean OLD.'", "to": "" }
+	n["u_comms"] = { "who": "sys", "t": "The long-range set. One message, nineteen days old, from Noor: 'Survey has NOTHING on Oum. Bring me back something old. I don't mean a souvenir. I mean OLD.'", "to": "" }
 	n["u_bunk"] = { "branch": [["u_placed & !u_rested", "u_bunk_rest"], ["", "u_bunk_no"]] }
 	n["u_bunk_no"] = { "who": "sys", "t": "Your bunk. Outside it is dusk, as it has been since you landed and will be for hours yet. You've done nothing so far worth sleeping on.", "to": "" }
 	n["u_bunk_rest"] = { "who": "sys", "t": "Your bunk. The cloth is on the pool. There's nothing to do now but give it a night.", "ch": [
@@ -98,7 +98,7 @@ static func nodes() -> Dictionary:
 	n["u_qs"] = { "branch": [["", "eu_quill"]] }
 
 
-	n["eu_quill"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["eu_quill"] = { "who": "quill", "t": "Ready when you are, Ambassador. I have salt in my hover vents and a great many questions.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "What do you make of Lowtide?", "to": "u_q_think" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
@@ -266,7 +266,10 @@ static func nodes() -> Dictionary:
 	n["eu_dye"] = { "who": "sys", "t": "Baskets of dyed fibre: purple from a snail, gold from a flower, rose from something Ishe will not name. 'Trade secret. Also it's disgusting.'", "to": "" }
 
 
-	n["eu_kesh"] = { "branch": [["oum", "u_kesh_done"], ["!u_met_kesh", "u_kesh_1"], ["", "u_kesh_hub"]] }
+	n["eu_kesh"] = { "branch": [["oum", "u_kesh_done"], ["!u_met_kesh & exchange_done", "u_kesh_1x"], ["!u_met_kesh", "u_kesh_1"], ["", "u_kesh_hub"]] }
+	n["u_kesh_1x"] = { "who": "kesh", "set": ["u_met_kesh", "j:sp_varr"], "t": [
+		"Ah. We have met, over a paddle. This is what I do when nobody needs me to raise one. Factor Kesh, of the Varr Meridian: lamps.",
+		"Don't look at me like that, Ambassador. The lamps are good. Ask the teacher."], "to": "u_kesh_menu" }
 	n["u_kesh_1"] = { "who": "kesh", "set": ["u_met_kesh", "j:sp_varr"], "t": [
 		"Ah. The Coalition has sent its one person. I am Factor Kesh, of the Varr Meridian. We tend to send rather more than one.",
 		"Don't look at me like that, Ambassador. I sell lamps. The lamps are good. Ask the teacher."], "to": "u_kesh_menu" }
@@ -460,7 +463,7 @@ static func nodes() -> Dictionary:
 	n["u_c_ev2"] = { "who": "sys", "bg": "oum_council", "set": ["u_ev=2"], "t": "The whole council walks to the school pool. Ishe lifts the cloth herself. The moss beneath it shines.", "to": "u_c_ev2b" }
 	n["u_c_ev2b"] = { "who": "tavi", "t": "...One night. That's all it took.", "to": "u_c_ev2c" }
 	n["u_c_ev2c"] = { "branch": [["u_told_shore", "u_c_ev2_shore"], ["u_song", "u_c_ev2_song"], ["", "u_c_what"]] }
-	n["u_c_ev2_song"] = { "who": "sennah", "t": "'The dark is your cup.' We have been singing the answer at it for a hundred years.", "to": "u_c_what" }
+	n["u_c_ev2_song"] = { "who": "sennah", "t": "'The dark is your cup.' We have been singing the answer at it all my life, and all my mother's.", "to": "u_c_what" }
 	n["u_c_ev2_shore"] = { "who": "sennah", "t": "'The dark is your cup.' It is on the wall of the Old Shore, with a loom beside it. We were told. We were told before we were Lowtide. Tavi, your students can read. Go down and read it.", "to": "u_c_what" }
 	n["u_c_ev1"] = { "who": "sys", "bg": "oum_council", "set": ["u_ev=1"], "t": "You lay it out. The far pool, bright and unlit. Ishe's pool, bright under its mat, with a lamp ten paces away.", "to": "u_c_ev1b" }
 	n["u_c_ev1b"] = { "who": "tavi", "bg": "oum_council", "t": "That's a pattern. It isn't proof.", "to": "u_c_ev1c" }

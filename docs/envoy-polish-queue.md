@@ -4,9 +4,15 @@ Initial baseline: main `bb05d536`, checked December 11, 2026 Mountain time. This
 
 Keep player-facing updates spoiler-free. Use exact scenes, screenshots, and private fixture details only in this repository. Merge or release decisions stay with the project owner. No new build for each intermediate fix.
 
+## December 14 checkpoint
+
+- [#55](https://github.com/myopic-menace/envoy-game/pull/55) merged the 1.3.9 prep, navigation, outfit UI, and prior queue changes. Its review reports 19 Godot 4.4.1 suites and a mock Steam library installer test. That is not Steam Deck hardware coverage, nor is the earlier Linux integration candidate the exact managed release export.
+- [#53](https://github.com/myopic-menace/envoy-game/pull/53) and [#54](https://github.com/myopic-menace/envoy-game/pull/54) merged walking-sheet and environment art changes. Recheck the actual game-scale results before commissioning or duplicating art.
+- [#56](https://github.com/myopic-menace/envoy-game/pull/56) was open at this checkpoint, with its [Release workflow passing](https://github.com/myopic-menace/envoy-game/actions/runs/49349353140). Treat its mission completion, routing and save migration as review work, not shipped. Next targeted check: load a disposable older save in that exact candidate, follow one route through a conversation-driven exit and the return path, and verify that already earned progress is unchanged after saving and reopening. A broader whole-game rendered run and physical Deck test remain open.
+
 ## P0: finish and protect progress
 
-- [ ] **SAVE-01 [Review pending, Dec 12]** Interrupted-overwrite recovery code in [#21](https://github.com/myopic-menace/envoy-game/pull/21) is on main. A parseable but incomplete primary could still hide a usable backup or replace a good slot during import. [Draft #36](https://github.com/myopic-menace/envoy-game/pull/36) adds position validation; all 14 Godot checks pass (main fails 11). A full repeated-interruption playthrough is still pending.
+- [x] **SAVE-01 [On main; interruption follow-up remains]** The stronger save checks shipped in [#44](https://github.com/myopic-menace/envoy-game/pull/44); [#55](https://github.com/myopic-menace/envoy-game/pull/55) retains main's implementation and imports the [#36](https://github.com/myopic-menace/envoy-game/pull/36) regression. SAVE-03 and SAVE-04 still cover interrupted play and write failures.
 - [ ] **SAVE-02 [Check]** Save-slot separation: alternate slots and return to title; names, playtime, position, settings, and outfit IDs should not cross slots.
 - [ ] **SAVE-03 [Check]** Autosave boundary: interrupt during a door transition and during a dialogue action; a reload must not split applied consequences from location or repeat earned progress.
 - [ ] **SAVE-04 [Check]** Honest UI on disk errors: simulate unavailable save path; no success toast, and Save and Quit asks before leaving without a save.
@@ -16,12 +22,12 @@ Keep player-facing updates spoiler-free. Use exact scenes, screenshots, and priv
 ## P1: first session and navigation
 
 - [x] **NAV-01 [On main]** Close Codex or Journey from Pause back into Pause, with direct and glossary return targets preserved. [#28](https://github.com/myopic-menace/envoy-game/pull/28) merged; eight Godot checks passed.
-- [ ] **NAV-02 [Check]** Review how Map and Photo return from Pause after [#26](https://github.com/myopic-menace/envoy-game/pull/26) and [#27](https://github.com/myopic-menace/envoy-game/pull/27); explicit travel may resume, mere Close should preserve context.
-- [ ] **NAV-03 [On main; route check pending]** [Exits tab #27](https://github.com/myopic-menace/envoy-game/pull/27) is on main. Try a route cold, comparing the numbered map marker to the actual usable door and return route.
+- [x] **NAV-02 [On main]** Map and Photo close return to the caller through [#44](https://github.com/myopic-menace/envoy-game/pull/44). Handheld input and suspend remain REL-03.
+- [ ] **NAV-03 [On main; exact-build route check pending]** The Exits tab and conversation-driven passages are on main via [#27](https://github.com/myopic-menace/envoy-game/pull/27) and [#55](https://github.com/myopic-menace/envoy-game/pull/55). [#56](https://github.com/myopic-menace/envoy-game/pull/56) changes the route planner again; run the cold route and return on its exact candidate before duplicating fixes.
 - [ ] **NAV-04 [Check]** Wrong-way recovery: intentionally take the plausible wrong exit. From the new room, identify the way back without consulting a walkthrough or assuming the map knows undiscovered names.
 - [ ] **NAV-05 [Check]** First objective in a fresh profile: at each step ask “what do I know?” and “what can I do?” Verify signposting explains a verb, not a destination the player has not learned.
 - [ ] **NAV-06 [Check]** Return to an unfinished task after a long detour: re-open Codex/Map and identify one useful first step without rereading the full mission log.
-- [ ] **NAV-07 [Check]** In-world interact cues: approach from both sides and at diagonals; verify that the prompt names the thing that will actually activate. [Draft #35](https://github.com/myopic-menace/envoy-game/pull/35) covers the in-world exit cue visibility and reduced motion: 12 rendered checks and 14 map checks passed. Prompt targeting for other interactables still needs testing.
+- [ ] **NAV-07 [Exit cues on main; other targeting unchecked]** [#35](https://github.com/myopic-menace/envoy-game/pull/35) landed through [#55](https://github.com/myopic-menace/envoy-game/pull/55); 12 rendered checks and 14 map checks passed in the earlier draft. Interact prompt targeting still needs testing.
 - [ ] **NAV-08 [Check]** Closed or one-way exits: test the route before and after the state change; no misleading movement hint or stale fast-travel entry.
 - [ ] **NAV-09 [Check]** Map orientation under different room art crops: player marker, door zones and art landmarks agree at common aspect ratios.
 - [ ] **NAV-10 [Check]** Transitions: time room-to-room movement and returning after a mistake; remove dead waiting only if audio, autosave and player orientation remain intact.
@@ -30,11 +36,13 @@ Keep player-facing updates spoiler-free. Use exact scenes, screenshots, and priv
 ## P1: reasoning, pacing and input
 
 - [ ] **PLAY-01 [Check]** Each puzzle’s first attempt should make inputs, goal and feedback inferable. Capture a real failure before changing instructions.
+  - Dec. 16 recovery slice: [draft #69](https://github.com/myopic-menace/envoy-game/pull/69) fixes Cancel on the activity instructions screen recording a result and running the follow-up anyway. Godot 4.4.1 passed 88 checks (main failed 68), including every activity intro, a preserved previous result, and starting again then intentionally skipping. Review pending; first-attempt clarity and the hint ladder remain open.
 - [ ] **PLAY-02 [Check]** Hint ladder: first hint suggests what to inspect, second gives direction, final gives actionable help. Check for repeats and early solution spoilers.
 - [ ] **PLAY-03 [Check]** Puzzle retries: intentionally make the same error twice, back out and return; preserve the right work and explain the next useful move.
 - [ ] **PLAY-04 [Check]** Relaxed/skip paths: finish the same objective through each, then verify later dialogue, state and journal agree.
 - [ ] **PLAY-05 [Check]** Input buffering: hold confirm through a scene change; never accidentally accept the first consequential choice or skip a readable prompt.
 - [ ] **PLAY-06 [Check]** Input switching: swap controller and keyboard on a paused screen and a live choice; button glyphs, focus and repeat remain consistent.
+  - Dec. 17: [draft #71](https://github.com/myopic-menace/envoy-game/pull/71) makes activity intro instructions follow keyboard/controller and the chosen glyphs / confirm-back mapping. 180 Godot checks passed (39 baseline failures); no rendered or physical-controller test. Review pending.
 - [ ] **PLAY-07 [Review]** Crowded choices in [#25](https://github.com/myopic-menace/envoy-game/pull/25): run an actual conversation at Deck size with both fonts and sizes; no overlap, missed focus, or off-page touch.
 - [ ] **PLAY-08 [Review]** Travel and Close in [#26](https://github.com/myopic-menace/envoy-game/pull/26): check visible rows, scroll, empty list, tap selection and controller parity.
 - [ ] **PLAY-09 [Check]** Consequence confirmation: long choice text fits; cancel leaves flags unchanged; confirm applies exactly once even with fast-forward or key repeat.
@@ -77,3 +85,9 @@ Keep player-facing updates spoiler-free. Use exact scenes, screenshots, and priv
 ## Execution loop
 
 Start with the most likely actual player harm, not a round-robin. Reproduce it, capture the smallest useful fixture, implement narrowly, and run the actual engine or platform path. Before a new draft, check open and merged work so only one person fixes a seam. Link evidence and tests, keep hardware limits explicit, and leave Claude a focused review. Review candidate counts each day, batch updates, and keep test saves and spoilers out of chat.
+
+## Dec. 18 sprint closeout
+
+- On #56 head `20c980450bb5f1d9e58b55c9847c246c849cf8ce`, applied #69 and #71 together to a disposable local copy. The changed source hunks matched uniquely. Pinned top-level Godot scripts and game data to #56's Git blobs before overlaying the two drafts; used previously staged assets. No branch or release was changed.
+- With Godot 4.4.1 and disposable user data: `tests/test_activity_intro_controls.gd` 180/180; `tests/test_minigame_intro_cancel.gd` 88/88; `tests/test_interactive_exits.gd` 81/81. Both activity drafts also passed their separate GitHub Release workflows. This is 349 focused headless checks, not a packaged-build or visual campaign run.
+- Next: reconcile #56 with main (including the visual refresh), choose which story and activity drafts to take, and validate one clean Linux export with a disposable existing save. Check controller input, a short route with backtracking, and save/reopen in a rendered game and on Deck when available. Do not treat the individual draft workflows as coverage for the combined build.

@@ -13,9 +13,21 @@ Template:
 
 ---
 
+## 2026-12-22 · Claude (the remaster, 1.4.0)
+- Changed: Everett asked for a remaster of the whole game. All dialogue, plot and pacing reworked, with the first chapter's theme made lighter at Everett's request. One new spacefaring people and one new stop (Everett picked this; keep who they are a surprise). Input takes any controller number, disconnects pause every kind of scene, Start pauses activities. Ground edges are drawn by `game-SPOILERS/ground.gdshader`. The star map menus are drawn as a chart (`STAR_AT` and `STAR_TO` in `main.gd`; a new place on the map needs an entry in both). Area maps are painted from the real ground and sprites. The staged walking sheets and environment art are in the game. Two retired paintings were cleaned and are back in use (#4). Combines the open work from #56 to #61, #69 and #71.
+- The release workflow hands the zip to its publish job through the Actions cache, because the account store for artifacts was full.
+- Tests: 22 suites pass, including the new `test_control`. 32 extra random players finished the whole game by the arrow.
+- Next: anything Everett notices on the Deck. Source scripts for the new art are in `art/results/new-people-SPOILERS`.
+- Questions for Everett: does anything in the new chapter one still feel overdone?
+
 ## 2026-12-16 · Claude (Actions storage)
 - Changed: Envoy's ~340 MB candidate zips were filling the account's free 0.5 GB of Actions storage (26 kept at once, 7 days each). The release workflow now keeps the Envoy-Linux artifact for 1 day and cancels an older pull request check when a newer push arrives. Releases are unchanged.
 - Next: download a pull request's candidate the same day if it is needed for Steam Deck testing.
+
+## 2026-12-14 · Claude (missions and the arrow, for 1.3.10)
+- Changed: One mechanism now drives the compass arrow, "Just tell me where to go" and the map's Exits list, and it reads the story data instead of tables of places. It replaces the per-place cases from #46, #47 and #51 (`ARRIVAL_STEPS`, `_arrival_step_target`, `_dialogue_exit`, `_local_exit_target`, `route_text`); their three suites stay: `test_arrival_hint_alignment` passes unchanged, and `test_interactive_exits` and `test_arrival_waypoints` were adjusted where they called the removed functions, with the same expectations. Missions can carry `steps`, `done`, `then`, `until` and `opt`, and each belongs to a place (`w`). Sixteen missions that never completed now do, leaving a place sets its unfinished missions aside (a fourth Codex group), two stretches without a mission have one, four side missions that could stay open or be locked out are fixed, and one lost question at a station is fixed. Passages that open from a conversation are named in `maps.json` (`way`), and a map can ask for "the" before its name in a sentence (`the`). Saves from earlier versions are settled on load. How to write mission data is in `docs/building.md` under "Missions and the arrow". Version 1.3.10 with release notes.
+- Tests: `tools/check_release.py` runs 21 suites, all passing on 4.4.1. New: `test_arrow` (plays the whole game doing only what the arrow says, then as a thorough player and four random ones; every one of the 50 missions must be finishable) and `test_missions` (the life of a mission, and an older save loaded at every moment of four whole games must settle to the same missions and the same arrow as this version). Longer runs on the final code also passed: 40 random players by the arrow, and 24 with an older save loaded at every moment. A clean checkout was imported, tested, exported, packaged and started from an empty folder the way the workflow does it. Once in nine fresh imports here, Godot crashed as it quit after the import had finished; it did not repeat. If the workflow's import step ever fails that way with no import error in its log, re-run it.
+- Next: Ev merges the pull request and publishes 1.3.10. Still open from before: #50 makes only the suit row's arrows clickable; door markers were never checked in a rendered screenshot; art round 2 (#4); the staged walking sheets and environment art are not in the game yet.
 - Questions for Everett: none.
 
 ## 2026-12-14 · Claude (1.3.9 release and Steam Deck installer)

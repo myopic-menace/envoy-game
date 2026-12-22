@@ -29,7 +29,7 @@ static func tally(s: Dictionary) -> void:
 	if _in(s, "oum", ["own", "hood"]): good += 1
 	if _in(s, "oum", ["gift", "wrong", "dark", "kesh"]): harm += 1
 	if _in(s, "kiln", ["names", "reading"]): good += 1
-	if _in(s, "kiln", ["sealed", "exodus"]): harm += 1
+	if _in(s, "kiln", ["alone", "exodus"]): harm += 1
 	if _in(s, "halcyon", ["duet", "bridge"]): good += 1
 	if _in(s, "halcyon", ["silence"]): harm += 1
 	if _in(s, "gala", ["rules", "own"]): good += 1
@@ -53,7 +53,8 @@ static func tally(s: Dictionary) -> void:
 	for k in ["frag_oum", "frag_quiet", "frag_lot"]:
 		if s.get(k, false): frags += 1
 	var worst := "none"
-	if _in(s, "kiln", ["sealed"]): worst = "kiln_sealed"
+	if _in(s, "kiln", ["alone"]): worst = "kiln_alone"
+	elif _in(s, "kiln", ["sealed"]): worst = "kiln_sealed"
 	elif _in(s, "verdance", ["cleared"]): worst = "verdance"
 	elif _in(s, "kiln", ["exodus"]): worst = "kiln_exodus"
 	elif _in(s, "halcyon", ["silence"]): worst = "halcyon"
@@ -96,7 +97,7 @@ static func vote(s: Dictionary) -> void:
 
 static func missions() -> Dictionary:
 	return {
-		"ea_m": { "title": "The Recall", "text": "The Assembly votes on the future of the Outreach Service. The Review Board hears you first, in the hearing room, out along the colonnade. Then the Speaker will call you to the floor, through the double doors of the antechamber. The rest of the hill is yours to visit, or not." },
+		"ea_m": { "steps": ["ea_heard", "ea_noor", "ea_truth", "ea_met_sato", "ea_sefa_done", "ea_met_mum", "ea_met_dad", "ea_dinner"], "done": "earth_done", "title": "The Recall", "text": "The Assembly votes on the future of the Outreach Service. The Review Board hears you first, in the hearing room, out along the colonnade. Then the Speaker will call you to the floor, through the double doors of the antechamber. The rest of the hill is yours to visit, or not." },
 	}
 
 static func journal() -> Dictionary:
@@ -127,7 +128,7 @@ static func nodes() -> Dictionary:
 	var n := { }
 
 	n["ea_go"] = { "who": "quill", "t": [
-		"Earth. Thirty-eight days. The Assembly has been recalled a season early. One motion to send fifty of you. One to send none. They want the only ambassador they have to stand in the middle and be asked.",
+		"Earth. Nineteen days. The Assembly has been recalled a season early. One motion to send fifty of you. One to send none. They want the only ambassador they have to stand in the middle and be asked.",
 		"I should say this plainly. When they vote, the year is over. Any light still pulsing on this map will be answered by somebody else. Or by nobody."], "ch": [
 		{ "t": "Set the course for home.", "to": "ea_go2" },
 		{ "t": "Not yet. There are lights still pulsing.", "to": "" }] }
@@ -140,7 +141,7 @@ static func nodes() -> Dictionary:
 	n["ea_helm"] = { "who": "quill", "t": "We don't leave before the vote, Ambassador. I looked into it. It would be noticed.", "to": "" }
 	n["ea_starmap"] = { "who": "sys", "t": "The star map, at rest. From here, every light you answered is only a light again. You know what is under each of them now. That is most of what the year was for.", "to": "" }
 	n["ea_comms"] = { "who": "sys", "t": "The long-range set, for once with no lag at all. The Service: 'Order of business. The Review Board hears you first. Then the floor. Eat something.'", "to": "" }
-	n["ea_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["ea_qs"] = { "who": "quill", "t": "Here, Ambassador. A child asked whether I was the famous one. I said no. I pointed at you. It was a near thing.", "ch": [
 		{ "t": "Where should I go next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["ea_out"] = { "who": "sys", "t": "The colonnade outside the Assembly. Everything on the hill is a short walk from here.", "ch": [
@@ -175,7 +176,7 @@ static func nodes() -> Dictionary:
 	n["eea_voss"] = { "branch": [["ea_met_voss", "ea_vo_again"], ["", "ea_vo_1"]] }
 	n["ea_vo_1"] = { "who": "voss", "set": ["ea_met_voss", "j:ea_p_voss"], "t": "Henrik Voss. I'll be brief; I always am. Fifty ambassadors. A fleet. The Meridian reaches every world a season before us and sends a bill. You have seen it with your own eyes.", "to": "ea_vo_2" }
 	n["ea_vo_2"] = { "branch": [["ea_lost>=2", "ea_vo_lost"], ["ea_beat>=2", "ea_vo_beat"], ["", "ea_vo_ch"]] }
-	n["ea_vo_lost"] = { "who": "voss", "t": "And you lost ground to them. More than once. One ship, alone, a year late to everything. That is not your failure. It is ours, and I mean to end it this afternoon.", "to": "ea_vo_ch" }
+	n["ea_vo_lost"] = { "who": "voss", "t": "And you lost ground to them. More than once. One ship, alone, a year late to everything. That is not your failure. It is ours, and I mean to end it tonight.", "to": "ea_vo_ch" }
 	n["ea_vo_beat"] = { "who": "voss", "t": "And you beat them. Alone, in a ship older than I am. Imagine fifty of you. I do. I think about very little else.", "to": "ea_vo_ch" }
 	n["ea_vo_ch"] = { "who": "voss", "t": "Well?", "ch": [
 		{ "t": "Fifty of me would be fifty times the mistakes.", "to": "ea_vo_a" },
@@ -213,7 +214,7 @@ static func nodes() -> Dictionary:
 		"There you are. They've had me flying delegates in all week. Forty-one flights. Tanaka knits. Voss asked whether I could go faster.",
 		"Whatever they decide in there. I carried your mail all year; I read the outsides. A lot of worlds write to you now. That isn't nothing. That's all. Go on."], "to": "" }
 	n["ea_ki_again"] = { "who": "kiran", "t": "I'll be on the field after. Whichever way it goes, somebody will need flying somewhere.", "to": "" }
-	n["eea_thessaly"] = { "branch": [["ea_th_done", "ea_th_again"], ["protocol==yes", "ea_th_yes"], ["", "ea_th_ask"]] }
+	n["eea_thessaly"] = { "branch": [["ea_th_done", "ea_th_again"], ["protocol==yes", "ea_th_yes"], ["protocol==later", "ea_th_ask"], ["protocol==no", "ea_th_reopen"], ["", "ea_th_first"]] }
 	n["ea_th_yes"] = { "who": "thessaly", "t": [
 		"Ambassador. I asked to observe. Your Speaker gave me a seat in the gallery, and a guard who is pretending to be an usher.",
 		"Our arrangement. If you mean to put it to them, I will stand beside you when you do. It will cost me at home. I have decided that I can afford it."], "ch": [
@@ -224,11 +225,21 @@ static func nodes() -> Dictionary:
 		"I said that I would ask again. Wherever one of us is called, the other is told. I am asking in the one building where your answer could become law."], "ch": [
 		{ "t": "Yes. And I'll put it to them. Stand with me.", "set": ["ea_th_done", "ea_th_stand", "protocol=yes"], "to": "ea_th_stand" },
 		{ "t": "Still no.", "set": ["ea_th_done"], "to": "ea_th_no" }] }
+	n["ea_th_reopen"] = { "who": "thessaly", "t": [
+		"You said no, Ambassador. I took you at your word. I would not have raised it again in another port.",
+		"But this is the one building where your answer could become law. Wherever one of us is called, the other is told. Would you put that to them?"], "ch": [
+		{ "t": "Yes. And I'll put it to them. Stand with me.", "set": ["ea_th_done", "ea_th_stand", "protocol=yes"], "to": "ea_th_stand" },
+		{ "t": "Still no.", "set": ["ea_th_done"], "to": "ea_th_no" }] }
+	n["ea_th_first"] = { "who": "thessaly", "t": [
+		"I have a proposal, Ambassador. Wherever one of us is called, the other is told.",
+		"I am asking here because this is the one building where your answer could become law."], "ch": [
+		{ "t": "Yes. I'll put it to them. Stand with me.", "set": ["ea_th_done", "ea_th_stand", "protocol=yes"], "to": "ea_th_stand" },
+		{ "t": "No.", "set": ["ea_th_done"], "to": "ea_th_no" }] }
 	n["ea_th_stand"] = { "who": "thessaly", "t": "Then I shall be at the rail. I have never stood up in another people's parliament. I find I am looking forward to it. Do not tell your Speaker.", "to": "" }
 	n["ea_th_alone"] = { "who": "thessaly", "t": "That is correct, and I should have seen it. I will sit very still, and be a foreigner in the gallery. It is what I am.", "to": "" }
 	n["ea_th_no"] = { "who": "thessaly", "t": "Then I shall watch your people decide what you are, and write it down, and go home. I am good at waiting. Until the next one, Ambassador.", "to": "" }
 	n["ea_th_again"] = { "who": "thessaly", "t": "I am being very still. Your guard is being very polite. It is, all told, the most Varr room in the building.", "to": "" }
-	n["eea_window"] = { "who": "sys", "t": "The long window onto the Assembly gardens. A gazebo, a fountain, wisteria. You have stood on six worlds and none of them had this exact green.", "to": "" }
+	n["eea_window"] = { "who": "sys", "t": "The long window onto the Assembly gardens. A gazebo, a fountain, wisteria. You have stood under a good many skies this year, and none of them had this exact green.", "to": "" }
 	n["eea_table"] = { "who": "sys", "t": "The refreshment table. Lemon water, fruit, small cakes. Every delegate who passes takes one cake and looks at you while eating it.", "to": "" }
 
 
@@ -237,7 +248,8 @@ static func nodes() -> Dictionary:
 	n["ea_hear_1"] = { "who": "lind", "t": [
 		"Ambassador {name}. The Review Board of the Outreach Service. You know all three of us. This is not a trial. I say that at every one of these, and nobody has yet believed me.",
 		"We have your reports. Nineteen days late, each of them. We want only what was not in them."], "to": "ea_hear_q1" }
-	n["ea_hear_q1"] = { "branch": [["ea_worst==kiln_sealed", "ea_q1_ks"], ["ea_worst==verdance", "ea_q1_vd"], ["ea_worst==kiln_exodus", "ea_q1_ke"], ["ea_worst==halcyon", "ea_q1_h"], ["ea_worst==oum_wrong", "ea_q1_uw"], ["ea_worst==oum_gift", "ea_q1_ug"], ["ea_worst==sedge", "ea_q1_s"], ["ea_worst==gala", "ea_q1_g"], ["", "ea_q1_none"]] }
+	n["ea_hear_q1"] = { "branch": [["ea_worst==kiln_alone", "ea_q1_ka"], ["ea_worst==kiln_sealed", "ea_q1_ks"], ["ea_worst==verdance", "ea_q1_vd"], ["ea_worst==kiln_exodus", "ea_q1_ke"], ["ea_worst==halcyon", "ea_q1_h"], ["ea_worst==oum_wrong", "ea_q1_uw"], ["ea_worst==oum_gift", "ea_q1_ug"], ["ea_worst==sedge", "ea_q1_s"], ["ea_worst==gala", "ea_q1_g"], ["", "ea_q1_none"]] }
+	n["ea_q1_ka"] = { "who": "ok", "t": "Kiln. Keeper Asha told you the record was hers to give. You read it to that city without her yes, and they went and fetched her people out of the ground. How did you decide?", "to": "ea_q1_ch" }
 	n["ea_q1_ks"] = { "who": "hale", "t": "Kiln. You were asked to witness, and you did. Then they poured a foundry over what you had seen, and you let them. Why?", "to": "ea_q1_ch" }
 	n["ea_q1_vd"] = { "who": "ok", "t": "Verdance. You ruled that the Lumen were not people. The harvest has begun. Do you still think so?", "to": "ea_q1_ch" }
 	n["ea_q1_ke"] = { "who": "ok", "t": "Kiln. You helped the last Sootwalkers leave their own country. The removal their neighbours began, you finished. Kindly. Did you see that at the time?", "to": "ea_q1_ch" }
@@ -266,13 +278,13 @@ static func nodes() -> Dictionary:
 	n["ea_q2_own"] = { "who": "lind", "t": "Noted. And, not for the record: I have read what came of it. I would have signed it. Next.", "to": "ea_hear_q3" }
 	n["ea_q2_alone"] = { "who": "lind", "t": "No. There never is. Nineteen days each way. We built it like that, and then we act surprised.", "to": "ea_hear_q3" }
 	n["ea_q2_auth"] = { "who": "lind", "t": "That is a motion, not an answer, and you may find the floor less friendly to it than I am. Next.", "to": "ea_hear_q3" }
-	n["ea_hear_q3"] = { "who": "hale", "t": "Last question. It is mine and the Director's, and we have argued it for thirty years. A people ask you to leave. You can see that leaving will hurt them. Do you go?", "ch": [
+	n["ea_hear_q3"] = { "who": "hale", "t": "Last question. It is mine and the Director's, and we have argued it for twenty years. A people ask you to leave. You can see that leaving will hurt them. Do you go?", "ch": [
 		{ "t": "I go. It's their world.", "set": ["ea_creed=guest"], "to": "ea_q3_guest" },
 		{ "t": "I stay until the harm is past. Then I go.", "set": ["ea_creed=guardian"], "to": "ea_q3_guard" },
 		{ "t": "I go. I leave the door open, and I tell them so.", "set": ["ea_creed=bridge"], "to": "ea_q3_bridge" }] }
-	n["ea_q3_guest"] = { "who": "ok", "t": "Thirty years, Proctor. I shall be unbearable at dinner.", "to": "ea_hear_end" }
-	n["ea_q3_guard"] = { "who": "hale", "t": "Thank you. I lost a city by leaving when I was asked. I have never been certain that I was wrong to wish I'd stayed. Now there are two of us.", "to": "ea_hear_end" }
-	n["ea_q3_bridge"] = { "who": "ok", "t": "...Neither of us thought of that. In thirty years. Write it down, Assessor. Not in the record. On the wall.", "to": "ea_hear_end" }
+	n["ea_q3_guest"] = { "who": "ok", "t": "Twenty years, Proctor. I shall be unbearable at dinner.", "to": "ea_hear_end" }
+	n["ea_q3_guard"] = { "who": "hale", "t": "Thank you. I lost a city by being patient about a dam. I have never been certain where the line was. Now there are two of us.", "to": "ea_hear_end" }
+	n["ea_q3_bridge"] = { "who": "ok", "t": "...Neither of us thought of that. In twenty years. Write it down, Assessor. Not in the record. On the wall.", "to": "ea_hear_end" }
 	n["ea_hear_end"] = { "who": "lind", "set": ["ea_heard"], "t": "That is all. The Speaker will call you when the floor is ready. For what it is worth, and it is not in the record: welcome home.", "to": "" }
 	n["eea_bench"] = { "who": "sys", "t": "The public bench. Empty. The Board sits in private. A folded paper star has been left on it all the same, the kind children make.", "to": "" }
 
@@ -290,7 +302,7 @@ static func nodes() -> Dictionary:
 	n["ea_no_2"] = { "branch": [["ines==self", "ea_no_ines"], ["", ""]] }
 	n["ea_no_ines"] = { "who": "noor", "t": "Ines sends rubbings. Seven worlds so far. She says to tell you that she was right, and that she isn't sorry.", "to": "" }
 	n["ea_no_wait"] = { "who": "noor", "t": "The bell's off. Go and look at it properly. I'll stand here and not breathe.", "to": "" }
-	n["ea_no_after"] = { "who": "noor", "t": "Somebody has to tell the Assembly what is under their bell. I'm a linguist; they'll ask for my sources. You, they have to listen to. Today, anyway.", "to": "" }
+	n["ea_no_after"] = { "who": "noor", "t": "I'm staying down here. I've started copying the rim again, from the beginning, now that I know what it says. Go on up. They only have to listen to you today.", "to": "" }
 	n["eea_relic"] = { "branch": [["ea_truth", "ea_rel_done"], ["!ea_noor", "ea_rel_look"], ["ea_frags>=1", "ea_rel_ask"], ["", "ea_rel_none"]] }
 	n["ea_rel_look"] = { "who": "sys", "t": "Under a glass bell: a disc of dark glass the size of a dinner plate. A spiral, closing into an eye. Its edge is bitten: thumb-sized gaps, dozens of them. Somebody is talking, very fast, on the far side of the plinth.", "to": "" }
 	n["ea_rel_ask"] = { "who": "sys", "bg": "the_relic", "t": "Noor lifts the bell off. Your hand is flat on the glass before you have decided to put it there. It is warm. One gap in the rim is the exact shape of something you have carried all year.", "ch": [
@@ -306,7 +318,7 @@ static func nodes() -> Dictionary:
 		"The third piece closes its gap, and a mark none of you has seen wakes at the centre of the eye: three peaks, under a ringed sun.",
 		"Noor reads it twice before she says it. 'SEE WHAT IS LEFT.' And a place. 'It's a map. They're telling us where it happened.'"], "to": "ea_rel_b4" }
 	n["ea_rel_b4"] = { "branch": [["tessera", "ea_rel_tess"], ["", "ea_rel_end"]] }
-	n["ea_rel_tess"] = { "who": "quill", "bg": "the_relic", "t": "Tessera, Ambassador. The gardens with nobody in them. Still weeded. I have been hoping, since the Exchange, that I was wrong about what 'tended too much' meant.", "to": "ea_rel_end" }
+	n["ea_rel_tess"] = { "who": "quill", "bg": "the_relic", "t": "Tessera, Ambassador. The gardens with nobody in them. Still weeded. I have been hoping, ever since we heard of it, that I was wrong about what 'tended too much' meant.", "to": "ea_rel_end" }
 	n["ea_rel_end"] = { "who": "noor", "t": "Somebody has to tell the Assembly what is under their bell. I'm a linguist; they'll ask for my sources. You, they have to listen to. Today, anyway.", "to": "" }
 	n["ea_rel_kept"] = { "who": "noor", "set": ["ea_truth", "ea_lvl=0", "ea_kept"], "t": "...All right. They gave it to you; it's yours. I would have put it back. But I'm not the one who carried it. We still have the start. 'WHEN THEY ASK YOU TO GO'. I can guess the next word. So can you.", "to": "" }
 	n["ea_rel_none"] = { "who": "noor", "bg": "the_relic", "set": ["ea_truth", "ea_lvl=0"], "t": [
@@ -321,10 +333,14 @@ static func nodes() -> Dictionary:
 	n["eea_sato"] = { "branch": [["ea_sefa_done", "ea_sa_after"], ["ea_met_sato", "ea_sa_again"], ["", "ea_sa_1"]] }
 	n["ea_sa_1"] = { "who": "sato", "set": ["ea_met_sato", "j:ea_p_sato"], "t": [
 		"SIT DOWN. ...Oh. It's you. Class, this is what one looks like after a year. Note the eyes.",
-		"Bronagh Sato. I did thirty years out there before your Director could walk. Now I teach the ones who come next. If there is a next. They vote this afternoon on whether I have a job.",
+		"Bronagh Sato. I did thirty years out there before your Director could walk. Now I teach the ones who come next. If there is a next. They vote tonight on whether I have a job.",
 		"That one at the back is yours. Tuilagi. Top marks, and frozen solid. The Service gives every returning ambassador a candidate. Go and thaw him."], "to": "" }
 	n["ea_sa_again"] = { "who": "sato", "t": "At the back. The large one, trying to be small. Go on.", "to": "" }
-	n["ea_sa_after"] = { "who": "sato", "t": "I watched. You didn't tell him the answer. You'd be surprised how few of them can manage that. I couldn't, till I was sixty.", "to": "" }
+	n["ea_sa_after"] = { "branch": [["sefa==listen", "ea_sa_listen"], ["sefa==fix", "ea_sa_fix"], ["sefa==book", "ea_sa_book"], ["", "ea_sa_neutral"]] }
+	n["ea_sa_listen"] = { "who": "sato", "t": "I watched. You let him hear their answer for himself. You'd be surprised how few of them can manage that. I couldn't, till I was sixty.", "to": "" }
+	n["ea_sa_fix"] = { "who": "sato", "t": "I watched. He got as far as the irrigation. A useful thing, irrigation. So is asking before you dig.", "to": "" }
+	n["ea_sa_book"] = { "who": "sato", "t": "I watched. Full credit. He did exactly as the book says. We still don't know what they wanted.", "to": "" }
+	n["ea_sa_neutral"] = { "who": "sato", "t": "I watched. The second time through is always the one I learn something from.", "to": "" }
 	n["eea_sefa"] = { "branch": [["ea_sefa_done", "ea_se_after"], ["ea_met_sato", "ea_se_1"], ["", "ea_se_early"]] }
 	n["ea_se_early"] = { "who": "sefa", "t": "Oh! Ambassador. I'm not supposed to talk during... she's looking. She's looking at both of us. Please speak to Dame Sato first. Please.", "to": "" }
 	n["ea_se_1"] = { "who": "sefa", "set": ["j:ea_p_sefa"], "t": [
@@ -335,14 +351,14 @@ static func nodes() -> Dictionary:
 		{ "t": "Find out what's wrong and fix it. Then offer again.", "set": ["sefa=fix"], "to": "ea_se_fix" },
 		{ "t": "The book says withdraw and report. So do that.", "set": ["sefa=book"], "to": "ea_se_book" }] }
 	n["ea_se_listen"] = { "who": "sys", "t": "Sato runs it again. Sefa puts the box on the floor, sits down beside it, and asks. Sato, playing an entire civilisation, looks at him for a long time. 'Tell us why you came,' she says. He does. It takes four minutes. Nobody moves.", "to": "ea_se_q" }
-	n["ea_se_fix"] = { "who": "sys", "t": "Sato runs it again. Sefa finds out what is wrong. There are eleven things wrong, and by the fourth he is rebuilding their irrigation. She lets him reach the seventh. 'And when did they ask you for any of this?' she says, quite gently.", "to": "ea_se_q" }
+	n["ea_se_fix"] = { "who": "sys", "t": "Sato runs it again. Sefa finds out what is wrong. There are nine things wrong, and by the fourth he is rebuilding their irrigation. She lets him reach the seventh. 'And when did they ask you for any of this?' she says, quite gently.", "to": "ea_se_q" }
 	n["ea_se_book"] = { "who": "sys", "t": "Sato runs it again. Sefa withdraws and reports. It is flawless. She marks it full credit, and writes underneath: 'And what did they want? You will never know now. Neither will they.'", "to": "ea_se_q" }
-	n["ea_se_q"] = { "who": "sefa", "t": "Can I ask something that isn't in the book? If they close the Service this afternoon. Your year. All of it. What was it for?", "ch": [
+	n["ea_se_q"] = { "who": "sefa", "t": "Can I ask something that isn't in the book? If they close the Service tonight. Your year. All of it. What was it for?", "ch": [
 		{ "t": "For the people in it. That already happened.", "set": ["ea_sefa_done", "ea_for=people"], "to": "ea_se_end" },
 		{ "t": "I don't know yet. Ask me in ten years.", "set": ["ea_sefa_done", "ea_for=unknown"], "to": "ea_se_end" },
 		{ "t": "So that you would do it better.", "set": ["ea_sefa_done", "ea_for=next"], "to": "ea_se_end" }] }
 	n["ea_se_end"] = { "who": "sefa", "t": "...I'm writing that down. Not on a flash card. On something I'll keep.", "to": "" }
-	n["ea_se_after"] = { "who": "sefa", "t": "I'll be in the gallery this afternoon. Back row. I'm told I block the view.", "to": "" }
+	n["ea_se_after"] = { "who": "sefa", "t": "I'll be in the gallery tonight. Back row. I'm told I block the view.", "to": "" }
 	n["eea_globe"] = { "who": "sys", "t": "The teaching globe: Earth, turning in blue light. A paper flag is stuck in it for each world that has written to the Service. One of the flags is in your handwriting. You don't remember doing that.", "to": "" }
 	n["eea_photos"] = { "who": "sys", "t": "Class photographs, two hundred years of them. Yours is the newest. Nine candidates; one of them is looking at the sky instead of the camera.", "to": "" }
 
@@ -494,7 +510,7 @@ static func nodes() -> Dictionary:
 	n["ewr_k_chart"] = { "who": "sys", "t": "Flea's chart. Three mountains, a sun with a hoop. In capitals: DONT GO. OR GO AND TELL ME.", "to": "" }
 	n["ewr_k_medal"] = { "who": "sys", "t": "The Assembly's medal. They give one to every ambassador who comes home. Quill has the other four names by heart.", "to": "" }
 	n["ewr_kettle"] = { "who": "sys", "t": "The kettle. Its label says KETTLE, in a previous ambassador's hand, as if there had once been a dispute.", "to": "" }
-	n["ewr_jars"] = { "who": "sys", "t": "Spice jars: forty years of them, labelled in five different hands. The newest label is yours. It says '?'.", "to": "" }
+	n["ewr_jars"] = { "who": "sys", "t": "Spice jars: eighty years of them, labelled in five different hands. The newest label is yours. It says '?'.", "to": "" }
 	n["ewr_table"] = { "who": "sys", "t": "The galley table seats four. It has only ever needed to seat one, and a robot who says it does not sit.", "to": "" }
 	n["ewr_scope"] = { "who": "sys", "t": "The telescope. Brass, older than the ship. Through it the nearest light is only a light. You know better than that now.", "to": "" }
 	n["ewr_lounger"] = { "who": "sys", "t": "Two loungers. One has a dent in it the exact shape of a survey unit that says it does not sit.", "to": "" }
@@ -530,7 +546,7 @@ static func ending(_w: String, s: Dictionary) -> Dictionary:
 		c.append(["quill", "Three peaks under a ringed sun. It is on the map now, Ambassador. Nobody has asked us to go there. I have noticed that this has never yet stopped you looking at a light.", "space_transit"])
 	if s.get("ea_sefa_done", false):
 		var sf := str(s.get("sefa", "listen"))
-		var first: String = str({ "listen": "His first report home is one line: 'I asked. They're still telling me.'", "fix": "His first report runs to forty pages and eleven repairs. You write back two words: 'Who asked?' The second report is shorter.", "book": "His first report is flawless. You write back: 'And what did they want?' The second report is better." }.get(sf, ""))
+		var first: String = str({ "listen": "His first report home is one line: 'I asked. They're still telling me.'", "fix": "His first report runs to forty pages and nine repairs. You write back two words: 'Who asked?' The second report is shorter.", "book": "His first report is flawless. You write back: 'And what did they want?' The second report is better." }.get(sf, ""))
 		if o == "withdraw":
 			c.append(["sys", "Sefa Tuilagi graduates into a Service that no longer exists. He goes anyway: a teacher's post on Brink, at his own request and his own expense. " + first, "campus_dawn"])
 		else:
@@ -538,7 +554,7 @@ static func ending(_w: String, s: Dictionary) -> Dictionary:
 	if s.get("ea_dinner", false):
 		var h := str(s.get("home", "unsure"))
 		if h == "stay":
-			c.append(["sys", "You sleep for eleven hours in a room that was made up the whole year. Your mother has told the neighbours. Your father reads you your own reports at breakfast, doing the voices.", "family_table"])
+			c.append(["sys", "You sleep for fourteen hours in a room that was made up the whole year. Your mother has told the neighbours. Your father reads you your own reports at breakfast, doing the voices.", "family_table"])
 		elif h == "go":
 			c.append(["sys", "Your mother packs soup that will not survive transit. Your father walks you down to the field and says nothing sincere, at length. You write longer letters, after that.", "family_table"])
 		else:

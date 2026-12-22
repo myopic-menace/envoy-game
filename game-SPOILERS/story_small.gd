@@ -10,10 +10,10 @@ const PLACES := ["tycho", "quiet", "brink", "ember"]
 
 static func missions() -> Dictionary:
 	return {
-		"ty_m": { "title": "Tycho Relay", "text": "'No emergency. A visitor would be welcome. H. Diallo.' The relay keeper is in the dome, north of the landing pad." },
-		"qm_m": { "title": "The Quiet Moon", "text": "A moon off the lanes, flagged by Survey and then un-flagged. There is something in the cliff north of where you set down." },
-		"bk_m": { "title": "Brink", "text": "Two messages from one settlement. 'Brink requires nothing. T. Kell.' And: 'Brink requires antibiotics, a pump seal, and for someone to make him say so. R. Menon.' The long hall is north of the landing field; the infirmary is the dome to its west; somebody is welding by the greenhouse, east." },
-		"em_m": { "title": "Ember Dock", "text": "'Requesting an ambassador to settle a dispute. Bring a sense of humour. D. Reyes.' The foreman's office is in the dock building, north. The canteen is through the side door, east of it. The pit-head is to the west." },
+		"ty_m": { "steps": ["ty_met"], "done": "tycho_done", "w": "tycho", "title": "Tycho Relay", "text": "'No emergency. A visitor would be welcome. H. Diallo.' The relay keeper is in the dome, north of the landing pad." },
+		"qm_m": { "steps": ["qm_open", "qm_read", "quiet"], "done": "quiet_done", "w": "quiet", "title": "The Quiet Moon", "text": "A moon off the lanes, flagged by Survey and then un-flagged. There is something in the cliff north of where you set down." },
+		"bk_m": { "steps": ["bk_met_tobias", "bk_bean"], "done": "brink_done", "w": "brink", "title": "Brink", "text": "Two messages from one settlement. 'Brink requires nothing. T. Kell.' And: 'Brink requires antibiotics, a pump seal, and for someone to make him say so. R. Menon.' The long hall is north of the landing field; the infirmary is the dome to its west; somebody is welding by the greenhouse, east." },
+		"em_m": { "steps": ["em_met_dolores", "em_ledger"], "done": "ember_done", "w": "ember", "title": "Ember Dock", "text": "'Requesting an ambassador to settle a dispute. Bring a sense of humour. D. Reyes.' The foreman's office is in the dock building, north. The canteen is through the side door, east of it. The pit-head is to the west." },
 	}
 
 static func journal() -> Dictionary:
@@ -71,6 +71,7 @@ static func nodes() -> Dictionary:
 		{ "t": "MAGS' REST: 'Tug adrift. You'll do.'", "if": "!mags_done", "to": "mr_go" },
 		{ "t": "THE MERIDIAN EXCHANGE: 'Lot 9.'", "if": "!exchange_done", "to": "mx_go" },
 		{ "t": "CONCORD STATION: 'Envoy Thessaly requests the pleasure.'", "if": "worlds>=1 & !concord_done", "to": "cs_go" },
+		{ "t": "Where there is no light at all: 'You need not.'", "if": "worlds>=2 & wn_met | worlds>=3 & !went_done", "to": "wn_go" },
 		{ "t": "Back.", "to": "" }] }
 
 
@@ -88,7 +89,7 @@ static func nodes() -> Dictionary:
 	n["ty_helm"] = { "who": "quill", "t": "She asked for a visitor, Ambassador. I don't think we've finished visiting.", "to": "" }
 	n["ty_starmap"] = { "who": "sys", "t": "The map shows Luna, and Earth beside it, close enough to cover with one hand.", "to": "" }
 	n["ty_comms"] = { "who": "sys", "t": "The long-range set. For once there is no delay to speak of: the relay is four hundred metres away. The light is steady. Somebody is keeping it steady.", "to": "" }
-	n["ty_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["ty_qs"] = { "who": "quill", "t": "Ambassador. I've wiped my casing on the mat. It seemed expected.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["ety_halima"] = { "branch": [["ty_asked", "ty_ha_decide"], ["ty_met", "ty_ha_hub"], ["", "ty_ha_1"]] }
@@ -97,9 +98,11 @@ static func nodes() -> Dictionary:
 		"Eleven years I've kept this relay. Nineteen days out, nineteen back, and one old woman in the middle seeing that nothing's dropped. They're replacing me with a box next month. That's not why I asked you."], "to": "ty_ha_hub" }
 	n["ty_ha_hub"] = { "who": "halima", "t": "Sit. The chair's only for me, but I've a crate.", "ch": [
 		{ "t": "Eleven years, alone?", "if": "!ty_alone", "set": ["ty_alone"], "to": "ty_ha_alone" },
+		{ "t": "Do you ever get a message that isn't for anyone?", "if": "ty_alone & !ty_dark", "set": ["ty_dark"], "to": "ty_ha_dark" },
 		{ "t": "Then why did you ask me?", "to": "ty_ha_why" },
 		{ "t": "I'll look round, if I may.", "to": "" }] }
 	n["ty_ha_alone"] = { "who": "halima", "t": "Alone? I've four thousand people's letters going through my kitchen. I know whose mother is ill and whose garden's flooded. I've never been so crowded in my life. I simply don't have to feed any of them.", "to": "" }
+	n["ty_ha_dark"] = { "who": "halima", "t": "One. Every spring, in no language I've got. It sounds like somebody counting. It goes by out past the relay, forty little gaps in the stars, nose to tail, no lamps. I flash the dish at them. They've never once flashed back. But they do dip, all forty, one after another. It takes ten minutes.", "to": "ty_ha_hub" }
 	n["ty_ha_why"] = { "who": "halima", "set": ["ty_asked", "j:ty_r_held"], "t": [
 		"Because I've been doing something for eleven years that isn't in the manual, and the box won't do it, and I can't decide whether that's a loss or a mercy.",
 		"Sometimes a message comes through for one of you: a death, a house burned down. And I look at the log, and that ambassador is nineteen days away in the middle of stopping a war. So I hold it. Three days. Five. Until the work's done.",
@@ -164,7 +167,7 @@ static func nodes() -> Dictionary:
 	n["qm_leave2"] = { "who": "sys", "t": "You lift. Behind you the round door turns closed, unhurried, the way a flower shuts.", "to": "!end:quiet" }
 	n["qm_starmap"] = { "who": "sys", "t": "The map shows a moon with no name. Survey's flag is still there, with a line through it.", "to": "" }
 	n["qm_comms"] = { "who": "sys", "t": "The long-range set. Nothing. You have never been anywhere with so little to say.", "to": "" }
-	n["qm_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["qm_qs"] = { "who": "quill", "t": "I'm here, Ambassador. I thought I'd say so. It's very quiet.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["eqm_door"] = { "branch": [["qm_open", "qm_door_again"], ["frag_oum", "qm_door_open"], ["!frag_gone", "qm_door_open"], ["", "qm_door_no"]] }
@@ -225,7 +228,7 @@ static func nodes() -> Dictionary:
 	n["bk_helm"] = { "who": "quill", "t": "Two messages, Ambassador, and we've answered neither. I'd see the founder before we go. He is the one who has to live with whatever we do.", "to": "" }
 	n["bk_starmap"] = { "who": "sys", "t": "Brink on the map: a white dot. The Service's note reads 'voluntary settlement; contact not sought'. Pencilled beside it: 'check on them anyway.'", "to": "" }
 	n["bk_comms"] = { "who": "sys", "t": "The long-range set. A third message from Brink, just now, on a channel so weak it must be home-made: 'hello earth is it true about trees'.", "to": "" }
-	n["bk_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["bk_qs"] = { "who": "quill", "t": "Ambassador. My lens has frosted. I'm told that here it counts as character.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["ebk_tobias"] = { "branch": [["bk_met_tobias", "bk_to_hub"], ["", "bk_to_1"]] }
@@ -269,7 +272,7 @@ static func nodes() -> Dictionary:
 	n["ebk_astrid"] = { "branch": [["bk_met_astrid", "bk_as_hub"], ["", "bk_as_1"]] }
 	n["bk_as_1"] = { "who": "astrid", "set": ["bk_met_astrid", "j:bk_p_astrid"], "t": [
 		"Mind the arc. Astrid Kell. I'd shake hands, but we'd both lose fingers. So you're from Earth. Actually from it. Say something. I want to hear if you sound different.",
-		"That's the greenhouse. Half the panels are tape. What's inside is mine: beans. I've bred them eleven years. They fruit at ten below. Dad says they taste of effort."], "to": "bk_as_hub" }
+		"That's the greenhouse. Half the panels are tape. What's inside is mine: beans. I've bred them fourteen years. They fruit at ten below. Dad says they taste of effort."], "to": "bk_as_hub" }
 	n["bk_as_hub"] = { "who": "astrid", "t": "What?", "ch": [
 		{ "t": "Earth has nothing that fruits at ten below.", "if": "!bk_bean", "set": ["bk_bean"], "to": "bk_as_bean" },
 		{ "t": "What do you want, Astrid?", "if": "!bk_astrid_ask", "set": ["bk_astrid_ask"], "to": "bk_as_want" },
@@ -307,7 +310,7 @@ static func nodes() -> Dictionary:
 	n["em_helm"] = { "who": "quill", "t": "We were asked to settle something, Ambassador. So far we have only been welcomed. Loudly.", "to": "" }
 	n["em_starmap"] = { "who": "sys", "t": "Ember on the map: a red moon, with two flags on it. The Coalition's ring and the Meridian's star, side by side. The mapmaker has drawn them exactly the same size, to the pixel.", "to": "" }
 	n["em_comms"] = { "who": "sys", "t": "The long-range set. A file from the Service: 'EMBER DOCK. CLAUSE 14 CORRESPONDENCE.' It is six months long. Every letter in it is polite, and every letter is nineteen days late.", "to": "" }
-	n["em_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["em_qs"] = { "who": "quill", "t": "Ambassador. I have minded the hopper. Twice. What next?", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["eem_dolores"] = { "branch": [["em_met_dolores", "em_do_hub"], ["", "em_do_1"]] }
@@ -433,7 +436,7 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 		if o == "share":
 			title = "Our Lift"
 			c.append(["sys", "Forty miners buy one cable and with it a fortieth each of a forty-first part of a mine. The first shareholders' meeting lasts six hours and is held in the canteen. Kwame chairs. Nobody lets him play.", scene])
-			c.append(["lune", "Partners do not file complaints, Ambassador. They file motions. I have had eleven. It is much worse, and I have never enjoyed my work so much. Don't put that in writing either.", scene])
+			c.append(["lune", "Partners do not file complaints, Ambassador. They file motions. I have had seventeen. It is much worse, and I have never enjoyed my work so much. Don't put that in writing either.", scene])
 			c.append(["sys", "In your pocket: a dented harmonica. 'I've got the three tunes by heart,' Kwame said. 'You have it. One of them's wrong, mind.'", "space_transit"])
 		elif o == "meridian":
 			title = "Four-Tenths of One Per Cent"

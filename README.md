@@ -23,7 +23,7 @@ envoy-game/
 
 ## Current version
 
-1.3.5. `game-SPOILERS/` was rebuilt from the released 1.3.5 build on 2026-12-11 and passes the 1.3.4 and 1.3.5 test suites. It is a normal Godot project now, so changes are made by editing it directly (no more patch scripts). See `docs/building.md`.
+1.4.0. What each version changed is in `docs/changelog/`, and `HANDOFF.md` says what was done last. `game-SPOILERS/` was rebuilt from the released 1.3.5 build on 2026-12-11. It is a normal Godot project now, so changes are made by editing it directly (no more patch scripts). See `docs/building.md` for how to run, test and build it.
 
 ## Art
 

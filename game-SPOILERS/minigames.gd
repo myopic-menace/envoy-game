@@ -7,6 +7,7 @@ var kind := ""
 var t := 0.0
 var play_t := 0.0
 var done := false
+var cancelled := false
 var result := 0
 var summary := ""
 var phase := "intro"
@@ -21,21 +22,21 @@ const C_GOOD := Color("86dccb")
 const C_BAD := Color("efa8c8")
 
 const INTRO := {
-	"pilot": ["Flight: docking", "Bring the ship to rest inside each docking ring.\n\nLeft stick: thrust. There is no air, so you keep drifting.\nHold A: brake.\n\nArrive slowly. Hitting rock costs time."],
-	"walk": ["Spacewalk: hull repair", "Three hull panels are damaged. Repair each, then return to the airlock.\n\nLeft stick: thruster puffs (uses propellant).\nHold B: brake (uses more).\nA at a panel: start the repair, then press A when the needle is in the green.\n\nSmall puffs. Let yourself drift."],
+	"pilot": ["Flight: docking", "Bring the ship to rest inside each docking ring.\n\n{steer}: thrust. There is no air, so you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Hitting rock costs time."],
+	"walk": ["Spacewalk: hull repair", "Three hull panels are damaged. Repair each, then return to the airlock.\n\n{steer}: thruster puffs (uses propellant).\nHold {brake}: brake (uses more).\n{A} at a panel: start the repair, then press {A} when the needle is in the green.\n\nSmall puffs. Let yourself drift."],
 	"debate": ["Debate practice", "The motion: 'A guest must always finish what is on their plate.'\nInstructor Odile argues for. You argue against.\n\nEach turn, pick the reply that answers what she actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
-	"land": ["Mountain approach", "Kiran's courier, your hands. Bring her to rest inside each marker ring on the way up the valley.\n\nLeft stick: thrust. The air is thin: you keep drifting.\nHold A: brake.\n\nArrive slowly. Clipping rock costs time."],
+	"land": ["Mountain approach", "Kiran's courier, your hands. Bring her to rest inside each marker ring on the way up the valley.\n\n{steer}: thrust. The air is thin: you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Clipping rock costs time."],
 	"song1": ["The dusk song", "Noor has cut the song into phrases and marked the ones she is sure of.\n\nWork out what the new phrase says from the pattern. Three phrases."],
 	"song2": ["The Choir", "It is speaking slowly, for you. Noor writes each phrase as it comes.\n\nWork out what the new phrase says. Three phrases."],
-	"dive": ["The descent", "Three of Quillon's recorders hang on lines in the kelp. Read each one, then return to the bell.\n\nLeft stick: suit jets (uses air).\nHold B: brake (uses more).\nA at a recorder: take the reading, and press A again as the needle crosses the band."],
-	"cook": ["The Great Pot", "Six steps to a stew. For each one, press A as the spoon crosses the bright band.\n\nThe band gets narrower. Odo gets louder. Do not look at Odo."],
-	"skiff": ["The Canyon Run", "Bring the skiff to rest inside each gate, three in all. Fastest time wins.\n\nLeft stick: lean on the wind. You keep drifting.\nHold A: brake.\n\nRocks cost three seconds each. They do not move for anyone."],
-	"tumble": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. A: take them."],
-	"tumblep": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. A: take them."],
+	"dive": ["The descent", "Three of Quillon's recorders hang on lines in the kelp. Read each one, then return to the bell.\n\n{steer}: suit jets (uses air).\nHold {brake}: brake (uses more).\n{A} at a recorder: take the reading, and press {A} again as the needle crosses the band."],
+	"cook": ["The Great Pot", "Six steps to a stew. For each one, press {A} as the spoon crosses the bright band.\n\nThe band gets narrower. Odo gets louder. Do not look at Odo."],
+	"skiff": ["The Canyon Run", "Bring the skiff to rest inside each gate, three in all. Fastest time wins.\n\n{steer}: lean on the wind. You keep drifting.\nHold {A}: brake.\n\nRocks cost three seconds each. They do not move for anyone."],
+	"tumble": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. {A}: take them."],
+	"tumblep": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. {A}: take them."],
 	"gdebate": ["The Speaking", "The motion: 'The canyon wall is unregistered ground, and may be claimed.'\nFactor Vesh speaks for. You speak against.\n\nAnswer what he actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
 	"lumen": ["The recordings", "Each clip shows a light pattern, and what was happening when it was made. Nobody from Camp Fern is in any of them.\n\nWork out what the new pattern says. Three clips."],
 	"vault": ["The spiral wall", "A few marks, cut deep, repeated in different orders. Beside each group there is a small carved picture. Whoever made this wanted it read.\n\nWork out what each new line says. Three lines."],
-	"shoals": ["The Shoals", "Ice and rock, all of it drifting. Three legs: out, in close beside the tug, and home with her on the line.\n\nLeft stick: thrust. You keep drifting.\nHold A: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
+	"shoals": ["The Shoals", "Ice and rock, all of it drifting. Three legs: out, in close beside the tug, and home with her on the line.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
 	"fdebate": ["The Floor", "The question: what becomes of the Outreach Service.\nDelegate Voss and Delegate Tanaka will each put two questions.\n\nAnswer what they actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
 	"translate": ["Translation", "You'll see a few sentences in an unknown script with their meanings, then a new sentence.\n\nWork out what it says from the pattern. Four puzzles, getting harder."],
 }
@@ -46,6 +47,7 @@ func start(k: String, m) -> void:
 	t = 0.0
 	play_t = 0.0
 	done = false
+	cancelled = false
 	result = 0
 	summary = ""
 	phase = "intro"
@@ -59,9 +61,11 @@ func update(d: float) -> bool:
 			main._sfx("ok", -8)
 			phase = "play"
 		elif main._just("back"):
-			summary = "Session cancelled."
+			cancelled = true
 			done = true
 		return done
+	if done:
+		return true
 	play_t += d
 	if play_t > 150.0:
 		struggle = maxi(struggle, 3)
@@ -73,6 +77,23 @@ func update(d: float) -> bool:
 
 func _relaxed() -> bool:
 	return main._c("diff") == 1
+
+# Walking away from it, from the pause menu. A game with a table or a pot in it
+# has something to say about that; the rest are simply put down, to try again.
+func leave() -> void:
+	done = true
+	match kind:
+		"cook":
+			result = c_hits
+			summary = "You left the pot. Wamba has written that down."
+		"tumble", "tumblep":
+			result = 0
+			summary = "You left the table. That is a forfeit."
+		_:
+			if main.sim_mode:
+				summary = "You ended the session early."
+			else:
+				cancelled = true
 
 func _can_skip() -> bool:
 	return struggle >= 3 and main._c("skipok") == 1 and not main.sim_mode
@@ -102,16 +123,29 @@ func _skip() -> void:
 	main._sfx("ok", -8)
 	done = true
 
+func _steer_word() -> String:
+	return "Arrows" if main.kb_mode else "Stick"
+
+func _intro_text() -> String:
+	var steer := "Arrow keys" if main.kb_mode else "Left stick"
+	# Esc cancels menus via _just(), but held braking reads the back action.
+	var brake: String = "X" if main.kb_mode else main._gl("B")
+	return main._gtxt(str(INTRO[kind][1]).replace("{steer}", steer).replace("{brake}", brake))
+
 func draw(c: CanvasItem) -> void:
 	call("_d_" + kind, c)
 	if phase == "intro":
 		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.08, 0.16, 0.72))
-		main._panel(c, Rect2(110, 70, 420, 250))
-		main._ctxt(c, 104, INTRO[kind][0], 20, C_AQUA)
-		main._wrap(c, Vector2(134, 136), 372, INTRO[kind][1], 14, C_TEXT)
+		var words := _intro_text()
+		var tall: float = main.font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, 372, 14).y
+		var ph := maxf(250.0, tall + 116.0)
+		var top := 195.0 - ph / 2.0
+		main._panel(c, Rect2(110, top, 420, ph))
+		main._ctxt(c, top + 34, INTRO[kind][0], 20, C_AQUA)
+		main._wrap(c, Vector2(134, top + 66), 372, words, 14, C_TEXT)
 		var x := 240.0
-		x += main._btn(c, Vector2(x, 298), "A", "Start")
-		main._btn(c, Vector2(x, 298), "B", "Cancel")
+		x += main._btn(c, Vector2(x, top + ph - 22), "A", "Start")
+		main._btn(c, Vector2(x, top + ph - 22), "B", "Cancel")
 	elif _can_skip():
 		c.draw_rect(Rect2(452, 30, 180, 26), Color(0.07, 0.06, 0.14, 0.85))
 		main._btn(c, Vector2(468, 43), "Y", "Skip this one")
@@ -237,20 +271,26 @@ func _u_pilot(d: float) -> void:
 				_p_load()
 	else:
 		hold = 0.0
-	if main._just("pause"):
-		summary = "Flight session ended early."
-		done = true
 
 func _d_pilot(c: CanvasItem) -> void:
 	var sk: bool = kind == "skiff"
 	if sk:
-		c.draw_rect(Rect2(0, 0, 640, 400), Color("d9a566"))
-		for i in 26:
-			var yy := 30.0 + i * 15.0
-			c.draw_line(Vector2(0, yy + sin(i * 1.7) * 4.0), Vector2(640, yy + cos(i * 2.3) * 4.0), Color(0.72, 0.5, 0.28, 0.25), 1.0)
-		c.draw_rect(Rect2(target.x - 26, target.y - 4, 5, 24), Color("b5452f"))
-		c.draw_rect(Rect2(target.x + 21, target.y - 4, 5, 24), Color("b5452f"))
-		c.draw_line(Vector2(target.x - 24, target.y - 6), Vector2(target.x + 24, target.y - 6), Color("f2e3c0"), 3.0)
+		for gx in 3:
+			for gy in 2:
+				c.draw_texture_rect(main._img("ground/canyon_sand.jpg"), Rect2(gx * 256, gy * 256, 256, 256), false, Color(1.0, 0.93, 0.86))
+		# blown sand, and the gate with its bunting
+		for i in 10:
+			var sx := fposmod(i * 97.0 + (0.0 if main.fx_off else t * (30.0 + i * 5.0)), 760.0) - 60.0
+			var sy := 40.0 + fposmod(i * 61.0, 340.0)
+			c.draw_line(Vector2(sx, sy), Vector2(sx + 34.0 + i * 3.0, sy + 3.0), Color(1.0, 0.86, 0.62, 0.22), 1.5)
+		for side in [-24.0, 24.0]:
+			c.draw_line(target + Vector2(side, 22), target + Vector2(side, -18), Color("7a3a22"), 5.0)
+			c.draw_line(target + Vector2(side - 1, 22), target + Vector2(side - 1, -18), Color("e8b26a"), 1.5)
+			c.draw_circle(target + Vector2(side, -20), 3.5, Color("f2c14e"))
+		for k in 6:
+			var fx := -20.0 + k * 8.0
+			var fy := -18.0 + 5.0 * sin((k + 0.5) / 6.0 * PI)
+			c.draw_colored_polygon(PackedVector2Array([target + Vector2(fx - 4, fy), target + Vector2(fx + 4, fy), target + Vector2(fx + sin(t * 4.0 + k) * 1.5, fy + 9)]), [Color("e2563b"), Color("f2c14e"), Color("3fb5a8")][k % 3])
 	else:
 		c.draw_texture_rect(main._img("ground/starfield.jpg"), Rect2(0, 0, 640, 400), true)
 		if kind == "shoals":
@@ -273,12 +313,13 @@ func _d_pilot(c: CanvasItem) -> void:
 			var rr: float = r[1] * 1.18
 			c.draw_texture_rect(main._img("spr/%s.png" % names[ri % names.size()]), Rect2(r[0].x - rr, r[0].y - rr, rr * 2.0, rr * 2.0), false)
 			continue
-		c.draw_circle(r[0], r[1], Color("9a4a2c") if sk else Color("5b5568"))
-		c.draw_circle(r[0] + Vector2(-r[1] * 0.25, -r[1] * 0.25), r[1] * 0.55, Color("b9643c") if sk else Color("746d82"))
-		c.draw_circle(r[0] + Vector2(r[1] * 0.3, r[1] * 0.3), r[1] * 0.25, Color("733420") if sk else Color("47425a"))
+		# round shadow the size of what you would actually hit
+		c.draw_circle(r[0] + Vector2(3, 4), r[1], Color(0.32, 0.14, 0.08, 0.32))
+		var rw: float = r[1] * 2.35
+		c.draw_texture_rect_region(main._img("spr/canyon_rock_a.png"), Rect2(r[0].x - rw / 2.0, r[0].y - rw * 0.36, rw, rw * 0.72), Rect2(0, 93, 240, 127))
 	if thrust.length() > 0.2:
 		for i in 3:
-			c.draw_circle(pos - thrust.normalized() * (14.0 + i * 5.0) + Vector2(randf() - 0.5, randf() - 0.5) * 3.0, 3.0 - i * 0.8, Color(0.6, 0.95, 1.0, 0.7 - i * 0.2))
+			c.draw_circle(pos - thrust.normalized() * (14.0 + i * 5.0) + Vector2(randf() - 0.5, randf() - 0.5) * 3.0, 3.0 - i * 0.8, Color(1.0, 0.86, 0.62, 0.7 - i * 0.2) if sk else Color(0.6, 0.95, 1.0, 0.7 - i * 0.2))
 	var tex: Texture2D = main._img("spr/sand_skiff.png" if sk else "spr/fly_wren.png")
 	c.draw_texture_rect(tex, Rect2(pos.x - 13, pos.y - 20, 26, 35) if sk else Rect2(pos.x - 15, pos.y - 17, 30, 33), false, Color(1, 0.6, 0.6) if flash > 0 else Color.WHITE)
 	var sp := vel.length()
@@ -289,7 +330,7 @@ func _d_pilot(c: CanvasItem) -> void:
 		main._txt(c, Vector2(316, 17), "slow enough" if sp < 20 else ("fast" if sp >= 60 else ""), 11, C_TEXT)
 	var x := 380.0
 	x += main._btn(c, Vector2(x, 386), "A", "Brake")
-	main._txt(c, Vector2(x, 391), "Stick: lean" if sk else "Stick: thrust", 13, C_INK if sk else C_DIM)
+	main._txt(c, Vector2(x, 391), _steer_word() + (": lean" if sk else ": thrust"), 13, C_INK if sk else C_DIM)
 
 
 const W_PANELS := [Vector2(140, 130), Vector2(490, 160), Vector2(310, 92)]
@@ -372,9 +413,6 @@ func _u_walk(d: float) -> void:
 		if kind == "dive":
 			summary = "Descent: %s. %d%% air left, %d seconds, hauled back to the bell %d time%s." % [grade, int(prop), int(clock), tows, "" if tows == 1 else "s"]
 		done = true
-	if main._just("pause"):
-		summary = "Descent ended early." if kind == "dive" else "Spacewalk session ended early."
-		done = true
 
 func _d_walk(c: CanvasItem) -> void:
 	var dv: bool = kind == "dive"
@@ -385,7 +423,7 @@ func _d_walk(c: CanvasItem) -> void:
 		var hull := Rect2(50, 56, 540, 300)
 		for ix in 5:
 			for iy in 3:
-				c.draw_texture_rect(main._img("ground/hull_cream.jpg"), Rect2(50 + ix * 108, 56 + iy * 100, 108, 100), false, Color(0.72, 0.74, 0.8))
+				c.draw_texture_rect(main._img("ground/hull_cream.jpg"), Rect2(50 + ix * 108, 56 + iy * 100, 108, 100), false, Color(0.86, 0.85, 0.9))
 		c.draw_rect(hull, Color("d8b877"), false, 2.0)
 		c.draw_texture_rect(main._img("spr/hull_antenna.png"), Rect2(520, 250, 44, 66), false, Color(0.8, 0.82, 0.88))
 	if dv:
@@ -397,7 +435,14 @@ func _d_walk(c: CanvasItem) -> void:
 	for i in 3:
 		var p: Vector2 = W_PANELS[i]
 		if dv:
-			c.draw_rect(Rect2(p.x - 18, p.y - 14, 36, 28), Color("1f4a50") if fixed[i] else Color("4a3040"))
+			# a brass recorder on its weighted foot, with a lamp and two reels
+			c.draw_rect(Rect2(p.x - 18, p.y - 14, 36, 28), Color("6d5230"))
+			c.draw_rect(Rect2(p.x - 16, p.y - 12, 32, 22), Color("c39a55"))
+			c.draw_rect(Rect2(p.x - 13, p.y - 9, 26, 12), Color("16323c"))
+			for e in [-6.0, 6.0]:
+				c.draw_circle(p + Vector2(e, -3), 4.5, Color("e8d3a0"))
+				c.draw_line(p + Vector2(e, -3) + Vector2.from_angle(t * 2.0) * 4.0, p + Vector2(e, -3) - Vector2.from_angle(t * 2.0) * 4.0, Color("6d5230"), 1.0)
+			c.draw_circle(p + Vector2(0, 7), 2.2, C_GOOD if fixed[i] else Color(C_BAD, 0.5 + 0.5 * sin(t * 5.0)))
 		else:
 			c.draw_texture_rect(main._img("spr/hull_panel_ok.png" if fixed[i] else "spr/hull_panel_damaged.png"), Rect2(p.x - 20, p.y - 20, 40, 40), false)
 		c.draw_rect(Rect2(p.x - 18, p.y - 14, 36, 28), C_GOOD if fixed[i] else C_BAD, false, 2.0)
@@ -428,8 +473,12 @@ func _d_walk(c: CanvasItem) -> void:
 		main._ctxt(c, 322, ("Reading %d of 2%s" if dv else "Seal %d of 2%s") % [rep_hits + 1, "   (missed)" if rep_msg > 0 else ""], 12, C_AQUA)
 	else:
 		var x := 300.0
-		x += main._btn(c, Vector2(x, 386), "B", "Brake")
-		main._txt(c, Vector2(x, 391), "Stick: puff thrusters", 13, C_DIM)
+		if main.kb_mode:
+			main._txt(c, Vector2(x, 391), "Hold X: brake", 13, C_TEXT)
+			x += 110.0
+		else:
+			x += main._btn(c, Vector2(x, 386), "B", "Brake")
+		main._txt(c, Vector2(x, 391), _steer_word() + ": puff thrusters", 13, C_DIM)
 		if fixed.count(true) == 3:
 			main._ctxt(c, 48, "All panels sealed. Return to the airlock.", 13, C_GOOD)
 
@@ -838,10 +887,6 @@ func _u_cook(d: float) -> void:
 			struggle += 1
 		main._sfx("mission" if c_last else "back", -8)
 		c_wait = 0.8
-	if main._just("pause"):
-		result = c_hits
-		summary = "You left the pot. Wamba has written that down."
-		done = true
 
 func _d_cook(c: CanvasItem) -> void:
 	main._scene(c, "the_cook_off", 0.55)
@@ -931,10 +976,6 @@ func _u_tumble(d: float) -> void:
 		else:
 			n_turn = 1
 			n_wait = 1.0
-	if main._just("pause"):
-		result = 0
-		summary = "You left the table. That is a forfeit."
-		done = true
 
 func _d_tumble(c: CanvasItem) -> void:
 	main._scene(c, "the_board", 0.7)
@@ -947,9 +988,19 @@ func _d_tumble(c: CanvasItem) -> void:
 			var p := Vector2(320.0 + (k - (cnt - 1) / 2.0) * 34.0, 92.0 + row * 31.0)
 			var here: bool = i < n_left
 			var sel: bool = n_turn == 0 and here and i >= n_left - n_take
-			c.draw_circle(p, 12.0, Color("d8b877") if sel else (Color("b5452f") if here else Color(1, 1, 1, 0.07)))
 			if here:
-				c.draw_arc(p, 12.0, 0, TAU, 20, Color("f2e3c0") if sel else Color("733420"), 1.5)
+				# a river-smoothed stone: shadow, body, and the light on its shoulder
+				var body := Color("d8b877") if sel else Color("b5452f")
+				if sel:
+					p.y -= 2.0
+				c.draw_circle(p + Vector2(1.5, 4.0 if sel else 2.5), 12.5, Color(0, 0, 0, 0.35))
+				c.draw_circle(p, 12.0, body.darkened(0.35))
+				c.draw_circle(p + Vector2(-0.8, -1.0), 10.6, body)
+				c.draw_circle(p + Vector2(-2.4, -3.0), 6.8, body.lightened(0.14))
+				c.draw_circle(p + Vector2(-4.0, -5.0), 2.4, Color(1, 0.95, 0.85, 0.55))
+			else:
+				c.draw_circle(p, 12.0, Color(0, 0, 0, 0.22))
+				c.draw_arc(p, 12.0, 0.3, 2.8, 16, Color(1, 1, 1, 0.10), 1.0)
 			i += 1
 	main._ctxt(c, 320, n_log, 16, C_TEXT)
 	if n_turn == 0:

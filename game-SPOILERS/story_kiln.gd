@@ -9,11 +9,12 @@ static func missions() -> Dictionary:
 	return {
 		"k_m_who": { "title": "Who asked?", "text": "'We do not need help. We need a witness.' The Speaker of Anvil did not send that. Someone in this city did, or someone near it. Look around. Listen for who goes quiet." },
 		"k_m_cairn": { "title": "After the shift bell", "text": "Brannoc, at the foundry, said: the north gate, in the north-west corner of the city, then the cairn at the edge of the glass." },
-		"k_m_witness": { "title": "Witness", "text": "Keeper Asha asks for nothing but that you see. The names, in the Memory Hall. The house under the glass. The glass itself, out on the field. And the paper that ordered it, which the Warden of Anvil keeps behind three seals." },
-		"k_m_decide": { "title": "What a witness does next", "text": "You have seen. What you do with it is not Asha's to say, though the dead are hers. The history stele in Anvil's square is where this city reads things aloud. Asha, the Speaker and the Warden will each tell you something different." },
-		"k_m_pell": { "title": "Pell's bead", "text": "A schoolchild found a clay bead in the canal, with a pattern pressed into it. Someone who reads beads might know whose it was." },
-		"k_m_luma": { "title": "What the sky looks like", "text": "Luma was born in the tunnels and draws suns on the wall from descriptions. Keeper Asha decides who goes near the tunnel mouth." },
-		"k_m_dren": { "title": "The canal gate", "text": "Dren means to break the head-gate and send the lava canal across the new foundry before it is poured. He is in the refuge, by the fire." },
+		"k_m_keeper": { "done": "k_met_asha", "title": "The east cliff", "text": "Brannoc gave you a name: Asha, the Keeper. The tunnel mouth is in the east cliff of the Glass Field, behind the fallen rock. They know you are coming." },
+		"k_m_witness": { "done": "k_w_hall & k_w_house & k_w_glass & k_order", "title": "Witness", "text": "Keeper Asha asks for nothing but that you see. The names, in the Memory Hall. The house under the glass. The glass itself, out on the field. And the paper that ordered it, which the Warden of Anvil keeps behind three seals." },
+		"k_m_decide": { "done": "kiln", "title": "What a witness does next", "text": "You have seen. What you do with it is not Asha's to say, though the dead are hers. The history stele in Anvil's square is where this city reads things aloud. Asha, the Speaker and the Warden will each tell you something different." },
+		"k_m_pell": { "opt": true, "steps": ["k_bead_read"], "title": "Pell's bead", "text": "A schoolchild found a clay bead in the canal, with a pattern pressed into it. Someone who reads beads might know whose it was." },
+		"k_m_luma": { "opt": true, "steps": ["k_met_asha"], "done": "k_luma", "title": "What the sky looks like", "text": "Luma was born in the tunnels and draws suns on the wall from descriptions. Keeper Asha decides who goes near the tunnel mouth." },
+		"k_m_dren": { "opt": true, "done": "k_dren", "title": "The canal gate", "text": "Dren means to break the head-gate and send the lava canal across the new foundry before it is poured. He is in the refuge, by the fire." },
 	}
 
 static func journal() -> Dictionary:
@@ -25,13 +26,13 @@ static func journal() -> Dictionary:
 		"k_r_history": { "cat": "Records", "world": "Kiln", "title": "The official history", "text": "Cut on the stele in Anvil's square and taught in its school: 'In the Year of the Flow the highland folk, warned of the mountain, chose to depart. The Concord cut the Channel of Safety and Anvil was spared. We honour those who went.'" },
 		"k_r_glass": { "cat": "Records", "world": "Kiln", "title": "Observation: the glass", "text": "One pour, cooled in hours. It did not come from the mountain's vent to the north. It came from the west, down a cut channel, and it spread exactly as far as the last street of the last town." },
 		"k_r_channel": { "cat": "Records", "world": "Kiln", "title": "Observation: the head-gate", "text": "At the western edge of the Glass Field: the footings of a gate in dressed stone, built to turn a river of lava. The mason's date is the Year of the Flow. It is the same channel that now runs, tamed, down the face of the Speaker's Hall." },
-		"k_r_house": { "cat": "Records", "world": "Kiln", "title": "Witnessed: the house under the glass", "text": "A family room, sealed for forty years. A table laid for four. A loom with the cloth half woven. A toy. Nothing packed, nothing taken. People who choose to leave do not leave in the middle of a meal." },
+		"k_r_house": { "cat": "Records", "world": "Kiln", "title": "Witnessed: the house under the glass", "text": "A family room, sealed for sixty years. A table laid for four. A loom with the cloth half woven. A toy. Nothing packed, nothing taken. People who choose to leave do not leave in the middle of a meal." },
 		"k_r_beads": { "cat": "Records", "world": "Kiln", "title": "Witnessed: the Memory Hall", "text": "Four thousand one hundred and twelve strings. Asha says the names in the order they were lost. It takes most of a day, and she has never had anyone to say them to who did not already know them." },
 		"k_r_removal": { "cat": "Records", "world": "Kiln", "title": "Witnessed: Ket's account", "text": "'They came at the evening meal. For our safety, they said, and they were kind about it. Carts for the old. We walked nine days to the low camps. On the third night the sky behind us went the colour of a forge. Nobody said anything. We knew what was under it.'" },
 		"k_r_order": { "cat": "Records", "world": "Kiln", "title": "The Removal Order", "text": "Three seals, the Concord's own. 'The highland towns are to be emptied before the mountain speaks. When they are empty, the Channel is to be opened westward, that the matter be closed and no claim remain.' Signed by a council long dead. Carried, at nineteen, by a clerk named Coss." },
 		"k_a_bead": { "cat": "Artifacts", "world": "Kiln", "title": "Pell's bead", "text": "A clay bead from the canal bed in Anvil. Pressed into it: three rings and a bar. Asha reads it as the weavers of the upper street. One of them lived, came down the hill, washed off the ash, and never said the word again." },
 		"k_p_halane": { "cat": "People", "world": "Kiln", "title": "Speaker Halane", "text": "Leader of Anvil, born after the Flow. Capable, sincere, and proud of a city she has every reason to be proud of. She has never doubted the history on the stele. Nobody ever gave her cause." },
-		"k_p_coss": { "cat": "People", "world": "Kiln", "title": "Warden Coss", "text": "Keeper of Anvil's records, very old. He carried the Removal Order when he was nineteen. He has kept it behind three seals for forty years, and has not once been asked for it." },
+		"k_p_coss": { "cat": "People", "world": "Kiln", "title": "Warden Coss", "text": "Keeper of Anvil's records, very old. He carried the Removal Order when he was nineteen. He has kept it behind three seals for sixty years, and has not once been asked for it." },
 		"k_p_ime": { "cat": "People", "world": "Kiln", "title": "Tutor Ime", "text": "Teaches the official history to Anvil's children, kindly and well. Keeps one string of clay beads on a shelf at home, apart from everything else, and has never told anyone whose they were." },
 		"k_p_pell": { "cat": "People", "world": "Kiln", "title": "Pell", "text": "A schoolchild of Anvil with a satchel and no brake on questions. 'If they chose to go, why is the map blank?'" },
 		"k_p_brannoc": { "cat": "People", "world": "Kiln", "title": "Brannoc", "text": "A foundry worker with huge hands and a gentle face. Carries a sack of bread to the north gate after every shift. His mother came down the hill." },
@@ -81,7 +82,7 @@ static func nodes() -> Dictionary:
 	n["k_starmap"] = { "who": "sys", "t": "Kiln fills the map: a dark world laced with orange. North of the city's light there is a wide patch with no light in it at all.", "to": "" }
 	n["k_comms"] = { "who": "sys", "t": "The long-range set. Nothing new. You draft a line to the Service, 'Arrived Kiln, all well', and find you don't want to send the second half yet.", "to": "" }
 	n["k_qs"] = { "branch": [["", "ek_quill"]] }
-	n["ek_quill"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["ek_quill"] = { "who": "quill", "t": "I'm keeping my voice down, Ambassador. It seems to be that sort of visit.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "What do you make of this?", "to": "k_q_think" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
@@ -114,11 +115,11 @@ static func nodes() -> Dictionary:
 		{ "t": "I'd rather not say yet.", "to": "k_hal_tell_no" }] }
 	n["k_hal_tell_no"] = { "who": "halane", "t": "...As you wish. You are a guest. But I notice you did not say 'nothing'.", "to": "" }
 	n["k_hal_tell2"] = { "who": "halane", "t": [
-		"That is not possible. They went over the passes. Forty years ago. It is on the stele; I learned it at the desk you have probably seen.",
+		"That is not possible. They went over the passes. Sixty years ago. It is on the stele; I learned it at the desk you have probably seen.",
 		"If there were people in the tunnels, we would feed them. We are not monsters, Ambassador. Why would they hide from us?"], "ch": [
 		{ "t": "Because they did not choose to leave.", "to": "k_hal_tell3" },
 		{ "t": "My people have a sealed line in their history too.", "set": ["k_tc+1", "k_hal_earth"], "to": "k_hal_earth" }] }
-	n["k_hal_tell3"] = { "who": "halane", "t": "You have a story from frightened people in a cave. I have forty years of record. Bring me something I can hold, Ambassador. I do not say that to dismiss you. I say it because I would need it.", "to": "" }
+	n["k_hal_tell3"] = { "who": "halane", "t": "You have a story from frightened people in a cave. I have sixty years of record. Bring me something I can hold, Ambassador. I do not say that to dismiss you. I say it because I would need it.", "to": "" }
 	n["k_hal_earth"] = { "who": "halane", "t": [
 		"...Do you. And does your Speaker know what it says?",
 		"I have never had cause to doubt the stele. That is not the same as having checked it. Bring me something I can hold, Ambassador. If it exists, the Warden has it. He will not give it to me. I have never asked."], "to": "" }
@@ -137,11 +138,11 @@ static func nodes() -> Dictionary:
 	n["k_hal_offer_again"] = { "who": "halane", "t": "A year, Ambassador. That is what I asked. I have not slept, and I have not changed my mind. The decision is yours; I cannot make you silent. I can only tell you what I think happens if you are not.", "to": "" }
 	n["k_hal_done"] = { "who": "halane", "t": "Ambassador. I do not know yet whether to thank you. Ask me in a year. I expect you will.", "to": "" }
 	n["ek_dais"] = { "who": "sys", "t": "The Speaker's seat, cut from a single block. Behind it, two channels of lava run down behind glass: the Channel of Safety, tamed and brought indoors. Children are brought here to see it.", "to": "" }
-	n["ek_banner"] = { "who": "sys", "t": "Banners of office, one for each Speaker since the Flow. The banner from the year of the Flow itself is missing. A brass plate says only: 'In restoration.' The plate is forty years old.", "to": "" }
+	n["ek_banner"] = { "who": "sys", "t": "Banners of office, one for each Speaker since the Flow. The banner from the year of the Flow itself is missing. A brass plate says only: 'In restoration.' The plate is sixty years old.", "to": "" }
 	n["ek_gallery"] = { "who": "sys", "t": "The public gallery. Anyone in Anvil may sit here and watch the Concord govern. It is a good custom. The benches are worn.", "to": "" }
 
 
-	n["ek_ime"] = { "branch": [["kiln", "k_ime_done"], ["k_bead_read & k_met_ime & !k_ime==teach", "k_ime_bead"], ["k_ime", "k_ime_after"], ["k_met_asha & k_met_ime", "k_ime_tell"], ["k_met_ime", "k_ime_hub"], ["", "k_ime_1"]] }
+	n["ek_ime"] = { "branch": [["kiln", "k_ime_done"], ["k_bead_read & k_met_ime & !k_ime_bead & k_ime==teach", "k_ime_bead2"], ["k_bead_read & k_met_ime & !k_ime_bead", "k_ime_bead"], ["k_ime", "k_ime_after"], ["k_met_asha & k_met_ime", "k_ime_tell"], ["k_met_ime", "k_ime_hub"], ["", "k_ime_1"]] }
 	n["k_ime_1"] = { "who": "ime", "set": ["k_met_ime", "j:k_p_ime"], "t": [
 		"A visitor! Class, this is an ambassador, from a world with a blue sky. Yes, Pell, blue. No, Pell, I don't know why.",
 		"I'm Ime. We're doing the Year of the Flow this week. Every child in Anvil learns it. You're welcome to listen."], "to": "k_ime_hub" }
@@ -162,10 +163,13 @@ static func nodes() -> Dictionary:
 	n["k_ime_asked"] = { "who": "ime", "t": [
 		"...'Up the hill.' My grandmother said she came from 'up the hill'. We never said the other word. She had a string of beads. I have it at home, on a shelf, by itself.",
 		"I have taught 'chose' for twenty years with those beads on my shelf. Nobody ever asked me that. You asked. I'm going to change the map. I'll start with the map."], "to": "" }
-	n["k_ime_bead"] = { "who": "ime", "set": ["k_ime=teach", "k_tc+1", "md:k_m_pell"], "t": [
+	n["k_ime_bead"] = { "who": "ime", "set": ["k_ime=teach", "k_tc+1", "k_ime_bead", "md:k_m_pell"], "t": [
 		"Three rings and a bar. That's... that's the pattern on my grandmother's string. Where did you... Pell found it? In the CANAL?",
 		"The weavers of the upper street. Is that what the Keeper called us? Us. I said us. I have never once said us.",
 		"I'm going to change the map, Ambassador. And then I'm going to change the word. If you read anything in the square, I'll be standing where the children can see me."], "to": "" }
+	# The same scene when she has already made up her mind: the bead still
+	# belongs with her, but her change of heart is not counted a second time.
+	n["k_ime_bead2"] = { "who": "ime", "set": ["k_ime_bead", "md:k_m_pell"], "t": n["k_ime_bead"]["t"], "to": "" }
 	n["k_ime_after"] = { "branch": [["k_ime==teach", "k_ime_a1"], ["", "k_ime_a2"]] }
 	n["k_ime_a1"] = { "who": "ime", "t": "I've drawn three streets on the blank. From the beads; they say which street. Pell asked what I was doing. I said: checking.", "to": "" }
 	n["k_ime_a2"] = { "who": "ime", "t": "I taught it again this morning. 'Chose.' I heard every child write it down.", "to": "" }
@@ -188,17 +192,17 @@ static func nodes() -> Dictionary:
 	n["ek_coss"] = { "branch": [["kiln", "k_coss_done"], ["k_order", "k_coss_after"], ["k_coss_no", "k_coss_shut"], ["k_met_asha & k_met_coss", "k_coss_try"], ["k_met_coss", "k_coss_hub"], ["", "k_coss_1"]] }
 	n["k_coss_1"] = { "who": "coss", "set": ["k_met_coss", "j:k_p_coss"], "t": [
 		"Warden Coss. Records. You will want the trade tables, the canal surveys and the treaty rolls; visitors do. They are on the open shelves. Help yourself.",
-		"The door behind me is sealed. It has been sealed for forty years. The key has not left my belt in that time, and I do not expect you will be the one to move it."], "to": "" }
+		"The door behind me is sealed. It has been sealed for sixty years. The key has not left my belt in that time, and I do not expect you will be the one to move it."], "to": "" }
 	n["k_coss_hub"] = { "who": "coss", "t": "The open shelves are open, Ambassador. The door is not.", "ch": [
 		{ "t": "What's behind the door?", "to": "k_coss_what" },
 		{ "t": "I'll look at the open shelves.", "to": "" }] }
 	n["k_coss_what"] = { "who": "coss", "t": "The Year of the Flow. The council's papers. I was a clerk then. I carried things. ...You are asking idly. Come back if you ever ask otherwise.", "to": "" }
-	n["k_coss_try"] = { "who": "coss", "t": "You have ash on your boots. Not our ash. Highland ash; it is paler. I have not seen it in forty years. Sit down, Ambassador. Tell me what happened in the Year of the Flow. In order. If you have it right, I will not insult you by denying it.", "ch": [
+	n["k_coss_try"] = { "who": "coss", "t": "You have ash on your boots. Not our ash. Highland ash; it is paler. I have not seen it in sixty years. Sit down, Ambassador. Tell me what happened in the Year of the Flow. In order. If you have it right, I will not insult you by denying it.", "ch": [
 		{ "t": "They were taken first. Then the channel was opened onto empty streets.", "if": "k_w_glass | k_w_house", "to": "k_coss_right" },
 		{ "t": "The mountain erupted. The channel was cut too late to save them.", "set": ["k_coss_no"], "to": "k_coss_wrong" },
 		{ "t": "They were warned, and they left. The Flow took what they left behind.", "set": ["k_coss_no"], "to": "k_coss_wrong2" },
 		{ "t": "I don't know enough yet.", "to": "k_coss_wait" }] }
-	n["k_coss_wait"] = { "who": "coss", "t": "Then go and look. Glass keeps a record too, if you know how to read it. I have waited forty years. I can wait for you to look at a field.", "to": "" }
+	n["k_coss_wait"] = { "who": "coss", "t": "Then go and look. Glass keeps a record too, if you know how to read it. I have waited sixty years. I can wait for you to look at a field.", "to": "" }
 	n["k_coss_wrong"] = { "who": "coss", "t": "No. That is a kinder story than the stele, even. You are guessing, and you are guessing in our favour. I will not open that door for a guess. Good day, Ambassador.", "to": "" }
 	n["k_coss_wrong2"] = { "who": "coss", "t": "That is the stele. I can read the stele from my window. I hoped for a moment you had come to tell me something else. Good day, Ambassador.", "to": "" }
 	n["k_coss_shut"] = { "who": "coss", "t": "You came with the wrong account. I am old, and I will not be asked twice by someone who has not looked. ...If the Keeper sent you back with the right one, say it.", "ch": [
@@ -215,13 +219,13 @@ static func nodes() -> Dictionary:
 		"A witness. Not a judge. ...Then you are who I kept them for.",
 		"Take them. And Ambassador: if they are read aloud in the square, I will stand beside the stele and say that the hand that carried them was mine. I am too old to be frightened of that, and too old not to do it."], "to": "k_coss_give2" }
 	n["k_coss_give_j"] = { "who": "coss", "t": "Justice. Yes. I expected that word. Take them; I will not stop you. But I carried an order once for people who were very sure what was required. Forgive me if I do not stand next to certainty a second time.", "to": "k_coss_give2" }
-	n["k_coss_give2"] = { "who": "sys", "set": ["m:k_m_decide"], "t": "Three seals, broken by the hand that set them. Two sheets of brass-edged paper, forty years old, as crisp as the day they were signed. They weigh nothing. You notice that.", "to": "" }
+	n["k_coss_give2"] = { "who": "sys", "set": ["m:k_m_decide"], "t": "Three seals, broken by the hand that set them. Two sheets of brass-edged paper, sixty years old, as crisp as the day they were signed. They weigh nothing. You notice that.", "to": "" }
 	n["k_coss_after"] = { "branch": [["k_coss_stand", "k_coss_a1"], ["", "k_coss_a2"]] }
-	n["k_coss_a1"] = { "who": "coss", "t": "The door is open. I have left it open. In forty years I never noticed how much of this room it was holding shut.", "to": "" }
+	n["k_coss_a1"] = { "who": "coss", "t": "The door is open. I have left it open. In sixty years I never noticed how much of this room it was holding shut.", "to": "" }
 	n["k_coss_a2"] = { "who": "coss", "t": "You have what you came for. Use it better than we did.", "to": "" }
 	n["k_coss_done"] = { "who": "coss", "t": "It is out of my hands, Ambassador. For the first time since I was nineteen. I had forgotten what my hands were like.", "to": "" }
 	n["ek_seals"] = { "branch": [["k_order", "k_seals_open"], ["", "k_seals"]] }
-	n["k_seals"] = { "who": "sys", "t": "A brass door with three seals, one above another. The wax is forty years old and unbroken. The floor in front of it is worn, as if someone has stood here often, facing it, and gone away again.", "to": "" }
+	n["k_seals"] = { "who": "sys", "t": "A brass door with three seals, one above another. The wax is sixty years old and unbroken. The floor in front of it is worn, as if someone has stood here often, facing it, and gone away again.", "to": "" }
 	n["k_seals_open"] = { "who": "sys", "t": "The door stands open. Behind it: one shelf, one empty case, and a stool. Somebody used to sit in there with it.", "to": "" }
 	n["ek_cases"] = { "who": "sys", "t": "Brass document cases, floor to ceiling. Canal surveys, ore tallies, marriage rolls. The Concord writes everything down. The marriage rolls for the highland districts end mid-page, in the Year of the Flow. The next line is ruled and blank.", "to": "" }
 	n["ek_cdesk"] = { "who": "sys", "t": "The Warden's desk. One lamp, one ledger, and a ring of keys laid exactly parallel to the edge. A second chair faces it. The second chair is dusty.", "to": "" }
@@ -243,7 +247,7 @@ static func nodes() -> Dictionary:
 	n["k_bran_c1"] = { "who": "brannoc", "t": [
 		"You came. Good. This is the cairn. I leave the bread here if I can't get further. Somebody always takes it. I've never seen who.",
 		"My mother came down the hill, the year of the Flow. Washed off the ash. Told me on her last day, and told me where the tunnel was. That's all I am in this: a man who carries bread."], "to": "k_bran_c1b" }
-	n["k_bran_c1b"] = { "who": "brannoc", "set": ["k_invited", "md:k_m_cairn"], "t": "The Keeper's name is Asha. The tunnel mouth's in the east cliff, behind the fallen rock. They know you're coming. Dren won't like it. Dren doesn't like me, and I feed him. Go on.", "to": "" }
+	n["k_bran_c1b"] = { "who": "brannoc", "set": ["k_invited", "md:k_m_cairn", "m:k_m_keeper"], "t": "The Keeper's name is Asha. The tunnel mouth's in the east cliff, behind the fallen rock. They know you're coming. Dren won't like it. Dren doesn't like me, and I feed him. Go on.", "to": "" }
 	n["k_bran_c2"] = { "who": "brannoc", "t": "East cliff. Behind the rock. I'll stay by the cairn a while. I like to. It's the only place I'm both things at once.", "to": "" }
 
 
@@ -256,7 +260,7 @@ static func nodes() -> Dictionary:
 	n["ek_canal"] = { "who": "sys", "t": "A lava canal, walled in dressed stone, flowing as slowly as honey. A brass plate: 'THE CHANNEL OF SAFETY. Cut in the Year of the Flow, by order of the Concord, that Anvil be spared.' It does not say where the flow was sent instead.", "to": "" }
 	n["ek_brazier"] = { "who": "sys", "t": "The market brazier. Trays of roasted root, ore-candy, glass beads for children. A vendor presses a warm stone into your gloved hand: 'For the cold-blooded visitor.' It is meant kindly. Everything here is.", "to": "" }
 	n["ek_vey_1"] = { "who": "vey", "t": "An ambassador! My daughter says you carry your own weather inside that suit. We're a hospitable people. Have you eaten? You can't, can you. I'll eat one for you.", "to": "" }
-	n["ek_vey_2"] = { "who": "vey2", "t": "The North Foundry will be the making of this city. Two thousand places. My son's put his name down. Empty land, doing nothing for forty years. About time somebody honoured it with some work.", "to": "" }
+	n["ek_vey_2"] = { "who": "vey2", "t": "The North Foundry will be the making of this city. Two thousand places. My son's put his name down. Empty land, doing nothing for sixty years. About time somebody honoured it with some work.", "to": "" }
 	n["ek_vey_3"] = { "who": "vey", "t": "I lay a stone at the stele every Flow Day, for the highland folk. My grandmother knew some. Good neighbours, she said. Kept to themselves. I always wondered where over the passes they ended up. Nobody ever wrote.", "to": "" }
 	n["ek_vey_4"] = { "who": "vey2", "t": "You've met the Speaker? Best we've had. Honest as a plumb line. If there's a thing wrong in Anvil she'll find it and fix it and apologise for the delay.", "to": "" }
 	n["ek_ngate"] = { "who": "sys", "t": "The north gate. It is not locked. Nothing in Anvil is. The road beyond runs up to the Glass Field and stops.", "to": "" }
@@ -287,7 +291,7 @@ static func nodes() -> Dictionary:
 
 	n["ek_dren"] = { "branch": [["kiln", "k_dren_done"], ["k_dren", "k_dren_after"], ["k_met_asha & k_met_dren", "k_dren_plan"], ["k_met_dren", "k_dren_again"], ["", "k_dren_1"]] }
 	n["k_dren_1"] = { "who": "dren", "set": ["k_met_dren", "j:k_p_dren", "j:k_sp_soot"], "t": [
-		"So this is the witness. Tall. Soft. In a bag. Asha's idea, not mine. I said: forty years of watching hasn't brought one of them back, what's one more pair of eyes?",
+		"So this is the witness. Tall. Soft. In a bag. Asha's idea, not mine. I said: sixty years of watching hasn't brought one of them back, what's one more pair of eyes?",
 		"The Keeper's in the hall. Through the back. Touch nothing. Count if you like. She'll make you count."], "to": "" }
 	n["k_dren_again"] = { "who": "dren", "t": "The hall. Back there. Go on. I'm not the one who asked for you.", "to": "" }
 	n["k_dren_plan"] = { "who": "dren", "set": ["m:k_m_dren"], "t": [
@@ -298,7 +302,7 @@ static func nodes() -> Dictionary:
 		{ "t": "I'm a witness. I didn't hear that.", "set": ["k_dren=loose"], "to": "k_dren_loose" }] }
 	n["k_dren_calm"] = { "who": "dren", "t": [
 		"...Say that again.",
-		"Forty years they've said we chose to go. First time anyone sees a Sootwalker, he's flooding a foundry. That's the picture in the school book the year after. 'They were always dangerous. It was for the best.'",
+		"Sixty years they've said we chose to go. First time anyone sees a Sootwalker, he's flooding a foundry. That's the picture in the school book the year after. 'They were always dangerous. It was for the best.'",
 		"...I hate that you're right. I'll hold. Two nights. Then I'll want to know what you did instead."], "to": "" }
 	n["k_dren_told"] = { "who": "dren", "t": "Tell her. She knows. She's known a month. She says: 'Not while there is one of us left who would rather be remembered than avenged.' I'm the one. I'd rather both.", "to": "" }
 	n["k_dren_loose"] = { "who": "dren", "t": "Hah. A witness with manners. Two nights, then.", "to": "" }
@@ -325,7 +329,7 @@ static func nodes() -> Dictionary:
 	n["k_luma_a1"] = { "who": "luma", "t": "I drew it right this time. Everyone says it's wrong. It's not wrong. I was THERE.", "to": "" }
 	n["k_luma_a2"] = { "who": "luma", "t": "Holes. With light coming through. I've used all the chalk.", "to": "" }
 	n["ek_ket"] = { "branch": [["k_w_ket", "k_ket_after"], ["", "k_ket_1"]] }
-	n["k_ket_1"] = { "who": "ket", "set": ["j:k_p_ket"], "t": "Sit, if that bag of yours bends. I am Ket. I walked the nine days. There are eleven of us left who did. I will tell it once, if you want it, and I will not tell it prettily.", "ch": [
+	n["k_ket_1"] = { "who": "ket", "set": ["j:k_p_ket"], "t": "Sit, if that bag of yours bends. I am Ket. I walked the nine days. There are six of us left who did. I will tell it once, if you want it, and I will not tell it prettily.", "ch": [
 		{ "t": "Tell me. I'll carry it.", "set": ["k_w_ket", "k_w+1", "k_ta+1", "j:k_r_removal"], "to": "k_ket_tell" },
 		{ "t": "Not now, Elder.", "to": "" }] }
 	n["k_ket_tell"] = { "who": "ket", "t": [
@@ -334,7 +338,7 @@ static func nodes() -> Dictionary:
 		"In the camps they washed the ash off the children. Gave them Concord names. Most went. A few of us came back up, to the tunnels, to be near. That is all. Carry it carefully. It is heavier than it sounds."], "to": "" }
 	n["k_ket_after"] = { "who": "ket", "t": "I have told it. I will not tell it again. You have it now. That is two of us.", "to": "" }
 	n["ek_sw"] = { "who": "sw", "t": "We don't want your food. We don't want your ship. Brannoc's bread we take, because his mother was ours. From you, the Keeper wants one thing, and she's told you what. Don't give us more than we asked. People have done that to us before.", "to": "" }
-	n["ek_suns"] = { "who": "sys", "t": "Chalk drawings on the cave wall. Suns. A dozen of them, all different: one square, one with a face, one that is just a spiral. Drawn by a child who has never seen one, from the accounts of people who have not seen one in forty years.", "to": "" }
+	n["ek_suns"] = { "who": "sys", "t": "Chalk drawings on the cave wall. Suns. A dozen of them, all different: one square, one with a face, one that is just a spiral. Drawn by a child who has never seen one, from the accounts of people who have not seen one in sixty years.", "to": "" }
 	n["ek_fire"] = { "who": "sys", "t": "A shared fire, very small. The Vey need warmth the way you need food: a cold Vey dims. Everyone here is dim. They have put the children nearest the fire.", "to": "" }
 	n["ek_rjars"] = { "who": "sys", "t": "Water jars, carried a mile down the tunnel from a seep. Each is marked in ash with a family's pattern. Several patterns have only one jar. A few jars carry a pattern and nobody comes for them; they are kept filled anyway.", "to": "" }
 	n["ek_rtent"] = { "who": "sys", "t": "A shelter of grey wool over a frame. Inside: a bedroll, a bead-string hung where the sleeper can see it, and a child's shoe, kept.", "to": "" }
@@ -363,7 +367,7 @@ static func nodes() -> Dictionary:
 	n["k_asha_ask2"] = { "branch": [["k_w_hall & k_w_house & k_ta>=3", "k_asha_yes"], ["", "k_asha_no"]] }
 	n["k_asha_yes"] = { "who": "asha", "set": ["k_asha_yes"], "t": [
 		"I asked for a witness, not a voice. I was afraid of a voice. Someone who would say it for us, loudly, and leave.",
-		"But you heard the names. You stood in my sister's house and touched nothing. You asked me before you asked the square. Yes. If it is read, I will stand beside you. I have been standing behind things for forty years."], "to": "" }
+		"But you heard the names. You stood in my sister's house and touched nothing. You asked me before you asked the square. Yes. If it is read, I will stand beside you. I have been standing behind things for sixty years."], "to": "" }
 	n["k_asha_no"] = { "who": "asha", "t": [
 		"No.",
 		"Not because you are wrong. Because you have not finished looking, and you already want to speak. Hear the names. See the house. Then ask me again, if I still trust the asking. They are our dead. They are not read out from your mouth alone."], "to": "" }
@@ -428,7 +432,7 @@ static func nodes() -> Dictionary:
 	n["k_o_n_ime"] = { "who": "sys", "bg": "the_reading", "set": ["kiln=names"], "t": "Somebody shouts 'forgery'. And the schoolteacher steps up on the plinth where forty children can see her, holding a string of clay beads over her head, and says: 'No. I taught you the stele. My grandmother came down that hill. It is true.'", "to": "k_o_names" }
 	n["k_o_names"] = { "who": "sys", "bg": "the_reading", "t": "After that nobody shouts. Asha is still saying names. It takes her until morning. Nobody leaves. Near dawn Speaker Halane comes down from the Hall, alone, and stands at the back with everyone else.", "to": "k_end" }
 	n["k_o_hard"] = { "who": "sys", "bg": "the_reading", "set": ["kiln=reading"], "t": [
-		"Somebody shouts 'forgery'. Nobody of Anvil's own answers. It is an alien and a stranger in ash against forty years of stone, and the seals could be anyone's.",
+		"Somebody shouts 'forgery'. Nobody of Anvil's own answers. It is an alien and a stranger in ash against sixty years of stone, and the seals could be anyone's.",
 		"But she keeps saying names. And somewhere past the hundredth, an old Vey at the edge of the crowd says, quite quietly, 'I knew her,' and sits down on the ground. It is not enough to hold a city. It is enough to split one."], "to": "k_end" }
 	n["k_o_assembly"] = { "who": "quill", "t": "Nineteen days there. Deliberation. Nineteen back. The foundry pours in three. Whatever the Assembly decides, it will decide about a place that no longer has anything to show. And Kiln will have been judged by people it never met.", "ch": [
 		{ "t": "It's too large for one person. Send it.", "set": ["kiln=assembly"], "to": "k_o_assembly2" },

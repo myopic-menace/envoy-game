@@ -83,24 +83,37 @@ jobs:
           test -s "$RUNNER_TEMP/envoy.pck"
 
       - name: Package the zip
-        run: python3 tools/make_release.py "$RUNNER_TEMP/godot/linux_release.x86_64" "$RUNNER_TEMP/envoy.pck" "$V" "$RUNNER_TEMP/out"
+        run: python3 tools/make_release.py "$RUNNER_TEMP/godot/linux_release.x86_64" "$RUNNER_TEMP/envoy.pck" "$V" out
 
       - name: Start it from a clean folder
         run: |
           mkdir "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
-          unzip -q "$RUNNER_TEMP/out/Envoy-$V-Linux.zip"
+          unzip -q "$GITHUB_WORKSPACE/out/Envoy-$V-Linux.zip"
           XDG_DATA_HOME="$RUNNER_TEMP/clean-profile" timeout 180 ./Envoy/Envoy.x86_64 --headless --quit-after 300 > log.txt 2>&1 || { cat log.txt; exit 1; }
           if grep -Ei "couldn't load project|error:|missing image:" log.txt; then exit 1; fi
 
-      - name: Save tested candidate
+      # Hand the zip to the publish job through the Actions cache. Artifacts
+      # share the account's 0.5 GB of Actions storage, which one ~340 MB zip
+      # nearly fills; the cache has its own 10 GB per repository.
+      - name: Hand the tested zip to the publish job
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: out
+          key: envoy-zip-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # A pull request's zip is only for trying a build on hardware before it
+      # is merged, so a full account store does not fail the check: everything
+      # above has already built, tested and started the game.
+      - name: Offer the candidate for testing
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: Envoy-Linux
-          path: ${{ runner.temp }}/out/Envoy-${{ steps.version.outputs.version }}-Linux.zip
+          path: out/Envoy-${{ steps.version.outputs.version }}-Linux.zip
           if-no-files-found: error
           compression-level: 0
-          # Each zip is ~340 MB and counts against the account's 0.5 GB of
-          # Actions storage; releases keep the published zip for good.
           retention-days: 1
 
   publish:
@@ -113,14 +126,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/cache/restore@v4
         with:
-          name: Envoy-Linux
-          path: ${{ runner.temp }}/out
+          path: out
+          key: envoy-zip-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
       - name: Publish the tested ZIP
         env:
           V: ${{ needs.candidate.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v$V" "$RUNNER_TEMP/out/Envoy-$V-Linux.zip" \
+          gh release create "v$V" "out/Envoy-$V-Linux.zip" \
             --title "Envoy $V" --notes-file "docs/changelog/$V.md" --target "$GITHUB_SHA"

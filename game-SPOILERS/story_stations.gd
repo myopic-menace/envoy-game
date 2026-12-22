@@ -12,9 +12,9 @@ const PLACES := ["concord", "exchange", "mags"]
 
 static func missions() -> Dictionary:
 	return {
-		"cs_m": { "title": "Concord Station", "text": "'Envoy Thessaly of the Varr Meridian requests the pleasure of the Ambassador's company.' Station Chief Osei's office is through the right-hand door of the main corridor. The lift is at the corridor's south end." },
-		"mx_m": { "title": "The Meridian Exchange", "text": "A printed catalogue, hand-delivered: 'Lot 9. Glass, spiral-cut, dark. Origin: Tessera.' The Auctioneer's office is through the right-hand door of the concourse corridor; the lots are on view through the left." },
-		"mr_m": { "title": "Mags' Rest", "text": "'Tug adrift in the Shoals. Six aboard. We've nobody fit to fetch her. You'll do. MAGS.' Her office is through the right-hand door of the corridor. The mechanic is in the dock, by your ship." },
+		"cs_m": { "steps": ["cs_met_osei"], "done": "concord_done", "w": "concord", "title": "Concord Station", "text": "'Envoy Thessaly of the Varr Meridian requests the pleasure of the Ambassador's company.' Station Chief Osei's office is through the right-hand door of the main corridor. The lift is at the corridor's south end." },
+		"mx_m": { "steps": ["mx_met_maris", "mx_irregular"], "done": "exchange_done", "w": "exchange", "title": "The Meridian Exchange", "text": "A printed catalogue, hand-delivered: 'Lot 9. Glass, spiral-cut, dark. Origin: Tessera.' The Auctioneer's office is through the right-hand door of the concourse corridor; the lots are on view through the left." },
+		"mr_m": { "steps": ["mr_met_mags", "mr_rescued", "mr_letters"], "done": "mags_done", "w": "mags", "title": "Mags' Rest", "text": "'Tug adrift in the Shoals. Six aboard. We've nobody fit to fetch her. You'll do. MAGS.' Her office is through the right-hand door of the corridor. The mechanic is in the dock, by your ship." },
 	}
 
 static func journal() -> Dictionary:
@@ -74,14 +74,17 @@ static func nodes() -> Dictionary:
 	n["cs_helm"] = { "who": "quill", "t": "She asked for the pleasure of your company, Ambassador. I don't think we can leave before she has had it.", "to": "" }
 	n["cs_starmap"] = { "who": "sys", "t": "Concord on the map: a gold ring. Beside it, for the first time on this chart, a small blue star that is not a place. It is a ship. Hers.", "to": "" }
 	n["cs_comms"] = { "who": "sys", "t": "The long-range set. The Service, six days old: 'We understand the Meridian's envoy has asked to meet you. We have no instructions. We have a great deal of curiosity.'", "to": "" }
-	n["cs_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["cs_qs"] = { "who": "quill", "t": "Yes, Ambassador? I have been entered as 'equipment'. I'm rising above it.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["cs_lift"] = { "who": "sys", "t": "The lift, at the south end of the corridor.", "ch": [
 		{ "t": "The observation lounge.", "to": "!warp:cobs,12,14.2,u" },
 		{ "t": "Guest quarters.", "to": "!warp:cquart,12,14.2,u" },
 		{ "t": "Stay on this deck.", "to": "" }] }
-	n["ecs_petrov"] = { "branch": [["cs_met_petrov", "cs_pe_again"], ["", "cs_pe_1"]] }
+	n["ecs_petrov"] = { "branch": [["cs_met_petrov", "cs_pe_again"], ["maren==home", "cs_pe_1m"], ["", "cs_pe_1"]] }
+	n["cs_pe_1m"] = { "who": "petrov", "set": ["cs_met_petrov", "j:cs_p_petrov"], "t": "Dock Officer Petrov. Vessel: Wren. Crew: one. Passengers: one, retired, who has told me the date on my form is wrong. It is. Plus one robot, which I am entering as 'equipment'. Anything to declare?", "ch": [
+		{ "t": "Declare everything in your pockets.", "to": "cs_pe_dec" },
+		{ "t": "Nothing to declare.", "to": "cs_pe_none" }] }
 	n["cs_pe_1"] = { "who": "petrov", "set": ["cs_met_petrov", "j:cs_p_petrov"], "t": "Dock Officer Petrov. Vessel: Wren. Crew: one, plus one robot, which I am entering as 'equipment'. Anything to declare?", "ch": [
 		{ "t": "Declare everything in your pockets.", "to": "cs_pe_dec" },
 		{ "t": "Nothing to declare.", "to": "cs_pe_none" }] }
@@ -125,11 +128,12 @@ static func nodes() -> Dictionary:
 		"Ambassador {name}. Thessaly. I am what you are, for the other side. It seemed absurd that we had not met.",
 		"Tea? It is your leaf. I brought my own cup. One learns. Sit; I have read every report my factors have ever filed about you, and I should like to compare them with the original."], "to": "cs_th_r1" }
 	n["cs_th_r1"] = { "branch": [["sedge==meridian", "cs_th_s_mer"], ["sedge==shared", "cs_th_s_sh"], ["sedge_done", "cs_th_s_any"], ["", "cs_th_r2"]] }
-	n["cs_th_s_mer"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Sedge you let Factor Sael have the river's clock. I confess I was surprised. So, I think, was Sael. He has been uneasy ever since, which in Sael is a kind of respect.", "to": "cs_th_r2" }
+	n["cs_th_s_mer"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Sedge you let Factor Sael have the river. I confess I was surprised. So, I think, was Sael. He has been uneasy ever since, which in Sael is a kind of respect.", "to": "cs_th_r2" }
 	n["cs_th_s_sh"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Sedge you made two peoples share a river that Factor Sael had expected to own. His report on you runs to one word. 'Tiresome.' From Sael that is very nearly a medal.", "to": "cs_th_r2" }
-	n["cs_th_s_any"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Sedge you cost Factor Sael a river he had already entered in his ledger. She wrote: 'Tiresome. Thorough.' I have had that framed.", "to": "cs_th_r2" }
-	n["cs_th_r2"] = { "branch": [["gala==lost", "cs_th_g_lost"], ["gala==lease", "cs_th_g_lost"], ["gala_done", "cs_th_g_won"], ["", "cs_th_r3"]] }
+	n["cs_th_s_any"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Sedge you cost Factor Sael a river he had already entered in his ledger. He wrote: 'Tiresome. Thorough.' I have had that framed.", "to": "cs_th_r2" }
+	n["cs_th_r2"] = { "branch": [["gala==lost", "cs_th_g_lost"], ["gala==lease", "cs_th_g_lease"], ["gala_done", "cs_th_g_won"], ["", "cs_th_r3"]] }
 	n["cs_th_g_lost"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Gala, Factor Vesh took a canyon. He writes that it was the least satisfying profit of his career, and asks whether one is permitted to give a thing back. One is not. I have told him to live with it.", "to": "cs_th_r3" }
+	n["cs_th_g_lease"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Gala, Vesh got the title and the spring. The Nim kept their doors and their wages. Ninety-nine years, not forever. He underlined that last part in his report. Twice.", "to": "cs_th_r3" }
 	n["cs_th_g_won"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Gala, Factor Vesh read eleven thousand rules and lost to people who cannot see over a table. He has asked for a posting 'somewhere with fewer amendments'.", "to": "cs_th_r3" }
 	n["cs_th_r3"] = { "branch": [["verdance==cleared", "cs_th_v_cl"], ["verdance==stay", "cs_th_v_stay"], ["verdance==recognised & vd_shaky", "cs_th_v_appeal"], ["verdance==recognised", "cs_th_v_ok"], ["", "cs_th_r4"]] }
 	n["cs_th_v_cl"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Verdance you gave us the forest. Surveyor Thane has resigned. I thought you should know that it was one of ours who could not bear it.", "to": "cs_th_r4" }
@@ -146,9 +150,11 @@ static func nodes() -> Dictionary:
 		{ "t": "We go where we are asked.", "to": "cs_th_asked" },
 		{ "t": "You'd have cut down a forest with people in it.", "if": "verdance_done & !verdance==cleared", "set": ["th_accuse"], "to": "cs_th_accuse" },
 		{ "t": "I signed the ruling. You still asked for the concession.", "if": "verdance_done & verdance==cleared", "set": ["th_accuse"], "to": "cs_th_accuse_cleared" },
-		{ "t": "You sell people the thing that harms them. Politely.", "if": "!verdance_done", "set": ["th_accuse"], "to": "cs_th_accuse_general" }] }
+		{ "t": "You sell people the thing that harms them. Politely.", "if": "!verdance_done", "set": ["th_accuse"], "to": "cs_th_accuse_general" },
+		{ "t": "There's a third way to do it. I met her by the notices.", "if": "wn_met", "to": "cs_th_went" }] }
 	n["cs_th_honest"] = { "who": "thessaly", "bg": "two_envoys", "t": "...I had six replies prepared, Ambassador, and none of them was to that. Thank you. I will tell you what keeps me awake, then, since we are trading: that my people cannot tell the difference between a price and a value, and I am paid not to teach them.", "to": "cs_th_3" }
 	n["cs_th_asked"] = { "who": "thessaly", "bg": "two_envoys", "t": "They ask because your first ambassadors taught them that asking works. A people who have learned to ask Earth are a people who have learned something about themselves. I don't say it is a bad lesson. I say it is yours, and you wrote it.", "to": "cs_th_3" }
+	n["cs_th_went"] = { "who": "thessaly", "bg": "two_envoys", "t": "The Went. Yes. Three peoples out here with ships, and one of them wants nothing. We sent them a factor once. He was gone a year. He came back with a bowl he had made himself, and he will not tell us what it cost. I think of them when I cannot sleep. I believe they sleep very well.", "to": "cs_th_3" }
 	n["cs_th_accuse"] = { "who": "thessaly", "bg": "two_envoys", "t": "Yes. And been stopped, by you, at no cost to yourselves. It is very comfortable to be the conscience and never the purse. I don't resent it. I only note who pays for the tea.", "to": "cs_th_3" }
 	n["cs_th_accuse_cleared"] = { "who": "thessaly", "bg": "two_envoys", "t": "We did. Yours is the signature that made it lawful, not the hand that drew the boundary. I don't confuse the two. I don't think either of us gets to put the paper down.", "to": "cs_th_3" }
 	n["cs_th_accuse_general"] = { "who": "thessaly", "bg": "two_envoys", "t": "Politeness can hide a price. So can a gift. It is very comfortable to be the conscience and never the purse. I don't resent it. I only note who pays for the tea.", "to": "cs_th_3" }
@@ -182,8 +188,8 @@ static func nodes() -> Dictionary:
 		{ "t": "Stay aboard.", "to": "" }] }
 	n["mx_helm"] = { "who": "quill", "t": "The sale hasn't been held, Ambassador. I don't think they'll begin without you. I am fairly sure that is the point.", "to": "" }
 	n["mx_starmap"] = { "who": "sys", "t": "The Exchange on the map: a blue star. And, far off the lanes, a faint mark the map did not have yesterday. Quill has added it from the catalogue. It has no light on it. It is only a name: Tessera.", "to": "" }
-	n["mx_comms"] = { "who": "sys", "t": "The long-range set. Noor, eleven days old: 'A CATALOGUE? They're SELLING one? {name}, do not let it go to someone's mantelpiece. I don't care what it costs. ...We haven't got any money, have we. As a species.'", "to": "" }
-	n["mx_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["mx_comms"] = { "who": "sys", "t": "The long-range set. Noor, twelve days old: 'A CATALOGUE? They're SELLING one? {name}, do not let it go to someone's mantelpiece. I don't care what it costs. ...We haven't got any money, have we. As a species.'", "to": "" }
+	n["mx_qs"] = { "who": "quill", "t": "Ambassador. Three people have asked my price. I said I'd have to ask you. I didn't care for the pause afterwards.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["mx_lift"] = { "who": "sys", "t": "The lift. Its buttons are gold, and unlabelled. One simply knows.", "ch": [
@@ -191,12 +197,14 @@ static func nodes() -> Dictionary:
 		{ "t": "The guest suite.", "to": "!warp:vquart,12,14.2,u" },
 		{ "t": "Stay on this deck.", "to": "" }] }
 	n["emx_ilve"] = { "branch": [["exchange", "mx_il_done"], ["mx_irregular", "mx_il_again"], ["mx_met_ilve", "mx_il_hub"], ["", "mx_il_1"]] }
-	n["mx_il_1"] = { "who": "ilve", "set": ["mx_met_ilve", "j:mx_p_ilve"], "t": "Ambassador! Forgive me. Ilve, clerk, third desk. I was to meet you with the tray, and then the tray had a card on it, and the card said nobody was to meet you. I'm so sorry. I'm carrying eleven ledgers. I only have the two arms.", "to": "mx_il_hub" }
+	n["mx_il_1"] = { "who": "ilve", "set": ["mx_met_ilve", "j:mx_p_ilve"], "t": "Ambassador! Forgive me. Ilve, clerk, third desk. I was to meet you with the tray, and then the tray had a card on it, and the card said nobody was to meet you. I'm so sorry. I'm carrying nine ledgers. I only have the two arms.", "to": "mx_il_hub" }
 	n["mx_il_hub"] = { "who": "ilve", "t": "Is there anything the Ambassador requires?", "ch": [
 		{ "t": "Give me half of those.", "to": "mx_il_help" },
+		{ "t": "Who's the visitor with the jar?", "if": "wn_mx & !mx_il_jar", "set": ["mx_il_jar"], "to": "mx_il_jar" },
 		{ "t": "Who consigned Lot 9?", "to": "mx_il_ask" },
 		{ "t": "Carry on, Ilve.", "to": "" }] }
-	n["mx_il_ask"] = { "who": "ilve", "t": "I couldn't possibly say. The consignor's name is confidential. It's in the fourth ledger from the top. Which I can't reach. Because of the other ten. I couldn't possibly say.", "to": "" }
+	n["mx_il_jar"] = { "who": "ilve", "t": "One of the Went. She bought a button, for the exact price, and she's signed for nothing. There's no form for somebody who doesn't owe us anything. First desk has gone to lie down.", "to": "mx_il_hub" }
+	n["mx_il_ask"] = { "who": "ilve", "t": "I couldn't possibly say. The consignor's name is confidential. It's in the fourth ledger from the top. Which I can't reach. Because of the other eight. I couldn't possibly say.", "to": "" }
 	n["mx_il_help"] = { "who": "ilve", "set": ["mx_irregular"], "t": [
 		"Oh. Nobody has ever... thank you. That one's Lot 9's consignment. Since you are holding it, and since it has fallen open: consignor 'W.', a drifter pilot. Salvage licence for Tessera: none.",
 		"No licence. I flagged it. A lot with no licence must be impounded if challenged by a party of standing before the hammer. Nobody of standing has challenged. Nobody of standing has read it. I'm third desk; I haven't standing. You have rather a lot."], "to": "" }
@@ -226,7 +234,7 @@ static func nodes() -> Dictionary:
 	n["mx_ma_d_ok"] = { "who": "maris", "t": "A clean sale. The Exchange thanks the Ambassador for attending. The chair remains available.", "to": "" }
 	n["emx_kesh"] = { "branch": [["oum_done", "mx_ke_oum"], ["", "mx_ke_new"]] }
 	n["mx_ke_oum"] = { "who": "kesh2", "t": "Ambassador. Oum. I still think about that village. I don't sell lamps now. I bid for other people's wants, which is restful: they are never mine. Lot 9? For a client. She will put it on a shelf. It will be dusted weekly.", "to": "" }
-	n["mx_ke_new"] = { "who": "kesh2", "t": "We haven't met. Kesh. I used to sell lamps; it ended oddly. Now I bid for other people's wants, which is restful: they are never mine. Lot 9? For a client. She will put it on a shelf. It will be dusted weekly.", "to": "" }
+	n["mx_ke_new"] = { "who": "kesh2", "t": "We haven't met. Kesh. Lamps, mostly, on a small world with a great deal of dusk. In between I bid for other people's wants, which is restful: they are never mine. Lot 9? For a client. She will put it on a shelf. It will be dusted weekly.", "to": "" }
 	n["emx_lot"] = { "branch": [["exchange", "mx_lot_gone"], ["", "mx_lot_1"]] }
 	n["mx_lot_1"] = { "who": "sys", "t": "Lot 9, in a case of its own, under a cool white light. A leaf of dark glass the length of a finger, spiral-cut. One edge is not like the others: it has been sawn. Somebody cut this out of something larger, and was not gentle.", "to": "mx_lot_2" }
 	n["mx_lot_2"] = { "branch": [["frag_oum", "mx_lot_warm"], ["!frag_gone", "mx_lot_warm"], ["frag_quiet", "mx_lot_warm"], ["", "mx_lot_cold"]] }
@@ -255,7 +263,7 @@ static func nodes() -> Dictionary:
 	n["mx_s_marker"] = { "who": "maris", "set": ["exchange=marker", "frag_lot", "marker_owed"], "t": [
 		"An undertaking. From an ambassador of Earth. Does the room wish to bid against that? ...I thought not. Nobody here can price it, and my people do not bid against what they cannot price.",
 		"Sold. One fragment, for one favour, unspecified, to be named by the Exchange at a time of its choosing. Do sign here, Ambassador. And here. I shall have it framed."], "to": "mx_s_marker2" }
-	n["mx_s_marker2"] = { "who": "quill", "t": "We have it. I've logged what it cost: 'one favour, unspecified'. Three of my four would have signed that too. All three, I should say, came to learn what 'unspecified' means.", "to": "!end:exchange" }
+	n["mx_s_marker2"] = { "who": "quill", "t": "We have it. I've logged what it cost: 'one favour, unspecified'. My second ambassador signed one like it. She told me afterwards that 'unspecified' is the most expensive word in any language.", "to": "!end:exchange" }
 	n["mx_s_told"] = { "who": "sys", "set": ["exchange=told", "varr_know"], "t": [
 		"You stand, and you tell them. That there are others. That they were placed, world by world, by people who are gone. That this one was cut out of a garden where somebody was once looked after.",
 		"The room is silent. Then every paddle in it goes up at once."], "to": "mx_s_told2" }
@@ -278,8 +286,10 @@ static func nodes() -> Dictionary:
 	n["mr_helm_a"] = { "who": "quill", "t": "Six people, Ambassador, and a day of air. The mechanic is in the dock with a tow rig. I would talk to him and then I would sit in this chair.", "to": "" }
 	n["mr_helm_b"] = { "who": "quill", "t": "The tug is home. What was in her hold is still in her hold. I don't think we leave until you have said what you mean to do about that.", "to": "" }
 	n["mr_starmap"] = { "who": "sys", "t": "Mags' Rest is not on the map. Quill has drawn it in by hand: a small crooked cross, and the word 'here'.", "to": "" }
-	n["mr_comms"] = { "who": "sys", "t": "The long-range set. A beacon, very faint, on a drifter band: a tug's call-sign, 'MARIGOLD', and a number counting down. It is hours of air.", "to": "" }
-	n["mr_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["mr_comms"] = { "branch": [["mr_rescued", "mr_comms2"], ["", "mr_comms1"]] }
+	n["mr_comms2"] = { "who": "sys", "t": "The long-range set. The drifter band is busy: six people telling the same story to everyone they know, no two of them the same way. In all six the cat is the hero.", "to": "" }
+	n["mr_comms1"] = { "who": "sys", "t": "The long-range set. A beacon, very faint, on a drifter band: a tug's call-sign, 'MARIGOLD', and a number counting down. It is hours of air.", "to": "" }
+	n["mr_qs"] = { "who": "quill", "t": "Ambassador. Somebody has offered to paint flames on me. I'm considering it. What do you need?", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["mr_lift"] = { "who": "sys", "t": "Not a lift: a ladder, a hatch, and a hand-painted arrow in each direction.", "ch": [
@@ -320,11 +330,11 @@ static func nodes() -> Dictionary:
 		"Six people come across in patched suits, one at a time. The last one is carrying the tug's cat in a sealed stew-pot. Nobody remarks on this.",
 		"Back in the dock, Tumm cracks the Marigold's hold to check her frames. He stops. He looks at you. He very slowly closes it again. He was not quick enough."], "to": "" }
 	n["mr_tu_after"] = { "who": "tumm", "t": "I shut it as fast as I could. You've good eyes, for two. I'm not saying what's in there. I'm saying Mags is in her office, and I've never seen her wait for anybody before.", "to": "" }
-	n["emr_flea"] = { "branch": [["chart_tessera", "mr_fl_again"], ["mr_met_flea", "mr_fl_hub"], ["", "mr_fl_1"]] }
+	n["emr_flea"] = { "branch": [["chart_tessera & mr_letters", "mr_fl_again"], ["mr_met_flea", "mr_fl_hub"], ["", "mr_fl_1"]] }
 	n["mr_fl_1"] = { "who": "flea", "set": ["mr_met_flea"], "t": "Star charts! Genuine! Drawn from life! This one's got a treasure on it. They've all got a treasure on. I'm Flea. I'm in charge of the corridor.", "to": "mr_fl_hub" }
 	n["mr_fl_hub"] = { "who": "flea", "t": "You buying?", "ch": [
 		{ "t": "What do you keep in the toolbox?", "if": "!mr_letters", "to": "mr_fl_box" },
-		{ "t": "I've no money. I could tell you about a world.", "to": "mr_fl_trade" },
+		{ "t": "I've no money. I could tell you about a world.", "if": "!chart_tessera", "to": "mr_fl_trade" },
 		{ "t": "Not today.", "to": "" }] }
 	n["mr_fl_box"] = { "who": "flea", "set": ["mr_letters", "j:mr_r_list"], "t": [
 		"Letters. Mags's ones. She writes to your lot and asks to be on the list for medicine. Eleven times. They write back. I've got all eleven. They're all the same; that's how I learned to read. Look.",
@@ -333,8 +343,17 @@ static func nodes() -> Dictionary:
 		"A whole world? With weather? ...Go on, then. ...It RAINS? On purpose? All right. That's worth a chart. A real one. Not the treasure ones.",
 		"Mum drew this from Wynn's log, the last run. Three mountains and a sun with a hoop on it. Wynn says don't go. Wynn says there's gardens and nobody in them and it's the quietest place she ever stood. I think it sounds nice."], "to": "" }
 	n["mr_fl_again"] = { "who": "flea", "t": "That one's real. Don't lose it. And don't go. Or go and tell me. One of those.", "to": "" }
-	n["emr_otti"] = { "who": "otti", "t": "Sit, sit. Stew. No, it isn't for sale; nothing I cook is for sale; you eat, and tomorrow you fix something. That's the price. You fixed six people today. You're paid up till spring.", "to": "" }
-	n["emr_wynn"] = { "branch": [["mr_wynn", "mr_wy_again"], ["", "mr_wy_1"]] }
+	n["emr_otti"] = { "branch": [["wn_mr & mr_rescued & !mr_ot_w", "mr_ot_went"], ["mr_rescued", "mr_ot_after"], ["", "mr_ot_wait"]] }
+	n["mr_ot_wait"] = { "who": "otti", "t": "Stew's on. No, not for you; not yet. Six bowls out, see? I've put them out, so they have to come back. That's how it works. You go and see Tumm. I'll put out a seventh.", "to": "" }
+	n["mr_ot_went"] = { "who": "otti", "set": ["mr_ot_w"], "t": "That one with the jar? Comes by every year or so. Eats nothing till she's mended something. I don't hold with it. I put a bowl out for her all the same, and she puts it back, clean. That's eleven years we've been having the same argument. I'd miss it.", "to": "" }
+	n["mr_ot_after"] = { "who": "otti", "t": "Sit, sit. Stew. No, it isn't for sale; nothing I cook is for sale; you eat, and tomorrow you fix something. That's the price. You fixed six people today. You're paid up till spring.", "to": "" }
+	n["emr_wynn"] = { "branch": [["mr_wynn & mr_rescued & !mr_wy_c", "mr_wy_2"], ["mr_wynn", "mr_wy_again"], ["mr_rescued", "mr_wy_1"], ["", "mr_wy_0"]] }
+	n["mr_wy_0"] = { "who": "wynn", "set": ["j:mr_p_wynn"], "t": "You're what Mags got for 'any ship'. Good. There's a slab of ice the size of this bar at the second marker, and it turns the wrong way. Go under it. ...It should be me. I know it. Everyone's too kind to say so.", "ch": [
+		{ "t": "Why aren't you flying?", "set": ["mr_wynn", "tessera"], "to": "mr_wy_why" },
+		{ "t": "Under it. Thank you.", "to": "" }] }
+	n["mr_wy_2"] = { "who": "wynn", "t": "You went under it. I watched. You brake too early, and you brought all six of them home. Both of those are going in my log.", "ch": [
+		{ "t": "The crates. That was you.", "to": "mr_wy_crates" },
+		{ "t": "Leave her be.", "to": "" }] }
 	n["mr_wy_1"] = { "who": "wynn", "set": ["j:mr_p_wynn"], "t": "You're the one who flew my Shoals. In a ship with a teal roof. I watched from here. You brake too early. ...Thank you. I should have been in that chair. I know it. Everyone's too kind to say it.", "ch": [
 		{ "t": "Why aren't you flying?", "set": ["mr_wynn", "tessera"], "to": "mr_wy_why" },
 		{ "t": "The crates. That was you.", "if": "mr_rescued", "to": "mr_wy_crates" },
@@ -343,14 +362,16 @@ static func nodes() -> Dictionary:
 		"Last run, I went somewhere off the lanes. Three peaks, a sun with a ring. I'd heard there was salvage. There was a city. Terraces. Water still running in the channels. Gardens, planted in circles, weeded. WEEDED. And nobody. Not a bone. Not a shoe.",
 		"In the middle of the biggest garden there was a piece of black glass, set in like a seed. I cut it out. I sold it to the Varr for a reactor coil, and this station has heat because of it.",
 		"And I haven't wanted the stick since. Something there was still looking after the place. I don't know what for."], "to": "" }
-	n["mr_wy_crates"] = { "who": "wynn", "t": "That was me. Forty crates off your wheel station, between one manifest and the next. Easiest lift of my life. Nobody there has ever had anything stolen; they don't know what it looks like. If you're reporting it, report me. Mags only said yes.", "to": "" }
+	n["mr_wy_crates"] = { "who": "wynn", "set": ["mr_wy_c"], "t": "That was me. Forty crates off your wheel station, between one manifest and the next. Easiest lift of my life. Nobody there has ever had anything stolen; they don't know what it looks like. If you're reporting it, report me. Mags only said yes.", "to": "" }
 	n["mr_wy_again"] = { "who": "wynn", "t": "I'll fly again. Not yet. When I've stopped hearing the water.", "to": "" }
 	n["emr_bunks"] = { "branch": [["mr_rescued", "mr_bk_b"], ["", "mr_bk_a"]] }
 	n["mr_bk_a"] = { "who": "sys", "t": "The bunks. Two made-up bunks in here, blankets turned down. Nobody is in them. There are four more ready in the next room. Somebody did this in the last hour, for something to do with their hands.", "to": "" }
 	n["mr_bk_b"] = { "who": "sys", "t": "The bunks. Two people asleep with their boots on. The other four are resting in the next room. Out there, the cat is washing with the air of having planned the whole thing.", "to": "" }
 	n["emr_stall"] = { "who": "sys", "t": "A market stall of instruments: a brass orrery, jars of bolts sorted by thread, a telescope with one lens. A sign: 'ALL GENUINE. ALL MENDED. SOME TWICE.'", "to": "" }
 	n["emr_stage"] = { "who": "sys", "t": "A small stage with a red curtain and one microphone. A chalkboard: 'TONIGHT: whoever turns up.' Under it, in another hand: 'Last night: nobody. It was very good.'", "to": "" }
-	n["emr_crates"] = { "who": "sys", "t": "The dock's own cargo: crates and trunks, no two alike, each re-labelled so many times the labels are the thickest part. None of them has a gold seal. Those are still in the tug.", "to": "" }
+	n["emr_crates"] = { "branch": [["mr_rescued", "mr_cr_after"], ["", "mr_cr_wait"]] }
+	n["mr_cr_wait"] = { "who": "sys", "t": "The dock's own cargo: crates and trunks, no two alike, each re-labelled so many times the labels are the thickest part.", "to": "" }
+	n["mr_cr_after"] = { "who": "sys", "t": "The dock's own cargo: crates and trunks, no two alike, each re-labelled so many times the labels are the thickest part. None of them has a gold seal. Those are still in the tug.", "to": "" }
 	n["emr_tomato"] = { "who": "sys", "t": "Tomatoes, in ration tins, under a string of lights. Every corridor on the Rest has them. A tag on this one: 'FLEA'S. DO NOT PICK. (Flea: you may pick.)'", "to": "" }
 	return n
 
@@ -377,7 +398,7 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 		c.append(["sys", "On the shelf in the alcove: a plain clay cup with a chip in the rim. Quill has turned it so that the chip faces outward. 'It's the part she wanted seen,' it says.", "station_coalition"])
 		if s.get("cs_seed", false):
 			c.append(["sys", "In a pot on Concord Station, pressed in one finger at a time, a seed from Verdance has put up a leaf. A botanist is writing you a letter about it. It is already eleven pages long.", "station_coalition"])
-		c.append(["quill", "I've had four ambassadors, and none of them ever sat down with theirs. I don't know whether that is why things went as they did. I've logged the tea. I've logged that you both drank it.", "space_transit"])
+		c.append(["quill", "I had four ambassadors before you, and none of them ever sat down with theirs. I don't know whether that is why things went as they did. I've logged the tea. I've logged that you both drank it.", "space_transit"])
 		lines = ["Concord Station: " + title, "Thessaly's protocol: " + ("agreed" if p == "yes" else ("refused" if p == "no" else "not yet")), "The glow seed: " + ("planted on Concord" if s.get("cs_seed", false) else ("kept" if s.get("vd_e_gift", false) else "none"))]
 	elif w == "exchange":
 		head = "THE MERIDIAN EXCHANGE"

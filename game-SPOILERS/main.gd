@@ -81,6 +81,8 @@ var sim_build := false
 var tex := { }
 var ptex := { }
 var world: WorldNode
+var ground: Polygon2D
+var ground_mat: ShaderMaterial
 var ui: UINode
 var time := 0.0
 var virt := []
@@ -148,28 +150,13 @@ func _ready() -> void:
 	font = ThemeDB.fallback_font
 	nodes = Story.nodes()
 	jdata = Story.journal()
-	mdata = Story.missions()
-	jdata.merge(Story.Sedge.journal())
-	mdata.merge(Story.Sedge.missions())
-	jdata.merge(Story.Oum.journal())
-	mdata.merge(Story.Oum.missions())
-	jdata.merge(Story.Kiln.journal())
-	mdata.merge(Story.Kiln.missions())
-	jdata.merge(Story.Halcyon.journal())
-	mdata.merge(Story.Halcyon.missions())
-	jdata.merge(Story.Gala.journal())
-	mdata.merge(Story.Gala.missions())
-	jdata.merge(Story.Verdance.journal())
-	mdata.merge(Story.Verdance.missions())
-	jdata.merge(Story.Small.journal())
-	mdata.merge(Story.Small.missions())
-	jdata.merge(Story.Stations.journal())
-	mdata.merge(Story.Stations.missions())
-	jdata.merge(Story.Earth.journal())
-	mdata.merge(Story.Earth.missions())
-	jdata.merge(Story.After.journal())
-	jdata.merge(Story.Tessera.journal())
-	mdata.merge(Story.Tessera.missions())
+	mdata = { }
+	_add_missions("", Story.missions())
+	for pair in [["sedge", Story.Sedge], ["oum", Story.Oum], ["kiln", Story.Kiln], ["halcyon", Story.Halcyon], ["gala", Story.Gala], ["verdance", Story.Verdance],
+			["", Story.Small], ["", Story.Stations], ["earth", Story.Earth], ["", Story.After], ["tessera", Story.Tessera], ["went", Story.Went]]:
+		jdata.merge(pair[1].journal())
+		if pair[1] != Story.After:
+			_add_missions(pair[0], pair[1].missions())
 	maps = JSON.parse_string(FileAccess.get_file_as_string("res://maps.json"))["maps"]
 	_setup_input()
 	var qi: Image = Art.quill().get_image()
@@ -185,6 +172,12 @@ func _ready() -> void:
 	world = WorldNode.new()
 	world.main = self
 	world.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ground = Polygon2D.new()
+	ground_mat = ShaderMaterial.new()
+	ground_mat.shader = preload("res://ground.gdshader")
+	ground.material = ground_mat
+	ground.show_behind_parent = true
+	world.add_child(ground)
 	add_child(world)
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -216,21 +209,34 @@ func _ready() -> void:
 		t.main = self
 		add_child(t)
 
+# Each mission remembers the world it belongs to ("w"), so the game can tell
+# which ones the place you are in is about, and settle them when you leave.
+# Files that cover several places name the world on each mission themselves.
+func _add_missions(world: String, ms: Dictionary) -> void:
+	for id in ms:
+		var m: Dictionary = ms[id]
+		if not m.has("w"):
+			m["w"] = world
+		mdata[id] = m
+
 func _act(action: String, keys: Array, buttons: Array, axes: Array = []) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action, 0.45)
 	for k in keys:
 		var e := InputEventKey.new()
 		e.physical_keycode = k
+		e.device = -1
 		InputMap.action_add_event(action, e)
 	for b in buttons:
 		var e2 := InputEventJoypadButton.new()
 		e2.button_index = b
+		e2.device = -1 # any controller, whatever number it has come back as
 		InputMap.action_add_event(action, e2)
 	for a in axes:
 		var e3 := InputEventJoypadMotion.new()
 		e3.axis = a[0]
 		e3.axis_value = a[1]
+		e3.device = -1
 		InputMap.action_add_event(action, e3)
 
 func _setup_input() -> void:
@@ -460,11 +466,41 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 		vd[id] = 1
 		S["vis"] = vd
 	_map_mood()
+	_lay_ground()
 	if str(M["name"]) != banner_s:
 		banner_s = str(M["name"])
 		banner_t = 3.2
 	S["here"] = id
 	_tr("map " + id)
+
+# Hands the shader this map: one texel per tile, and the paintings it uses.
+func _lay_ground() -> void:
+	if ground == null:
+		return
+	ground.visible = not M.has("bg")
+	if M.has("bg"):
+		return
+	var w := int(M["w"])
+	var h := int(M["h"])
+	var used: Array[String] = []
+	var kinds := PackedFloat32Array()
+	kinds.resize(8)
+	var img := Image.create(w, h, false, Image.FORMAT_R8)
+	for ty in h:
+		for tx in w:
+			var ch := _gch(tx, ty)
+			var n := used.find(ch)
+			if n < 0:
+				n = used.size()
+				used.append(ch)
+				ground_mat.set_shader_parameter("g%d" % n, _img(GT[ch]))
+				kinds[n] = 1.0 if ch in BUILT_GROUND else (2.0 if ch in WATER_GROUND else (3.0 if ch == "L" else 0.0))
+			img.set_pixel(tx, ty, Color8(n, 0, 0))
+	ground_mat.set_shader_parameter("tiles", ImageTexture.create_from_image(img))
+	ground_mat.set_shader_parameter("kind", kinds)
+	ground_mat.set_shader_parameter("dims", Vector2i(w, h))
+	ground_mat.set_shader_parameter("still", 1.0 if fx_off or _c("flash") == 0 else 0.0)
+	ground.polygon = PackedVector2Array([Vector2.ZERO, Vector2(w * TS, 0), Vector2(w * TS, h * TS), Vector2(0, h * TS)])
 
 func _solid_at(tx: int, ty: int) -> bool:
 	if tx < 0 or ty < 0 or tx >= int(M["w"]) or ty >= int(M["h"]):
@@ -529,6 +565,10 @@ func warp(id: String, tx: float, ty: float, face: String) -> void:
 
 
 
+# Escape pauses while something is going on, and steps back everywhere else.
+func _esc_pauses() -> bool:
+	return st in [St.PLAY, St.DIALOG, St.CARDS] or (st == St.MINI and mini.phase != "intro")
+
 func _just(a: String) -> bool:
 	if fx_phase != 0:
 		return false
@@ -539,9 +579,9 @@ func _just(a: String) -> bool:
 		return true
 
 	if a == "pause":
-		return (st in [St.PLAY, St.DIALOG, St.CARDS]) and Input.is_action_just_pressed("esc")
+		return _esc_pauses() and Input.is_action_just_pressed("esc")
 	if a == "back":
-		return not (st in [St.PLAY, St.DIALOG, St.CARDS]) and Input.is_action_just_pressed("esc")
+		return not _esc_pauses() and Input.is_action_just_pressed("esc")
 	if a == "tabl":
 		return (st == St.PLAY and Input.is_action_just_pressed("map")) or (st in [St.DIALOG, St.MAP] and Input.is_action_just_pressed("log" if st == St.DIALOG else "map"))
 	if a == "tabr":
@@ -614,7 +654,8 @@ func _apply(effects: Array) -> void:
 				_rumble(0.25, 0.0, 0.18)
 		elif s.begins_with("m:"):
 			var id3 := s.substr(2)
-			if not S["m"].has(id3):
+			# A mission is not handed out once the chance to do it has gone.
+			if not S["m"].has(id3) and not (mdata[id3].has("until") and _cond(mdata[id3]["until"])):
 				S["m"][id3] = 0
 				toasts.append(["New mission: " + mdata[id3]["title"], 4.0])
 				_nw(id3)
@@ -627,6 +668,10 @@ func _apply(effects: Array) -> void:
 			S[a2[0]] = int(a2[1]) if a2[1].is_valid_int() else a2[1]
 		else:
 			S[s] = true
+	if not effects.is_empty():
+		mark_t = 0.0 # look again at where the arrow should point
+		if not _revisiting():
+			_mission_sweep()
 
 func _save_text() -> String:
 	return JSON.stringify({ "v": 2, "S": S, "map": map_id, "px": ppos.x, "py": ppos.y, "face": facing, "look": look, "name": pname, "when": int(Time.get_unix_time_from_system()) })
@@ -723,6 +768,7 @@ func _load() -> bool:
 		toasts.append(["Restored from the backup save", 6.0])
 	S = d["S"]
 	S.merge({"j": [], "m": {}})
+	_settle_missions()
 	pname = str(d.get("name", S.get("name", "Ev")))
 	S["name"] = pname
 	var lk = d.get("look", { })
@@ -744,6 +790,7 @@ func _load() -> bool:
 	last_when = int(d.get("when", 0))
 	dlog = S.get("lg", [])
 	banner_t = 0.0
+	_objective_target()
 	_tr("load slot %d" % (slot + 1))
 	return true
 
@@ -796,10 +843,18 @@ func _process(d: float) -> void:
 		St.JOT: _u_jot()
 		St.OPEN: _u_open(d)
 		St.MINI:
-			if mini.update(d):
-				S["mg_" + mini.kind] = mini.result
-				nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
-				start_dialog("_mg")
+			if mini.phase != "intro" and not mini.done and _just("pause"):
+				_open_pause(St.MINI)
+			elif mini.update(d):
+				if mini.cancelled:
+					# Cancel on the intro is not an attempt or a skip.
+					mini_next = ""
+					st = St.PLAY
+				else:
+					S["mg_" + mini.kind] = mini.result
+					nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
+					start_dialog("_mg")
+	_u_talk_motion(d)
 	if st != prev_st:
 		prev_st = st
 		st_t = 0.0
@@ -820,7 +875,13 @@ func _process(d: float) -> void:
 		if mark_t <= 0.0:
 			mark_t = 0.5
 			_scan_marks()
-			obj = _objective_target() if (_c("compass") == 1 or obj_show_t > 0.0) else { }
+			# Looked up even when the arrow is hidden: the "Now:" line names the
+			# mission this finds something to do for.
+			var aim := _objective_target()
+			obj = aim if (_c("compass") == 1 or obj_show_t > 0.0) else { }
+			var urgent := _quill_urgent() if fx_phase == 0 else ""
+			if urgent != "":
+				start_dialog(urgent)
 	var want := amb_want if (ingame and not (st in [St.CARDS, St.SUMMARY, St.ROLL, St.MINI, St.TITLE, St.CREATE])) else ""
 	if want != cur_amb:
 		_amb(want)
@@ -1069,11 +1130,11 @@ func _d_options(c: CanvasItem) -> void:
 	_txt(c, Vector2(96, 77), _gl("L1"), 12, C_DIM)
 	_txt(c, Vector2(x + 6, 77), _gl("R1"), 12, C_DIM)
 	var rows := _set_rows()
-	_panel(c, Rect2(120, 94, 400, 36 + rows.size() * 28))
+	_panel(c, Rect2(120, 92, 400, 14 + rows.size() * 28))
 	for i in rows.size():
 		var row: Array = rows[i]
 		var sel := i == opt_i
-		var y := 126.0 + i * 28.0
+		var y := 118.0 + i * 28.0
 		var key: String = row[0]
 		_hit(Rect2(126, y - 19, 388, 26), "opt", i)
 		if sel:
@@ -1111,7 +1172,7 @@ func _d_info(c: CanvasItem) -> void:
 	if info_src.is_valid():
 		info_lines = info_src.call()
 	_ctxt(c, 46, info_title, 22, C_TEXT)
-	_panel(c, Rect2(60, 70, 520, 34 + info_lines.size() * 23))
+	_panel(c, Rect2(36, 70, 568, 34 + info_lines.size() * 23))
 	for i in info_lines.size():
 		var ln: String = info_lines[i]
 		if ln.contains("      "):
@@ -1200,12 +1261,11 @@ func _u_name() -> void:
 	var w := 10
 	if Engine.get_process_frames() - kb_frame <= 1:
 		return
-	if create_return and name_buf == "" and _just("back"):
+	# Back rubs out a letter; with nothing left to rub out, it steps back to the
+	# character screen, and from there to the title.
+	if name_buf == "" and _just("back"):
+		_sfx("back", -10)
 		name_edit = false
-		return
-	if name_buf == "" and pname == "" and not create_return and _just("back"):
-		name_edit = false
-		_to_title()
 		return
 	if _just("journal"):
 		_name_add(" ")
@@ -1422,17 +1482,23 @@ func _u_pause() -> void:
 	_nav(items.size())
 	menu_i = mini(menu_i, items.size() - 1)
 	if _just("back") or _just("pause"):
+		_sfx("back", -10)
+		joy_lost = false
 		st = pause_back
 		return
 	if _just("ok"):
 		_sfx("ok", -10)
+		joy_lost = false
 		match items[menu_i]:
 			"Resume":
 				st = pause_back
+			"Leave this activity":
+				st = St.MINI
+				mini.leave()
 			"Save game":
 				if _save():
 					toasts.append(["Game saved", 3.0])
-					st = St.PLAY
+					st = pause_back
 			"Map and travel":
 				_open_map()
 			"Codex and missions":
@@ -1597,7 +1663,11 @@ func _u_dialog(d: float) -> void:
 	var full: int = dpages[dpage].length()
 	if dmode == "text" and int(dchars) / 4 != before / 4 and dchars < full:
 		_voice(dnode.get("who", "sys"))
-	if dmode == "choice":
+	if dmode == "choice" and _star_mode():
+		for s in [["down", Vector2.DOWN], ["up", Vector2.UP], ["left", Vector2.LEFT], ["right", Vector2.RIGHT]]:
+			if _rep(s[0]):
+				_star_step(s[1])
+	elif dmode == "choice":
 		if _rep("down"):
 			dsel = (dsel + 1) % dchoices.size()
 			_sfx("move", -12)
@@ -1635,6 +1705,7 @@ func _do(action: String) -> void:
 		end_info = Story.ending(S)
 		S["launched"] = true
 		S["loc"] = "space"
+		_close_world("")
 		st = St.PLAY
 		_save()
 		_sfx("launch", -4)
@@ -1649,7 +1720,8 @@ func _do(action: String) -> void:
 		end_info = Story.world_ending(world, S)
 		S["loc"] = "space"
 		S[world + "_done"] = true
-		if not (world in Story.Small.PLACES or world in Story.Stations.PLACES or world in Story.Earth.PLACES or world in Story.Tessera.PLACES):
+		_close_world(world)
+		if not (world in Story.Small.PLACES or world in Story.Stations.PLACES or world in Story.Earth.PLACES or world in Story.Tessera.PLACES or world in Story.Went.PLACES):
 			S["worlds"] = int(S.get("worlds", 0)) + 1
 		st = St.PLAY
 		_set_map("ship", 12, 12.2, "u")
@@ -1750,34 +1822,20 @@ func _edge(c: CanvasItem, tx: int, ty: int, ch: String) -> void:
 			if o == "b":
 				continue
 			col = Color("3f4a40")
-		elif ch == "4":
-			wd = 5.0
-			col = Color(0.55, 0.7, 0.85, 0.35)
 		elif ch == "6":
 			wd = 3.0
 			col = Color(0.12, 0.08, 0.06, 0.55)
 		elif ch == "C":
 			wd = 3.0
 			col = Color(0.1, 0.12, 0.16, 0.55)
-		elif ch == "M":
-			if o == "C":
-				continue
-			wd = 5.0
-			col = Color(0.16, 0.1, 0.05, 0.3)
-		elif ch == "Z":
-			wd = 5.0
-			col = Color(0.25, 0.1, 0.06, 0.4)
 		elif ch == "I":
 			col = Color("d8b877")
-		elif ch == "F":
-			if o == "K":
-				continue
-			wd = 4.0
-			col = Color(0.35, 0.75, 0.85, 0.22)
 		elif ch == "r" or ch == "c" or ch == "H":
 			if o == "b":
 				if sd[1] == -1:
 					c.draw_rect(Rect2(px, py, TS, 5.0), Color(0.02, 0.06, 0.08, 0.34))
+				continue
+			if not (o in BUILT_GROUND):
 				continue
 			col = Color(0.86, 0.96, 0.92, 0.3)
 		var r := Rect2(px, py, TS, wd)
@@ -1804,29 +1862,9 @@ func draw_world(c: CanvasItem) -> void:
 		var y1 := mini(h, y0 + 18)
 		for ty in range(y0, y1):
 			for tx in range(x0, x1):
-				var ch: String = _gch(tx, ty)
-				c.draw_texture_rect_region(_img(GT[ch]), Rect2(tx * TS, ty * TS, TS + 0.3, TS + 0.3), Rect2((tx * 48) % 768, (ty * 48) % 768, 48, 48))
-				if ch == "L":
-					c.draw_rect(Rect2(tx * TS, ty * TS, TS, TS), Color(1.0, 0.55, 0.15, 0.1 + 0.08 * sin(time * 0.8 + tx * 0.7 + ty * 1.1)))
-				if ch == "w" or ch == "r" or ch == "c" or ch == "S" or ch == "H":
-					var sh := 0.05 + 0.05 * sin(time * 1.3 + tx * 0.9 + ty * 0.6)
-					c.draw_rect(Rect2(tx * TS, ty * TS, TS, TS), Color(1, 1, 1, sh))
-
-		for ty in range(y0, y1):
-			for tx in range(x0, x1):
-				var cn: String = _gch(tx, ty)
-				if not (cn in SOFT):
-					continue
-				for sd0 in [[0, -1], [0, 1], [-1, 0], [1, 0]]:
-					var o2: String = _gch(tx + sd0[0], ty + sd0[1])
-					if o2 != cn and o2 > cn and (o2 in SOFT) and GT.has(o2):
-						_feather(c, tx, ty, sd0[0], sd0[1], _img(GT[o2]))
-
-		for ty in range(y0, y1):
-			for tx in range(x0, x1):
 				var ch2: String = _gch(tx, ty)
 				if not (ch2 in "mpwg"):
-					if ch2 in "btrcDWFZIHCM46":
+					if ch2 in "btrcDWIHC6":
 						_edge(c, tx, ty, ch2)
 					continue
 				var px := tx * TS
@@ -2037,7 +2075,9 @@ func draw_ui(c: CanvasItem) -> void:
 		St.TITLE: _d_title(c)
 		St.CREATE: _d_create(c)
 		St.CARDS: _d_cards(c)
-		St.PLAY: _d_hud(c)
+		St.PLAY:
+			_d_talk_scene(c) # one just left, fading back to the room
+			_d_hud(c)
 		St.DIALOG: _d_dialog(c)
 		St.CODEX: _d_codex(c)
 		St.PAUSE: _d_pause(c)
@@ -2057,7 +2097,7 @@ func draw_ui(c: CanvasItem) -> void:
 		St.MENU: _d_menu(c)
 		St.JOT: _d_jot(c)
 		St.OPEN: _d_open(c)
-	if st in [St.PLAY, St.DIALOG, St.MENU] or (st == St.CREATE and create_return):
+	if st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE] or (st == St.CREATE and create_return):
 		var y := 28.0
 		for t in toasts.slice(maxi(0, toasts.size() - 4)):
 			if t.size() > 2 and t[2] == "run":
@@ -2091,6 +2131,9 @@ func _d_overlays(c: CanvasItem) -> void:
 			if fx_lines.size() > 2:
 				c.draw_string(font, Vector2(40, 372), str(fx_lines[2]), HORIZONTAL_ALIGNMENT_CENTER, 560, 12, Color(C_DIM, la))
 
+# A soft pool of night behind the menu, in place of a hard box.
+var title_shade: GradientTexture2D = null
+
 func _d_title(c: CanvasItem) -> void:
 	_scene_pan(c, "title")
 	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.06, 0.09, 0.18, 0.35))
@@ -2105,7 +2148,17 @@ func _d_title(c: CanvasItem) -> void:
 			var my: float = fposmod(float(m[1]) * 2.0 + time * (5.0 + float(m[2]) * 6.0) + sin(time * 0.8 + i) * 8.0, 400.0)
 			c.draw_circle(Vector2(mx, my), 1.2 + float(m[2]), Color(1.0, 0.93, 0.97, 0.35))
 	var items := _title_items()
-	c.draw_rect(Rect2(170, 60, 300, 140 + items.size() * 28), Color(0.09, 0.13, 0.21, 0.55))
+	if title_shade == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(0.05, 0.08, 0.17, 0.82))
+		g.set_color(1, Color(0.05, 0.08, 0.17, 0.0))
+		g.add_point(0.55, Color(0.05, 0.08, 0.17, 0.62))
+		title_shade = GradientTexture2D.new()
+		title_shade.gradient = g
+		title_shade.fill = GradientTexture2D.FILL_RADIAL
+		title_shade.fill_from = Vector2(0.5, 0.5)
+		title_shade.fill_to = Vector2(0.5, 0.0)
+	c.draw_texture_rect(title_shade, Rect2(90, 10, 460, 240 + items.size() * 28), false)
 	c.draw_string(font, Vector2(0, 130), "ENVOY", HORIZONTAL_ALIGNMENT_CENTER, 640, 56, C_TEXT)
 	if sim_build:
 		_ctxt(c, 158, "Training Simulator", 16, C_AMBER)
@@ -2166,7 +2219,7 @@ func _d_hud(c: CanvasItem) -> void:
 		c.draw_string(font, Vector2(480, 16), "Saved", HORIZONTAL_ALIGNMENT_RIGHT, 150, 12, Color(C_TEAL, clampf(saved_t, 0.0, 1.0) * 0.8))
 	if near != null:
 		var lab: String = near["e"].get("label", "Look")
-		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 44
+		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + (72.0 if kb_mode else 44.0)
 		c.draw_rect(Rect2(320 - w / 2, 340, w, 26), Color(0.07, 0.06, 0.14, 0.85))
 		_btn(c, Vector2(320 - w / 2 + 14, 353), "A", lab)
 	if banner_t > 0.0 and not sim_mode:
@@ -2190,11 +2243,196 @@ func _d_hud(c: CanvasItem) -> void:
 			pts.append(pts[0])
 			c.draw_polyline(pts, Color(C_INK, 0.85), 1.5)
 
+# The talk box rises into place when a conversation opens, the choices rise out
+# of the box, a new speaker's portrait fades over the last, and a painted scene
+# comes up through the room rather than cutting to it.
+var talk_in := 1.0
+var pick_in := 1.0
+var face_in := 1.0
+var face_was := ""
+var face_now := ""
+var scn_now := ""
+var scn_was := ""
+var scn_in := 1.0
+
+func _ease(t: float) -> float:
+	return 1.0 if fx_off else 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 3.0)
+
+func _u_talk_motion(d: float) -> void:
+	var on := st == St.DIALOG
+	var bg := str(dnode.get("bg", "")) if on else ""
+	if st == St.PAUSE and pause_back == St.DIALOG or st == St.LOG and log_back == St.DIALOG or st == St.MINI:
+		return
+	if not on:
+		talk_in = 0.0
+		pick_in = 0.0
+		face_now = ""
+	else:
+		talk_in = minf(1.0, talk_in + d / 0.2)
+		pick_in = minf(1.0, pick_in + d / 0.16) if dmode == "choice" else 0.0
+		var f := str(Story.WHO.get(str(dnode.get("who", "sys")), ["", ""])[1])
+		if f != face_now:
+			face_was = face_now
+			face_now = f
+			face_in = 0.0
+		face_in = minf(1.0, face_in + d / 0.18)
+	if bg != scn_now:
+		scn_was = scn_now
+		scn_now = bg
+		scn_in = 0.0
+	scn_in = minf(1.0, scn_in + d / 0.4)
+
+# The painting behind a conversation, on its way in, out, or over to another.
+func _d_talk_scene(c: CanvasItem) -> void:
+	if fx_off or scn_in >= 1.0:
+		if scn_now != "" and st == St.DIALOG:
+			_scene_pan(c, scn_now)
+		return
+	var k := _ease(scn_in)
+	if scn_was != "":
+		_scene_pan(c, scn_was, 1.0 if scn_now != "" else 1.0 - k)
+	if scn_now != "":
+		_scene_pan(c, scn_now, k)
+
+# The star map is a chart rather than a list: each place the menu offers is a
+# light, laid out by how many days it is from Earth, and the box underneath
+# says who is asking. Everything else on the menu is a tab along the bottom.
+const STAR_NODES := ["starmap_fly", "small_fly", "rv_fly"]
+const STAR_TO := { "sedge_go": "sedge", "u_go": "oum", "k_go": "kiln", "h_go": "halcyon", "g_go": "gala", "vd_go": "verdance", "ea_go": "earth", "tz_go": "tessera",
+	"ty_go": "tycho", "bk_go": "brink", "em_go": "ember", "qm_go": "quiet", "mr_go": "mags", "mx_go": "exchange", "cs_go": "concord", "wn_go": "went" }
+const STAR_AT := { "earth": [72, 160, "8fd0ff"], "tycho": [204, 112, "d9dee8"], "mags": [204, 208, "ffb37a"], "concord": [245, 154, "ffe2a8"], "oum": [269, 195, "d7a8ff"], "brink": [250, 69, "bfe9ff"], "went": [249, 250, "8d86b8"], "ember": [291, 207, "ff9a6b"],
+	"exchange": [320, 112, "7fa8ff"], "halcyon": [296, 60, "6fe3dd"], "kiln": [367, 108, "ff7d5a"], "verdance": [362, 238, "9be08a"], "sedge": [404, 177, "a9d8a0"], "gala": [385, 49, "ffc46b"], "quiet": [397, 229, "c9c4ea"], "tessera": [577, 89, "c8f0d8"] }
+
+func _star_world(ch: Dictionary) -> String:
+	var to := str(ch.get("to", ""))
+	return to.substr(6) if to.begins_with("rv_go_") else str(STAR_TO.get(to, ""))
+
+func _star_mode() -> bool:
+	return dnode_id in STAR_NODES
+
+# Where each choice sits on the chart: lights first, then the row of tabs.
+func _star_spots() -> Array:
+	var out := []
+	var tabs := []
+	for i in dchoices.size():
+		var w := _star_world(dchoices[i])
+		out.append(Vector2(float(STAR_AT[w][0]), float(STAR_AT[w][1])) if STAR_AT.has(w) else Vector2.ZERO)
+		if not STAR_AT.has(w):
+			tabs.append(i)
+	var x := 320.0 - tabs.size() * 97.0
+	for i in tabs:
+		out[i] = Vector2(x + 97.0, 292.0)
+		x += 194.0
+	return out
+
+# The stick moves to the nearest light in the direction it is pushed.
+func _star_step(dir: Vector2) -> void:
+	var spots := _star_spots()
+	var from: Vector2 = spots[dsel]
+	var best := -1
+	var score := INF
+	for i in spots.size():
+		var to: Vector2 = spots[i] - from
+		var along := to.dot(dir)
+		if i == dsel or along < 6.0:
+			continue
+		var s := along + 2.2 * absf(to.dot(dir.orthogonal()))
+		if s < score:
+			score = s
+			best = i
+	if best >= 0:
+		dsel = best
+		_sfx("move", -12)
+
+func _d_starmap(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color("090b1c"))
+	c.draw_texture_rect(_img("scene/space_transit.jpg"), Rect2(-20, -40, 1700, 1062), false, Color(0.55, 0.6, 0.85, 0.35))
+	for s in stars:
+		var tw: float = 0.35 + 0.35 * sin(time * (0.4 + s[2]) + s[0]) if not fx_off else 0.5
+		c.draw_circle(Vector2(s[0], s[1]), 0.5 + 0.6 * float(s[2]), Color(0.85, 0.9, 1.0, tw * 0.7))
+	var home := Vector2(float(STAR_AT["earth"][0]), float(STAR_AT["earth"][1]))
+	for days in [2, 5, 10, 25]:
+		# rings close up as they go out, so that the longest road still fits
+		var r := 100.0 * sqrt(float(days))
+		c.draw_arc(home, r, -1.2, 1.2, 64, Color(0.6, 0.7, 1.0, 0.12), 1.0)
+		var up := asin(minf(142.0 / r, 0.98))
+		c.draw_string(font, home + Vector2(cos(up) * r + 5.0, -142.0), "%d days" % days, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(C_DIM, 0.6))
+	var offered := { }
+	if dmode == "choice":
+		for i in dchoices.size():
+			offered[_star_world(dchoices[i])] = i
+	var spots := _star_spots() if dmode == "choice" else []
+	if dmode == "choice":
+		var w := _star_world(dchoices[dsel])
+		if STAR_AT.has(w) and w != "earth":
+			# the way there, with the Wren already leaning into it
+			var to: Vector2 = spots[dsel]
+			var n := int(home.distance_to(to) / 9.0)
+			for k in n:
+				if k % 2 == 0:
+					c.draw_line(home.lerp(to, float(k) / n), home.lerp(to, float(k + 1) / n), Color(C_AMBER, 0.45), 1.0)
+			var go := home.lerp(to, 0.12 + 0.7 * (0.5 if fx_off else fposmod(time * 0.18, 1.0)))
+			var d := (to - home).normalized()
+			var side := Vector2(-d.y, d.x)
+			c.draw_colored_polygon(PackedVector2Array([go + d * 6.0, go - d * 4.0 + side * 3.5, go - d * 2.0, go - d * 4.0 - side * 3.5]), C_TEXT)
+	for w in STAR_AT:
+		var p := Vector2(float(STAR_AT[w][0]), float(STAR_AT[w][1]))
+		var col := Color(str(STAR_AT[w][2]))
+		var done: bool = _flag(w + "_done") or w == "earth"
+		var here: bool = offered.has(w)
+		if not here and not done:
+			continue
+		var on: bool = here and int(offered[w]) == dsel
+		var beatn := 0.5 if fx_off else 0.5 + 0.5 * sin(time * 2.2 + p.x)
+		if w == "went":
+			# no light: only a short row of places where there ought to be stars
+			for k in 9:
+				c.draw_circle(p + Vector2(k * 5.0 - 20.0, sin(k * 0.7) * 3.0), 2.2, Color(0.02, 0.02, 0.06, 0.95))
+				c.draw_arc(p + Vector2(k * 5.0 - 20.0, sin(k * 0.7) * 3.0), 2.4, 0, TAU, 10, Color(col, 0.7 if on else 0.35), 0.7)
+		else:
+			var g := 1.0 if here else 0.45
+			c.draw_circle(p, 13.0 + (4.0 * beatn if here else 0.0), Color(col, 0.07 * g))
+			c.draw_circle(p, 7.5, Color(col, 0.16 * g))
+			c.draw_circle(p, 3.6 if here else 2.6, Color(col.lerp(Color.WHITE, 0.45), 1.0 if here else 0.6))
+			if w == "tessera":
+				c.draw_arc(p, 8.0, 0, TAU, 28, Color(col, 0.6), 1.0)
+		if on:
+			c.draw_arc(p, 17.0 + 1.5 * beatn, 0, TAU, 32, C_AMBER, 1.5)
+		var name_s := str(WORLD_JNAMES[w][0])
+		if not done and w in ["quiet", "went"]:
+			name_s = "No request" if w == "quiet" else "No light"
+		if here or w == "earth" or (w in ["sedge", "oum", "kiln", "halcyon", "gala", "verdance"] and dnode_id != "small_fly"):
+			c.draw_string(font, p + Vector2(-70, 31 if w != "went" else 22), name_s, HORIZONTAL_ALIGNMENT_CENTER, 140, 12 if on else 11, C_AMBER if on else Color(C_TEXT, 0.85 if here else 0.4))
+		if here:
+			_hit(Rect2(p - Vector2(24, 20), Vector2(48, 54)), "choice", int(offered[w]))
+	if dmode != "choice":
+		return
+	for i in dchoices.size():
+		if STAR_AT.has(_star_world(dchoices[i])):
+			continue
+		var r := Rect2(spots[i] - Vector2(93, 12), Vector2(186, 24))
+		c.draw_rect(r, C_AMBER if i == dsel else Color(0.12, 0.17, 0.3, 0.85))
+		_hit(r, "choice", i)
+		c.draw_string(font, r.position + Vector2(0, 16), str(dchoices[i]["t"]).split(" (")[0].trim_suffix("."), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, C_INK if i == dsel else C_TEXT)
+	# who is asking
+	var box := Rect2(16, 312, 608, 76)
+	_panel_a(c, box, 0.92)
+	var ch: Dictionary = dchoices[dsel]
+	var size := _rsize(16)
+	var ls := _fit_lines(rfont, str(ch["t"]), 560.0, size)
+	for k in ls.size():
+		c.draw_string(rfont, Vector2(34, 340 + k * (size + 4)), ls[k], HORIZONTAL_ALIGNMENT_LEFT, 580, size, C_TEXT)
+	_btn(c, Vector2(44, 374), "A", "Look closer" if STAR_AT.has(_star_world(ch)) else "Choose")
+
 func _d_dialog(c: CanvasItem) -> void:
+	if _star_mode():
+		_d_starmap(c)
+		if dmode == "choice":
+			return
 	var who: String = dnode.get("who", "sys")
 	var bgn := str(dnode.get("bg", ""))
+	_d_talk_scene(c)
 	if bgn != "":
-		_scene_pan(c, bgn)
 		if not fx_off:
 			c.draw_rect(Rect2(0, 0, 640, 26), Color(0.02, 0.02, 0.06, 0.94))
 			c.draw_rect(Rect2(0, 374, 640, 26), Color(0.02, 0.02, 0.06, 0.94))
@@ -2208,10 +2446,15 @@ func _d_dialog(c: CanvasItem) -> void:
 	var bh := maxf(108.0, head + th + 12.0)
 	var box := Rect2(16, 388 - bh, 608, bh)
 	var ba: float = BOXA[clampi(_c("boxa"), 0, 3)]
+	var lift := Vector2(0, (1.0 - _ease(talk_in)) * 26.0)
+	c.draw_set_transform(lift)
 	_panel_a(c, box, ba)
 	if who != "sys":
 		if has_face:
-			_portrait(c, who, Rect2(22, box.position.y + 6, 96, 96))
+			var pr := Rect2(22, box.position.y + 6, 96, 96)
+			_portrait(c, who, pr)
+			if face_in < 1.0 and face_was != "" and not fx_off:
+				c.draw_texture_rect(_face(face_was), pr, false, Color(1, 1, 1, 1.0 - _ease(face_in)))
 		var nm: String = Story.WHO[who][0]
 		_txt(c, Vector2(tx, box.position.y + 22), nm, 14, C_AMBER)
 		c.draw_rect(Rect2(tx, box.position.y + 26, font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, 1), Color(C_AMBER, 0.5))
@@ -2246,6 +2489,7 @@ func _d_dialog(c: CanvasItem) -> void:
 			for i in range(page.x, page.y):
 				h += hs[i]
 		var r := Rect2(16, maxf(4.0, box.position.y - 4 - h), 608, h)
+		c.draw_set_transform(Vector2(0, (1.0 - _ease(pick_in)) * 12.0))
 		_panel_a(c, r, maxf(ba, 0.9))
 		var ak: Dictionary = S.get("ak", { })
 		var y := r.position.y + 6
@@ -2286,8 +2530,18 @@ func _d_dialog(c: CanvasItem) -> void:
 	elif dchars >= full.length():
 		if int(time * 2.5) % 2 == 0:
 			c.draw_colored_polygon(PackedVector2Array([Vector2(600, 372), Vector2(612, 372), Vector2(606, 380)]), C_AMBER)
+	c.draw_set_transform(Vector2.ZERO)
 
 func _d_pause(c: CanvasItem) -> void:
+	# Whatever was on screen stays there, behind the panel.
+	if pause_back == St.MINI:
+		mini.draw(c)
+		hits.clear()
+	elif pause_back == St.CARDS:
+		_d_cards(c)
+		hits.clear()
+	elif pause_back == St.DIALOG and str(dnode.get("bg", "")) != "":
+		_scene_pan(c, str(dnode["bg"]))
 	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.03, 0.02, 0.08, 0.7))
 	var items := _pause_items()
 	var h := 86.0 + items.size() * 25.0
@@ -2295,7 +2549,9 @@ func _d_pause(c: CanvasItem) -> void:
 	_panel(c, Rect2(180, top, 280, h))
 	_ctxt(c, top + 30, "Paused", 19, C_TEXT)
 	var ob := _objective_line()
-	if ob != "":
+	if joy_lost:
+		c.draw_string(font, Vector2(190, top + 50), "Controller disconnected", HORIZONTAL_ALIGNMENT_CENTER, 260, 13, C_AMBER)
+	elif ob != "":
 		c.draw_string(font, Vector2(190, top + 50), "Now: " + ob, HORIZONTAL_ALIGNMENT_CENTER, 260, 12, C_TEAL)
 	_ebar(c, "pause", Rect2(190, top + 78.0 + menu_i * 25.0 - 18, 260, 24), Color(1, 1, 1, 0.07))
 	for i in items.size():
@@ -2303,10 +2559,10 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.3.9"
+const VERSION := "1.4.0"
 const SLOTS := 3
-const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "earth", "tessera"]
-const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "tz_out"]
+const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "earth", "tessera"]
+const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "tz_out"]
 const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1,
 	"tsize": 0, "font": 0, "boxa": 2, "bright": 5, "flash": 1, "cb": 0, "fps": 0, "swap": 0, "glyph": 0, "dz": 1, "rumble": 1, "hudhint": 0 }
 const SET_PAGES := ["Game", "Display", "Sound", "Controls"]
@@ -2423,7 +2679,15 @@ var amb_want := ""
 var wx := ""
 var mark_t := 0.0
 var marks: Dictionary = { }
-var md_where: Dictionary = { }
+var eff_where: Dictionary = { }
+var talk_warps: Dictionary = { }
+var guessing := false   # the arrow points at something that cannot help yet
+var skipped := 0        # steps of the tracked mission the arrow had to pass over
+var goal_now := { }     # what the arrow is after: the effects that would move the mission on
+var pin_idle := false   # nothing can be done yet for the mission the player chose to track
+var serving := ""       # the mission the arrow last found something to do for
+var serving_for := ""   # ...and the mission that was being tracked when it did
+var follows := { }      # mission -> missions handed out by the one line that completes it
 var obj: Dictionary = { }
 var push_t := 0.0
 var obj_show_t := 0.0
@@ -2474,7 +2738,9 @@ var jworld_tot: Dictionary = { }
 
 var open_t := 0.0
 
-const SOFT := "luaovhksfeqARKNPYJOQ12358 9UyEXS"
+# Ground that is laid rather than grown keeps straight edges; water gets a shore.
+const BUILT_GROUND := "mpwgdbtDWICB67"
+const WATER_GROUND := "rcSH0"
 
 
 
@@ -2549,6 +2815,7 @@ func _bind_ab() -> void:
 				InputMap.action_erase_event(act, ev)
 		var e := InputEventJoypadButton.new()
 		e.button_index = want[act]
+		e.device = -1
 		InputMap.action_add_event(act, e)
 
 func _gl(letter: String) -> String:
@@ -3063,6 +3330,10 @@ func _u_saves() -> void:
 		_sfx("back", -10)
 		if saves_mode == "copy":
 			saves_mode = saves_prev
+		elif saves_mode in ["export", "import"]:
+			_latest_slot()
+			_open_extras()
+			menu_sel = 1 + int(_any_done()) + int(saves_mode == "import")
 		else:
 			menu_i = 0
 			st = St.TITLE
@@ -3201,7 +3472,7 @@ func _open_extras() -> void:
 	items.append(["Import a save", Callable(self, "_open_saves").bind("import")])
 	items.append(["How to play", Callable(self, "_extras_info").bind(0)])
 	items.append(["Credits", Callable(self, "_extras_info").bind(1)])
-	items.append(["Back", Callable(self, "_to_title")])
+	items.append(["Back", func (): st = St.TITLE])
 	_open_menu("Extras", items, St.TITLE)
 
 func _extras_info(k: int) -> void:
@@ -3270,18 +3541,26 @@ func _notification(what: int) -> void:
 				_save()
 			_open_pause(st)
 
+var joy_lost := false # said on the pause panel until one comes back
+
 func _on_joy(_device: int, connected: bool) -> void:
-	if connected or fx_off:
+	if connected:
+		if joy_lost:
+			joy_lost = false
+			toasts.append(["Controller connected", 3.0])
 		return
-	if st == St.PLAY or (st == St.DIALOG and Input.get_connected_joypads().is_empty()):
+	# With another controller still attached, a conversation can carry on.
+	if st == St.PLAY or (st in [St.DIALOG, St.CARDS, St.MINI] and Input.get_connected_joypads().is_empty()):
 		_open_pause(st)
+	joy_lost = Input.get_connected_joypads().is_empty()
+	if st != St.PAUSE:
 		toasts.append(["Controller disconnected", 5.0])
 
 func _wake_check() -> void:
 	var now := Time.get_unix_time_from_system()
 	if last_wall > 0.0 and now - last_wall > 5.0 and not fx_off:
 		_tr("gap %.0f s" % (now - last_wall))
-		if st == St.PLAY or st == St.DIALOG:
+		if st in [St.PLAY, St.DIALOG, St.CARDS, St.MINI]:
 			_open_pause(st)
 	last_wall = now
 	if wd_fired:
@@ -3355,7 +3634,7 @@ func _load_gallery() -> void:
 			return
 		gal_dirty = true
 	gal = d
-	for bad in ["oum_arrival", "lowtide_night", "woven_light"]:
+	for bad in ["woven_light"]:
 		gal["scenes"].erase(bad)
 	if not (gal.get("seen") is Array):
 		var sn := []
@@ -3542,11 +3821,8 @@ func _key_name(k: InputEventKey) -> void:
 			_name_done()
 	elif k.keycode == KEY_ESCAPE:
 		if not k.echo:
-			if pname == "" and not create_return:
-				name_edit = false
-				_to_title()
-			else:
-				name_edit = false
+			_sfx("back", -10)
+			name_edit = false
 	elif k.unicode >= 32 and k.unicode != 127:
 		var ch := String.chr(k.unicode)
 		if ch == " " or ch == "-" or ch == "'" or ch.to_lower() != ch.to_upper():
@@ -3704,7 +3980,7 @@ func _map_mood() -> void:
 	wx = ""
 	amb_want = ""
 	if M.has("bg"):
-		amb_want = "amb_hum" if str(M.get("music", "")) in ["ship", "concord", "exchange", "mags"] else "amb_room"
+		amb_want = "amb_hum" if str(M.get("music", "")) in ["ship", "concord", "exchange", "mags", "went"] else "amb_room"
 		return
 	if M.get("suit", false):
 		amb_want = "amb_hum"
@@ -3795,92 +4071,256 @@ func _hint(level: int) -> void:
 	var who := "quill" if _flag("has_quill") else "sys"
 	if level == 1:
 		nodes["_hint"] = { "who": who, "t": Story.hint(S), "to": "" }
-		var qn: String = { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill", "tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs" }.get(str(S.get("loc", "")), "_hint")
-		start_dialog(qn)
+		start_dialog(_quill_node())
 		return
-	var p := _pinned()
+	var p := _serving()
 	var t := ""
 	if level == 0:
 		t = ("Keep this in mind: %s. %s" % [mdata[p]["title"], mdata[p]["text"]]) if p != "" else Story.hint(S)
 	else:
 		var wh := _where_text()
-		# On a dialogue-driven exit, mark the next local action rather than
-		# pairing that marker with advice that starts after disembarking.
-		t = wh if wh != "" and obj.has("route_text") else Story.hint(S) + ((" " + wh) if wh != "" else "")
+		# When the next thing to do is to use a hatch, a ferry or a lift, say only
+		# that: the wider advice starts on the far side of it.
+		t = wh if wh != "" and obj.has("by") else Story.hint(S) + ((" " + wh) if wh != "" else "")
 	nodes["_hint"] = { "who": who, "t": t, "to": "" }
 	start_dialog("_hint")
 
+# ---------------------------------------------------------------- guidance --
+# One mechanism serves the HUD arrow, "Just tell me where to go" and the map's
+# list of ways out. It is driven by the story data, not by tables of places:
+#   1. What does the tracked mission need next?  (_goal_ladder)
+#      Each unmet "steps" condition in order, then its "done" condition, or
+#      failing that the md:<mission> effect that completes it.
+#   2. What in the world can bring that about?  (eff_where, _walk_talk)
+#      Every entity whose conversation can reach such an effect, and first of
+#      all the ones that can reach it now, in the state this save is in.
+#   3. How do you get there?  (_route_to)
+#      Through doors, and through any conversation that ends by taking you
+#      somewhere else: the boarding hatch, a ferry, a lift's list of floors.
+# The arrow takes the first need that something within reach can meet, so a
+# step that can no longer be done never leaves it pointing at a dead end; and
+# the first mission that has such a need (_mission_queue), so one with nothing
+# to do for now never leaves it blank while another can be got on with.
+# Mission data may carry: "w" (the world it belongs to), "opt" (a side
+# mission), "steps" (ordered conditions to meet first), "done" (a condition
+# that completes it, for missions the story never closes with md:), "then"
+# (the mission that starts when "done" is met) and "until" (a condition after
+# which it can no longer be done, and is set aside).
+
+func _mission_world() -> String:
+	var loc := str(S.get("loc", ""))
+	return "" if loc == "space" else loc
+
+# What Quill says when asked for "a clearer hint", by place.
+const QUILL_TALK := { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill",
+	"tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "went": "wn_qs",
+	"r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs" }
+
+func _quill_node() -> String:
+	return str(QUILL_TALK.get(str(S.get("loc", "")), "_hint"))
+
+# Quill does not wait to be asked when the story turns on what it has to say.
+# A line of its own marked "urgent" is spoken as soon as its condition holds,
+# so nobody is left wandering for want of pressing the hint button.
+func _quill_urgent() -> String:
+	if sim_mode or not S.has("j") or _revisiting():
+		return ""
+	var n: Dictionary = nodes.get(_quill_node(), { })
+	for b in n.get("branch", []):
+		if _cond(b[0]) and bool(nodes.get(str(b[1]), { }).get("urgent", false)):
+			return str(b[1])
+	return ""
+
+# The missions the arrow can serve, in the order it tries them: the one the
+# player chose to track in the Codex while it is still open, then the open
+# main missions of the place they are in, oldest first. Side missions stand in
+# only when no main one is open: the arrow does not draw anyone off the story
+# and onto an errand they did not ask to follow.
+func _mission_queue() -> Array:
+	var out := []
+	if not S.has("m"):
+		return out
+	var here := _mission_world()
+	var side := []
+	for id in S["m"]:
+		if int(S["m"][id]) != 0 or not mdata.has(id) or str(mdata[id].get("w", "")) != here:
+			continue
+		if bool(mdata[id].get("opt", false)):
+			side.append(id)
+		else:
+			out.append(id)
+	if out.is_empty():
+		out = side
+	var pin := str(S.get("pin", ""))
+	if pin != "" and mdata.has(pin) and int(S["m"].get(pin, -1)) == 0:
+		out.erase(pin)
+		out.push_front(pin)
+	return out
+
+# The mission the player is tracking: the one they chose, otherwise the one
+# the place itself puts first.
 func _pinned() -> String:
+	var queue := _mission_queue()
+	return "" if queue.is_empty() else str(queue[0])
+
+# What the place you are in puts first: its oldest open main mission, which is
+# the one Quill's own advice is about, and a side mission only when no main
+# one is open.
+func _own_mission() -> String:
 	if not S.has("m"):
 		return ""
-	var p := str(S.get("pin", ""))
-	if p != "" and int(S["m"].get(p, -1)) == 0:
-		return p
-	# On arrival, Quill directs a new player to the Speaker first. Keep
-	# that default while preserving a mission the player picked explicitly.
-	if str(S.get("loc", "")) == "sedge" and not _flag("met_tii") and int(S["m"].get("s_speaker", -1)) == 0:
-		return "s_speaker"
-	var last := ""
+	var here := _mission_world()
+	var side := ""
 	for id in S["m"]:
-		if int(S["m"][id]) == 0:
-			last = id
-	return last
+		if int(S["m"][id]) != 0 or not mdata.has(id) or str(mdata[id].get("w", "")) != here:
+			continue
+		if not bool(mdata[id].get("opt", false)):
+			return id
+		if side == "":
+			side = id
+	return side
+
+# The mission the arrow is serving, which is the tracked one unless nothing
+# could be done for that when the arrow last looked (see _objective_target).
+func _serving() -> String:
+	var p := _pinned()
+	if p != "" and p == serving_for and serving != "" and S.has("m") and int(S["m"].get(serving, -1)) == 0:
+		return serving
+	return p
 
 func _objective_line() -> String:
-	var p := _pinned()
+	var p := _serving()
 	return str(mdata[p]["title"]) if p != "" and mdata.has(p) else ""
 
-# First steps from the authored arrival hints. Values are existing entity
-# IDs; coordinates come from the live actors, so marker and hit zone agree.
-const ARRIVAL_STEPS := {
-	"ty_m": ["tycho", "ty_met", {"tycho": "d_relay", "relay": "halima"}],
-	"qm_m": ["quiet", "qm_open", {"quiet": "d_vault"}],
-	"bk_m": ["brink", "bk_met_tobias", {"brink": "d_hall", "bcommon": "tobias"}],
-	"em_m": ["ember", "em_met_dolores", {"ember": "d_office", "eoffice": "dolores"}],
-	"cs_m": ["concord", "cs_met_osei", {"cdock": "x", "ccorr": "r0", "coffice": "osei"}],
-	"mx_m": ["exchange", "mx_met_maris", {"vdock": "x", "vcorr": "r0", "voffice": "maris"}],
-	"mr_m": ["mags", "mr_met_mags", {"ddock": "x", "dcorr": "r0", "doffice": "mags"}],
-	"tz_m": ["tessera", "tz_table", {"tessera": "table"}],
-}
-
-func _arrival_step_target(p: String) -> Dictionary:
-	var step: Array = ARRIVAL_STEPS.get(p, [])
-	if step.is_empty() or str(S.get("loc", "")) != step[0] or _flag(step[1]):
-		return {}
-	var eid := str(step[2].get(map_id, ""))
-	if eid == "":
-		return {}
-	for a in actors:
-		var e: Dictionary = a["e"]
-		if e.get("id") != eid:
+# A mission with a "done" condition completes by itself once that is true,
+# and can name the mission that follows it ("then"). One with an "until"
+# condition is set aside once that is true, if it was not done by then.
+func _mission_sweep(quiet: bool = false) -> void:
+	if not S.has("m"):
+		return
+	var handed_on := false
+	for id in S["m"].keys():
+		if int(S["m"][id]) != 0 or not mdata.has(id):
 			continue
-		if p == "qm_m":
-			# Mark the threshold only when pressing it can open the way.
-			if _leaf(str(e.get("node", ""))) != "qm_door_open":
-				return {}
-			return { "here": true, "pos": _zone(a).get_center(), "label": "Cliff door" }
-		if not _vis(e):
-			return {}
-		if e["kind"] == "door":
-			var label := str(maps[e["to"]]["name"])
-			return { "here": false, "pos": _zone(a).get_center(), "label": label, "dest": label }
-		return { "here": true, "pos": a["pos"] + Vector2(0, -14) if e["kind"] == "npc" else _zone(a).get_center(), "label": str(e.get("label", "it")) }
-	return {}
+		if not (mdata[id].has("done") and _cond(mdata[id]["done"])):
+			# Not done, and the chance to do it has gone: set it aside.
+			if mdata[id].has("until") and _cond(mdata[id]["until"]):
+				S["m"][id] = 2
+				mark_t = 0.0
+			continue
+		S["m"][id] = 1
+		mark_t = 0.0
+		if not quiet:
+			toasts.append(["Mission complete: " + str(mdata[id]["title"]), 4.0])
+			_sfx("sting_done", -9)
+			_rumble(0.25, 0.0, 0.18)
+		var next := str(mdata[id].get("then", ""))
+		if next != "" and mdata.has(next) and not S["m"].has(next):
+			S["m"][next] = 0
+			handed_on = true
+			if not quiet:
+				toasts.append(["New mission: " + str(mdata[next]["title"]), 4.0])
+				_nw(next)
+	# A mission handed on just now may already have what it asks for.
+	if handed_on:
+		_mission_sweep(quiet)
+
+# Leaving a world settles its missions: what was done is complete, and what
+# was still open is set aside (2) so it stops being offered as a thing to do.
+func _close_world(world: String, quiet: bool = false) -> void:
+	_mission_sweep(quiet)
+	if not S.has("m"):
+		return
+	for id in S["m"]:
+		if int(S["m"][id]) == 0 and mdata.has(id) and str(mdata[id].get("w", "")) == world:
+			S["m"][id] = 2
+	if str(S.get("pin", "")) != "" and int(S["m"].get(str(S["pin"]), 0)) != 0:
+		S.erase("pin")
+
+# Saves made before 1.3.10 can hold missions the story never closed, and can
+# lack a mission that has since been added between two older ones. Such a
+# mission is handed out by the same line that completes the one before it
+# (`follows`), so a save in which the earlier one is complete and the later
+# one was never given is given it now. What follows then settles it as it
+# settles the rest: complete if what it asks was done, set aside if its place
+# was left behind.
+func _settle_missions() -> void:
+	for a in follows:
+		if int(S["m"].get(a, -1)) != 1:
+			continue
+		for b in follows[a]:
+			if not S["m"].has(b) and not (mdata[b].has("until") and _cond(mdata[b]["until"])):
+				S["m"][b] = 0
+	_mission_sweep(true)
+	if _flag("launched"):
+		_close_world("", true)
+	for w in WORLD_ORDER:
+		if _flag(str(w) + "_done"):
+			_close_world(str(w), true)
+
+# The index keys an effect answers to: "md:<mission>", a flag's name, and for
+# an assignment also "<flag>=<value>".
+func _eff_keys(s: String) -> Array:
+	if s.begins_with("md:"):
+		return [s]
+	if s.begins_with("j:"):
+		return [s.substr(2)]
+	if s.begins_with("m:") or s.begins_with("mus:") or s.begins_with("tally:"):
+		return []
+	if "+" in s:
+		return [s.split("+")[0]]
+	if "=" in s:
+		return [s.split("=")[0], s]
+	return [s]
 
 func _idx_eff(s: String, mid: String, i: int, depth: int) -> void:
-	if not s.begins_with("md:"):
-		return
-	var k := s.substr(3)
-	var arr: Array = md_where.get(k, [])
-	for it in arr:
-		if it[0] == mid and it[1] == i:
-			return
-	arr.append([mid, i, depth])
-	md_where[k] = arr
+	for k in _eff_keys(s):
+		var arr: Array = eff_where.get(k, [])
+		var known := false
+		for it in arr:
+			if it[0] == mid and it[1] == i:
+				known = true
+				break
+		if not known:
+			arr.append([mid, i, depth])
+			eff_where[k] = arr
 
+# Which missions are handed out by the very line that completes another:
+# where one line, and no other, completes mission A and in the same breath
+# starts mission B, B always follows A (see _settle_missions).
+func _index_follows() -> void:
+	follows = { }
+	var closers := { }
+	for id in nodes:
+		var nd = nodes[id]
+		if not (nd is Dictionary):
+			continue
+		var lists := [nd.get("set", [])]
+		for ch in nd.get("ch", []):
+			lists.append(ch.get("set", []))
+		for l in lists:
+			var ended := []
+			var given := []
+			for s in l:
+				var e := str(s)
+				if e.begins_with("md:"):
+					ended.append(e.substr(3))
+				elif e.begins_with("m:") and mdata.has(e.substr(2)):
+					given.append(e.substr(2))
+			for a in ended:
+				closers[a] = int(closers.get(a, 0)) + 1
+				if not given.is_empty():
+					follows[a] = follows.get(a, []) + given
+	for a in follows.keys():
+		if int(closers[a]) != 1 or mdata.get(a, { }).has("done"):
+			follows.erase(a)
+
+# For every entity, note every effect its conversation could ever reach
+# (eff_where) and whether it could ever take you to another map (talk_warps).
 func _index_missions() -> void:
-
-	md_where = { }
+	eff_where = { }
+	talk_warps = { }
+	_index_follows()
 	for mid in maps:
 		var ents: Array = maps[mid]["ents"]
 		for i in ents.size():
@@ -3901,6 +4341,14 @@ func _index_missions() -> void:
 				if id.begins_with("!"):
 					if id.begins_with("!mini:") and id.contains(">"):
 						queue.append([id.split(">")[1], dp + 1])
+					elif id.begins_with("!warp:"):
+						var tw: Array = talk_warps.get(mid, [])
+						if not tw.has(i):
+							tw.append(i)
+							talk_warps[mid] = tw
+					elif id.begins_with("!end:"):
+						# Leaving a world sets "<world>_done"; index it like any effect.
+						_idx_eff(id.substr(5) + "_done", mid, i, dp)
 					continue
 				var nd = nodes.get(id)
 				if nd == null:
@@ -3916,91 +4364,292 @@ func _index_missions() -> void:
 					queue.append([str(ch.get("to", "")), dp + 1])
 				queue.append([str(nd.get("to", "")), dp + 1])
 
-# These two authored passages lead out through dialogue, not a normal warp.
-# Do not infer that any blocked door with dialogue is a usable route.
-func _dialogue_exit(a: Dictionary) -> String:
-	var e: Dictionary = a["e"]
-	var nid := str(e.get("node", ""))
-	var label := ""
-	if map_id == "ship" and e.get("id") == "hatch" and nid == "e_hatch" and _vis(e):
-		label = "Boarding hatch"
-	elif map_id == "ante" and e.get("id") == "x" and nid == "ea_out" and not _vis(e):
-		label = "Colonnade exit"
-	if label == "":
-		return ""
-	for choice in nodes.get(_leaf(nid), {}).get("ch", []):
-		if str(choice.get("to", "")).begins_with("!warp:") and _cond(choice.get("if", "")):
-			return label
-	return ""
-
-func _local_exit_target(p: String) -> Dictionary:
-	var loc := str(S.get("loc", ""))
-	for a in actors:
-		var label := _dialogue_exit(a)
-		var instruction := ""
-		if label == "Boarding hatch" and loc != "" and loc != "space":
-			instruction = "Go to the boarding hatch at the back of the ship. I have marked it for you."
-		elif label == "Colonnade exit" and p == "ea_m" and not _flag("ea_heard"):
-			instruction = "Step through the colonnade exit and choose the hearing room. I have marked the exit for you."
-		if instruction != "":
-			return { "here": true, "pos": _zone(a).get_center(), "label": label, "route_text": instruction }
-	return {}
-
-func _objective_target() -> Dictionary:
-	if not sim_mode:
-		var first := _arrival_step_target(_pinned())
-		if not first.is_empty():
-			return first
-	var p := _pinned()
-	if p == "" or sim_mode:
-		return { }
-	if not md_where.has(p):
-		return _local_exit_target(p)
-	var cands: Array = md_where[p]
-	var best := -1
-	var bd := 9999
-	var where := { }
-	# The arrival mission completes deeper in the fair, but Quill's first
-	# instruction is to meet the Marshal here. Use the actual live NPC
-	# position until the first conversation has happened.
-	if p == "g_m_arrive" and map_id == "fair" and not _flag("g_met_bolo"):
-		for a in actors:
-			var e: Dictionary = a["e"]
-			if e.get("node") == "eg_bolo" and _vis(e):
-				return { "here": true, "pos": a["pos"] + Vector2(0, -14), "label": str(e.get("label", "Grand Marshal")) }
-	for it in cands:
-		var e: Dictionary = maps[it[0]]["ents"][it[1]]
-		if not _cond(e.get("if", "")):
+# The effects that would satisfy the unmet parts of a condition.
+func _cond_wants(c: String) -> Dictionary:
+	var out := { }
+	for part in c.split("&"):
+		var alts := part.split("|")
+		var met := false
+		for alt in alts:
+			if _tok(alt.strip_edges()):
+				met = true
+				break
+		if met:
 			continue
-		where[it[0]] = true
-		if it[0] == map_id and int(it[2]) < bd:
-			bd = int(it[2])
-			best = int(it[1])
-	if best >= 0 and best < actors.size():
-		var a: Dictionary = actors[best]
-		var e2: Dictionary = a["e"]
-		var nm := str(e2.get("label", "it"))
-		return { "here": true, "pos": _zone(a).get_center() if e2["kind"] != "npc" else a["pos"] + Vector2(0, -14), "label": nm }
-	if where.is_empty():
-		return _local_exit_target(p)
+		for alt in alts:
+			var t := alt.strip_edges()
+			if t.begins_with("!"):
+				continue
+			if "==" in t:
+				var a := t.split("==")
+				out[a[0] + "=" + a[1]] = true
+			elif ">=" in t:
+				out[t.split(">=")[0]] = true
+			else:
+				out[t] = true
+	return out
 
+# What a mission still needs, most pressing first: each unmet step in order,
+# then whatever completes it.
+func _goal_ladder(p: String) -> Array:
+	var m: Dictionary = mdata.get(p, { })
+	var out := []
+	for c in m.get("steps", []):
+		if not _cond(c):
+			out.append(_cond_wants(str(c)))
+	out.append(_cond_wants(str(m["done"])) if m.has("done") else { "md:" + p: true })
+	return out
+
+func _goal_wants(p: String) -> Dictionary:
+	return _goal_ladder(p)[0]
+
+# Conditions during a walk: 1 true, 0 false, -1 can't tell, because the
+# conversation being walked may itself have changed a flag the condition reads.
+func _tok3(t: String, changed: Dictionary) -> int:
+	var flag := t.substr(1) if t.begins_with("!") else t
+	if ">=" in flag:
+		flag = flag.split(">=")[0]
+	elif "==" in flag:
+		flag = flag.split("==")[0]
+	if changed.has(flag):
+		return -1
+	return 1 if _tok(t) else 0
+
+func _cond3(c, changed: Dictionary) -> int:
+	if c == null or c == "":
+		return 1
+	var res := 1
+	for part in str(c).split("&"):
+		var best := 0
+		for alt in part.split("|"):
+			var v := _tok3(alt.strip_edges(), changed)
+			if v == 1:
+				best = 1
+				break
+			if v == -1:
+				best = -1
+		if best == 0:
+			return 0
+		if best == -1:
+			res = -1
+	return res
+
+func _walk_effects(effects: Array, wants: Dictionary, changed: Dictionary, out: Dictionary) -> void:
+	for s in effects:
+		for k in _eff_keys(str(s)):
+			if wants.has(k):
+				out["hit"] = true
+			if not k.begins_with("md:") and not "=" in k and not changed.has(k):
+				changed[k] = true
+				out["grew"] = true
+
+# Play a conversation forward from `start` in the state the game is in now,
+# taking every choice the player could take. Reports whether any effect in
+# `wants` can be reached ("hit") and which maps it can lead to ("warps").
+func _walk_talk(start: String, wants: Dictionary) -> Dictionary:
+	var out := { "hit": false, "warps": { }, "grew": false }
+	var changed := { }
+	for _pass in 4:
+		out["grew"] = false
+		var seen := { }
+		var stack := [start]
+		var n := 0
+		while not stack.is_empty() and n < 140:
+			var id: String = stack.pop_back()
+			if id == "" or seen.has(id):
+				continue
+			seen[id] = true
+			if id.begins_with("!"):
+				if id.begins_with("!warp:"):
+					out["warps"][id.substr(6).split(",")[0]] = true
+				elif id.begins_with("!mini:") and id.contains(">"):
+					var mk := id.substr(6).split(">")
+					changed["mg_" + mk[0]] = true
+					stack.append(mk[1])
+				elif id.begins_with("!end:") and wants.has(id.substr(5) + "_done"):
+					out["hit"] = true
+				continue
+			var nd = nodes.get(id)
+			if nd == null:
+				continue
+			n += 1
+			_walk_effects(nd.get("set", []), wants, changed, out)
+			if nd.has("branch"):
+				for b in nd["branch"]:
+					var v := _cond3(b[0], changed)
+					if v != 0:
+						stack.append(str(b[1]))
+					if v == 1:
+						break
+				continue
+			var sure := false
+			for ch in nd.get("ch", []):
+				var cv := _cond3(ch.get("if", ""), changed)
+				if cv == 0:
+					continue
+				sure = sure or cv == 1
+				_walk_effects(ch.get("set", []), wants, changed, out)
+				stack.append(str(ch.get("to", "")))
+			if not sure:
+				stack.append(str(nd.get("to", "")))
+		if not out["grew"] or (out["hit"] and not wants.is_empty()):
+			break
+	return out
+
+# Can this entity's conversation be started at all? A door only speaks while
+# it is shut; anything else only while it is there.
+func _usable(e: Dictionary) -> bool:
+	if str(e.get("node", "")) == "":
+		return false
+	var shown := _cond(e.get("if", ""))
+	return not shown if e["kind"] == "door" else shown
+
+# The map you are standing in is read from its live actors, because a return
+# visit swaps some of a map's entities for later ones.
+func _ent_count(mid: String) -> int:
+	return actors.size() if mid == map_id else maps[mid]["ents"].size()
+
+func _ent_at(mid: String, i: int) -> Dictionary:
+	return actors[i]["e"] if mid == map_id else maps[mid]["ents"][i]
+
+# Entities that can bring about one of `wants`, by map, as [able, maybe]:
+# those that can do it in the state the game is in now, and all that are
+# present and ever could.
+func _goal_ents(wants: Dictionary) -> Array:
+	var able := { }
+	var maybe := { }
+	var seen := { }
+	for k in wants:
+		for it in eff_where.get(k, []):
+			var mid: String = it[0]
+			var i: int = it[1]
+			var key := mid + ":" + str(i)
+			if seen.has(key):
+				continue
+			seen[key] = true
+			if i >= _ent_count(mid):
+				continue
+			var e := _ent_at(mid, i)
+			if not _usable(e):
+				continue
+			if not maybe.has(mid):
+				maybe[mid] = []
+			maybe[mid].append(i)
+			if _walk_talk(str(e["node"]), wants)["hit"]:
+				if not able.has(mid):
+					able[mid] = []
+				able[mid].append(i)
+	return [able, maybe]
+
+# Ways off a map as [destination, entity index, by conversation?].
+func _exits_of(mid: String) -> Array:
+	var out := []
+	var count := _ent_count(mid)
+	for i in count:
+		var e := _ent_at(mid, i)
+		if e["kind"] == "door" and _cond(e.get("if", "")):
+			out.append([str(e["to"]), i, false])
+	for i in talk_warps.get(mid, []):
+		if i >= count or not _usable(_ent_at(mid, i)):
+			continue
+		for dest in _walk_talk(str(_ent_at(mid, i)["node"]), { })["warps"]:
+			if dest != mid:
+				out.append([str(dest), i, true])
+	return out
+
+func _actor_spot(i: int) -> Vector2:
+	var a: Dictionary = actors[i]
+	return a["pos"] + Vector2(0, -14) if a["e"]["kind"] == "npc" else _zone(a).get_center()
+
+# The first step from here toward the nearest map in `goals`.
+func _route_to(goals: Dictionary) -> Dictionary:
 	var seen := { map_id: true }
 	var queue := []
-	for i in actors.size():
-		var e3: Dictionary = actors[i]["e"]
-		if e3["kind"] == "door" and _vis(e3) and not seen.has(e3["to"]):
-			seen[e3["to"]] = true
-			queue.append([e3["to"], i])
+	for ex in _exits_of(map_id):
+		if not seen.has(ex[0]):
+			seen[ex[0]] = true
+			queue.append([ex[0], ex[1], ex[2], ex[0]])
 	while not queue.is_empty():
-		var it2: Array = queue.pop_front()
-		if where.has(it2[0]):
-			var da: Dictionary = actors[it2[1]]
-			return { "here": false, "pos": _zone(da).get_center(), "label": str(maps[da["e"]["to"]]["name"]), "dest": str(maps[it2[0]]["name"]) }
-		for e4 in maps[it2[0]]["ents"]:
-			if e4["kind"] == "door" and _cond(e4.get("if", "")) and not seen.has(e4["to"]):
-				seen[e4["to"]] = true
-				queue.append([e4["to"], it2[1]])
-	return _local_exit_target(p)
+		var it: Array = queue.pop_front()
+		if goals.has(it[0]):
+			var e: Dictionary = actors[it[1]]["e"]
+			var hop := { "here": false, "pos": _actor_spot(it[1]), "label": str(maps[it[3]]["name"]), "dest": str(maps[it[0]]["name"]), "ent": it[1], "to": it[3], "goal": it[0] }
+			if it[2]:
+				hop["by"] = str(e.get("way", ""))
+				hop["who"] = e["kind"] == "npc"
+			return hop
+		for ex in _exits_of(it[0]):
+			if not seen.has(ex[0]):
+				seen[ex[0]] = true
+				queue.append([ex[0], it[1], it[2], it[3]])
+	return { }
+
+# The nearest of `goals` (entities by map): one in this room, or the first step
+# of the way to the nearest room that has one. Empty when none can be reached.
+func _target_among(goals: Dictionary) -> Dictionary:
+	if goals.has(map_id):
+		var best := -1
+		var bd := INF
+		for i in goals[map_id]:
+			if i >= actors.size():
+				continue
+			var d := ppos.distance_squared_to(_actor_spot(i))
+			if d < bd:
+				bd = d
+				best = i
+		if best >= 0:
+			return { "here": true, "pos": _actor_spot(best), "label": str(actors[best]["e"].get("label", "it")), "ent": best }
+	return _route_to(goals) if not goals.is_empty() else { }
+
+# Where a mission can be moved on right now. Normally that is its first unmet
+# step. If nothing that can be reached can bring that about in this state (the
+# way was closed off, or the player came at it out of order), take the next
+# thing that can be done instead, down to whatever completes the mission. Only
+# when nothing at all can be done, point at what could have met the first step.
+func _target_for(p: String) -> Dictionary:
+	guessing = false
+	skipped = 0
+	var fallback := { }
+	var ladder := _goal_ladder(p)
+	for rung in ladder.size():
+		var both := _goal_ents(ladder[rung])
+		var o := _target_among(both[0])
+		if not o.is_empty():
+			skipped = rung
+			goal_now = ladder[rung]
+			return o
+		if rung == 0:
+			fallback = both[1]
+	var guess := _target_among(fallback)
+	guessing = not guess.is_empty()
+	goal_now = ladder[0]
+	return guess
+
+# What the arrow points at: the first mission in the queue that something
+# within reach can move on. So a mission with nothing to do yet (a side
+# mission tracked before its time, or one whose next step is closed off for
+# now) never blanks the arrow while another can be got on with, and the arrow
+# comes back to it as soon as there is something to do. Only when none of
+# them can be moved on does it offer its best guess for the first.
+func _objective_target() -> Dictionary:
+	var queue := _mission_queue()
+	guessing = false
+	skipped = 0
+	goal_now = { }
+	pin_idle = false
+	serving = ""
+	serving_for = ""
+	if queue.is_empty() or sim_mode:
+		return { }
+	serving_for = str(queue[0])
+	for id in queue:
+		var o := _target_for(str(id))
+		if not o.is_empty() and not guessing:
+			serving = str(id)
+			pin_idle = serving != serving_for and serving_for == str(S.get("pin", ""))
+			return o
+	serving = serving_for
+	return _target_for(serving)
 
 func _where_text() -> String:
 	var o := _objective_target()
@@ -4009,13 +4658,29 @@ func _where_text() -> String:
 	obj = o
 	obj_show_t = 45.0
 	mark_t = 0.0
-	if o.has("route_text"):
-		return str(o["route_text"])
+	# A guess is said to be one.
+	var pre := "I am not sure of this one, but it is my best guess. " if guessing else ""
 	if o["here"]:
-		return "It is here, in %s. I have marked the spot for you." % str(M["name"])
-	if str(o["dest"]) == str(o["label"]):
-		return "Make for %s. I have marked the way." % str(o["dest"])
-	return "Make for %s, by way of %s. I have marked the way." % [str(o["dest"]), str(o["label"])]
+		return pre + "It is here, in %s. I have marked the spot for you." % _in_prose(map_id)
+	var dest := _in_prose(str(o["goal"]))
+	if o.has("by"):
+		if str(o["by"]) != "":
+			return pre + "Make for %s, by the %s. I have marked it for you." % [dest, str(o["by"])]
+		if o["who"]:
+			return pre + "Make for %s. I have marked who can take you there." % dest
+		return pre + "Make for %s. I have marked the way out of here." % dest
+	if str(o["goal"]) == str(o["to"]):
+		return pre + "Make for %s. I have marked the way." % dest
+	return pre + "Make for %s, by way of %s. I have marked the way." % [dest, _in_prose(str(o["to"]))]
+
+# A place's name as it reads in the middle of a sentence: "the Great Hall",
+# and "the Hall of Measures" for a map whose title has no article of its own
+# but wants one (marked "the" in the map data).
+func _in_prose(mid: String) -> String:
+	var place := str(maps[mid]["name"])
+	if place.begins_with("The "):
+		return "the " + place.substr(4)
+	return "the " + place if bool(maps[mid].get("the", false)) else place
 
 func _leaf(id: String) -> String:
 	var guard := 0
@@ -4117,10 +4782,12 @@ func _ckey(c: Dictionary) -> String:
 func _pause_items() -> Array:
 	if pause_back == St.PLAY:
 		return ["Resume", "Save game", "Map and travel", "Codex and missions", "Journey so far", "Conversation log", "Photo mode", "Settings", "Leave a note", "Report a problem", "Save and quit to title"]
+	if pause_back == St.MINI:
+		return ["Resume", "Leave this activity", "Settings"]
 	return ["Resume", "Conversation log", "Leave a note", "Settings"]
 
 func _open_pause(back: int) -> void:
-	if back == St.DIALOG:
+	if back != St.PLAY:
 		# Dropping the prompt leaves the original choice available after resume.
 		confirm.clear()
 		virt.clear()
@@ -4208,7 +4875,9 @@ func _d_log(c: CanvasItem) -> void:
 		var h := _rich(null, Vector2.ZERO, 440.0, str(e[1]), 0, size, C_TEXT)
 		y -= h + 6.0
 		if y < 58.0:
-			break
+			if i < dlog.size() - 1 - log_scroll:
+				break
+			y = 58.0 # one very long entry still gets shown, from its first line
 		_txt(c, Vector2(36, y + 13), who, 13, C_TEAL if who == "You" else C_AMBER)
 		_rich(c, Vector2(150, y), 440.0, str(e[1]), 99999, size, C_DIM if who == "" else C_TEXT)
 		i -= 1
@@ -4240,13 +4909,31 @@ func _map_texture() -> Texture2D:
 	if not map_tex.has(map_id):
 		var w := int(M["w"])
 		var h := int(M["h"])
-		var im := Image.create(w * 4, h * 4, false, Image.FORMAT_RGBA8)
+		# A small painting of the place: its own grounds and buildings, shrunk.
+		var px := 8
+		var im := Image.create(w * px, h * px, false, Image.FORMAT_RGBA8)
+		var small := { }
 		for ty in h:
 			for tx in w:
-				var col := _gc(_gch(tx, ty))
-				if _solid_at(tx, ty):
-					col = col.darkened(0.5)
-				im.fill_rect(Rect2i(tx * 4, ty * 4, 4, 4), col)
+				var ch := _gch(tx, ty)
+				if not small.has(ch):
+					var gi: Image = _img(GT[ch]).get_image()
+					gi.convert(Image.FORMAT_RGBA8)
+					gi.resize(16 * px, 16 * px, Image.INTERPOLATE_BILINEAR)
+					small[ch] = gi
+				im.blit_rect(small[ch], Rect2i((tx % 16) * px, (ty % 16) * px, px, px), Vector2i(tx * px, ty * px))
+		var order: Array = M["sprites"].duplicate()
+		order.sort_custom(func (a, b): return [int(a["layer"]), float(a["sy"])] < [int(b["layer"]), float(b["sy"])])
+		var f := px / TS
+		for sp in order:
+			var sz := Vector2i(maxi(1, int(round(float(sp["w"]) * f))), maxi(1, int(round(float(sp["h"]) * f))))
+			var key := "%s %s" % [sp["img"], sz]
+			if not small.has(key):
+				var si: Image = _img("spr/%s.png" % sp["img"]).get_image()
+				si.convert(Image.FORMAT_RGBA8)
+				si.resize(sz.x, sz.y, Image.INTERPOLATE_BILINEAR)
+				small[key] = si
+			im.blend_rect(small[key], Rect2i(Vector2i.ZERO, sz), Vector2i(int(float(sp["x"]) * f), int(float(sp["y"]) * f)))
 		map_tex[map_id] = ImageTexture.create_from_image(im)
 	return map_tex[map_id]
 
@@ -4267,24 +4954,32 @@ func _travel_list() -> void:
 			travel.append([to, float(e["tx"]), float(e["ty"]), str(e.get("face", "d")), str(maps[to]["name"])])
 			queue.append(to)
 
-# Show only usable exits. Dialogue-driven passages get a neutral local label;
-# standard doors show a destination name only if the player has visited it.
+# Show only usable exits. A way out that works by conversation (a hatch, a
+# ferry, a lift) is listed by its own name; a standard door shows where it
+# leads only if the player has been there.
 func _map_exit_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var visited: Dictionary = S.get("vis", {})
-	for a in actors:
-		var e: Dictionary = a["e"]
-		var route := _dialogue_exit(a)
-		if route != "":
-			out.append({"label": route, "pos": _zone(a).get_center()})
-			continue
-		if e.get("kind") != "door" or not _vis(e):
-			continue
-		var destination := str(e.get("to", ""))
+	var by_ent := { }
+	for ex in _exits_of(map_id):
+		if not by_ent.has(ex[1]):
+			by_ent[ex[1]] = ex
+	var order := by_ent.keys()
+	order.sort()
+	for i in order:
+		var e: Dictionary = actors[i]["e"]
 		var label := "Unexplored exit"
-		if not destination.is_empty() and visited.has(destination) and maps.has(destination):
-			label = str(maps[destination].get("name", label))
-		out.append({"label": label, "pos": _zone(a).get_center()})
+		if by_ent[i][2]:
+			# Someone who can take you somewhere is not a way out to list.
+			var way := str(e.get("way", ""))
+			if way == "":
+				continue
+			label = way.substr(0, 1).to_upper() + way.substr(1)
+		else:
+			var destination := str(e.get("to", ""))
+			if not destination.is_empty() and visited.has(destination) and maps.has(destination):
+				label = str(maps[destination].get("name", label))
+		out.append({"label": label, "pos": _zone(actors[i]).get_center()})
 	return out
 
 func _map_wayfinding_tap(point: Vector2) -> bool:
@@ -4449,7 +5144,23 @@ func _draw_exit_pin(c: CanvasItem, point: Vector2, i: int, selected: bool) -> vo
 		c.draw_arc(point, 8.0, 0, TAU, 20, C_AMBER, 1.0)
 	c.draw_string(font, point + Vector2(-11, 4), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 22, 11, C_INK if selected else C_AMBER)
 
+# The raw page with every line folded to the panel's width. Folding is only
+# done again when the page itself has changed.
+var jr_key := 0
+var jr_folded: Array = []
+
 func _journey_lines() -> Array:
+	var raw := _journey_raw()
+	var key := hash([raw, jr_tab])
+	if key != jr_key:
+		jr_key = key
+		jr_folded = []
+		for ln in raw:
+			for part in _fit_lines(font, str(ln[0]), 552.0, 16 if ln[1] == 1 else 14):
+				jr_folded.append([part, ln[1]])
+	return jr_folded
+
+func _journey_raw() -> Array:
 	var out := []
 	var ob := _objective_line()
 	if ob != "":
@@ -4478,8 +5189,8 @@ func _journey_lines() -> Array:
 				continue
 			var rec: Array = pp[who]
 			var said := str(rec[1])
-			if said.length() > 84:
-				said = said.left(82) + "..."
+			if said.length() >= 150:
+				said = said.left(said.rfind(" ")) + "..."
 			out.append([str(Story.WHO[who][0]), 1])
 			out.append(["Met at " + str(rec[0]), 2])
 			out.append(["\"" + said + "\"", 0])
@@ -4766,7 +5477,7 @@ func _rich(c: CanvasItem, pos: Vector2, w: float, s: String, n: int, size: int, 
 		y += lh
 	return y
 
-func _scene_pan(c: CanvasItem, n: String) -> void:
+func _scene_pan(c: CanvasItem, n: String, alpha := 1.0) -> void:
 
 	if fx_off:
 		_scene(c, n)
@@ -4779,7 +5490,7 @@ func _scene_pan(c: CanvasItem, n: String) -> void:
 	var z := 0.05 + 0.02 * sin(time * 0.11)
 	var ox := sz.x * z * (0.5 + 0.5 * sin(time * 0.07))
 	var oy := sz.y * z * (0.5 + 0.5 * cos(time * 0.09))
-	c.draw_texture_rect_region(t, Rect2(0, 0, 640, 400), Rect2(ox, oy, sz.x * (1.0 - z), sz.y * (1.0 - z)))
+	c.draw_texture_rect_region(t, Rect2(0, 0, 640, 400), Rect2(ox, oy, sz.x * (1.0 - z), sz.y * (1.0 - z)), Color(1, 1, 1, alpha))
 	if n == "space_transit" and _c("flash") == 1:
 		for i in 16:
 			var m: Array = motes[i]
@@ -4920,33 +5631,6 @@ func _d_open(c: CanvasItem) -> void:
 			c.draw_string(font, Vector2(x, 130.0 + (1.0 - la) * 6.0), word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(C_TEXT, la))
 			x += font.get_string_size(word.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x - font.get_string_size(word.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
 
-func _feather(c: CanvasItem, tx: int, ty: int, dx: int, dy: int, tex: Texture2D) -> void:
-	var px := float(tx * TS)
-	var py := float(ty * TS)
-	var wd := 10.0
-	var near := Color(1, 1, 1, 0.85)
-	var far := Color(1, 1, 1, 0.0)
-	var p := PackedVector2Array()
-	var cols := PackedColorArray()
-	if dy == -1:
-		p = PackedVector2Array([Vector2(px, py), Vector2(px + TS, py), Vector2(px + TS, py + wd), Vector2(px, py + wd)])
-		cols = PackedColorArray([near, near, far, far])
-	elif dy == 1:
-		p = PackedVector2Array([Vector2(px, py + TS - wd), Vector2(px + TS, py + TS - wd), Vector2(px + TS, py + TS), Vector2(px, py + TS)])
-		cols = PackedColorArray([far, far, near, near])
-	elif dx == -1:
-		p = PackedVector2Array([Vector2(px, py), Vector2(px + wd, py), Vector2(px + wd, py + TS), Vector2(px, py + TS)])
-		cols = PackedColorArray([near, far, far, near])
-	else:
-		p = PackedVector2Array([Vector2(px + TS - wd, py), Vector2(px + TS, py), Vector2(px + TS, py + TS), Vector2(px + TS - wd, py + TS)])
-		cols = PackedColorArray([far, near, near, far])
-	var ox := float((tx * 48) % 768)
-	var oy := float((ty * 48) % 768)
-	var uv := PackedVector2Array()
-	for q in p:
-		uv.append(Vector2((ox + (q.x - px) * 2.0) / 768.0, (oy + (q.y - py) * 2.0) / 768.0))
-	c.draw_polygon(p, cols, uv, tex)
-
 # Framed object/architecture pictures for the Artifacts detail pane. Separate
 # from the cinematic gallery, so opening a journal entry does not unlock art there.
 const CODEX_ARTIFACT_ART := {
@@ -4975,7 +5659,7 @@ const CODEX_ART := {
 	"ines", "p_kiran": "kiran", "p_maren": "maren", "p_noor": "noor", "p_ok": "ok", "p_orrin": "orrin", "p_pim": "pim", "p_quill": "quill", "p_rill":
 	"rill", "p_sael": "sael", "p_sisi": "sisi", "p_thond": "thond", "p_tii": "tii", "p_tomas": "tomas", "p_wen": "wen", "qm_w": "@quiet_moon_vault",
 	"r_rank": "@campus_dawn", "r_wall": "@quiet_wall", "sp_ilu": "ilu", "sp_korr": "korr", "sp_varr": "ilve", "ty_p_halima": "halima", "ty_w":
-	"@tycho_earthrise", "tz_p_keeper": "tkeeper", "tz_w": "@tessera_arrival", "u_p_dab": "dab", "u_p_ishe": "ishe", "u_p_kesh": "kesh", "u_p_mim": "mim",
+	"@tycho_earthrise", "tz_p_keeper": "tkeeper", "tz_w": "@tessera_arrival", "sp_went": "went_knocked", "wn_w": "@string", "wn_p_knocked": "went_knocked", "wn_p_swept": "went_swept", "wn_p_mended": "went_mended", "wn_p_notyet": "went_notyet", "u_p_dab": "dab", "u_p_ishe": "ishe", "u_p_kesh": "kesh", "u_p_mim": "mim",
 	"u_p_orrel": "orrel", "u_p_sennah": "sennah", "u_p_tavi": "tavi", "u_sp_oumi": "oumi", "u_w_oum": "@far_pool", "vd_p_ansah": "ansah", "vd_p_bao":
 	"bao", "vd_p_lindholm": "lindholm", "vd_p_okafor": "okafor", "vd_p_thane": "thane", "vd_w_verdance": "@verdance_arrival", "w_earth": "@campus_dawn",
 	"w_sedge": "@sedge_arrival", "s_human": "%hero", "u_p_fear": "sennah", "vd_sp_lumen": "%lumen_other_a",
@@ -5154,11 +5838,11 @@ func _draw_cradle_relic(c: CanvasItem) -> void:
 
 
 
-const SCENE_ALIAS := { "lowtide_night": "far_pool", "woven_light": "woven_light_c", "oum_arrival": "far_pool" }
+const SCENE_ALIAS := { "woven_light": "woven_light_c" }
 const JCAT_FIX := { "u_greet": "Records", "u_weave": "Records" }
 const WORLD_JNAMES := { "sedge": ["Sedge"], "oum": ["Oum"], "kiln": ["Kiln"], "halcyon": ["Halcyon Deep"], "gala": ["Gala"], "verdance": ["Verdance"],
 	"tycho": ["Tycho Relay"], "quiet": ["The Quiet Moon"], "brink": ["Brink"], "ember": ["Ember Dock"], "concord": ["Concord Station"],
-	"exchange": ["The Meridian Exchange"], "mags": ["Mags' Rest"], "earth": ["Earth"], "tessera": ["Tessera"] }
+	"exchange": ["The Meridian Exchange"], "mags": ["Mags' Rest"], "earth": ["Earth"], "tessera": ["Tessera"], "went": ["The String"] }
 const CX_ROWS := 13
 const CX_TOP := 78.0
 const CX_RH := 22.0
@@ -5189,20 +5873,28 @@ func _codex_list() -> Array:
 	var tab: String = TABS[tab_i]
 	var nw: Dictionary = S.get("nw", { })
 	if tab == "Missions":
+		# Marked as tracked: the mission the player chose, or else the one the
+		# "Now:" line names.
 		var pin := _pinned()
-		var names := ["Active", "Optional", "Complete"]
-		for want in [0, 1, 2]:
+		if pin != str(S.get("pin", "")):
+			pin = _serving()
+		var names := ["Active", "Optional", "Complete", "Set aside"]
+		for want in [0, 1, 2, 3]:
 			var part := []
 			for id in S["m"]:
 				if not mdata.has(id):
 					continue
-				var done: bool = int(S["m"][id]) == 1
+				var state := int(S["m"][id])
+				var done: bool = state == 1
 				var opt: bool = bool(mdata[id].get("opt", false))
-				var grp := 2 if done else (1 if opt else 0)
+				# 2: still open when you left its world. Kept, but no longer a thing to do.
+				var grp := 3 if state == 2 else (2 if done else (1 if opt else 0))
 				if grp != want:
 					continue
-				var it := { "id": id, "title": str(mdata[id]["title"]), "text": str(mdata[id]["text"]), "sub": str(names[grp]) + ("  ·  tracked" if id == pin else ""),
-					"new": nw.has(id), "m": not done, "grp": names[grp], "done": done, "pin": id == pin }
+				# Said plainly, so nobody goes back to look for a way to finish it.
+				var sub := "Set aside  ·  its moment has passed" if state == 2 else str(names[grp]) + ("  ·  tracked" if id == pin else "")
+				var it := { "id": id, "title": str(mdata[id]["title"]), "text": str(mdata[id]["text"]), "sub": sub,
+					"new": nw.has(id), "m": state == 0, "grp": names[grp], "done": done, "aside": state == 2, "pin": id == pin }
 				if id == pin:
 					part.push_front(it)
 				else:
@@ -5395,6 +6087,9 @@ func _u_codex() -> void:
 			cx_page = 0
 			mark_t = 0.0
 			_sfx("ok", -10)
+			_objective_target()
+			if pin_idle:
+				toasts.append(["Nothing to do for that one yet. Still on: " + _objective_line(), 5.0])
 	if _just("back") or _just("journal"):
 		st = codex_back
 		_sfx("back", -10)
@@ -5444,7 +6139,7 @@ func _d_codex(c: CanvasItem) -> void:
 				c.draw_colored_polygon(PackedVector2Array([Vector2(ix - 10, y - 7), Vector2(ix - 4, y - 3), Vector2(ix - 10, y + 1)]), C_TEAL)
 			elif bool(it.get("done", false)):
 				c.draw_polyline(PackedVector2Array([Vector2(ix - 11, y - 3), Vector2(ix - 8, y), Vector2(ix - 3, y - 7)]), Color(C_DIM, 0.8), 1.5)
-			var col := C_TEXT if sel else (Color(C_DIM, 0.75) if bool(it.get("done", false)) else C_DIM)
+			var col := C_TEXT if sel else (Color(C_DIM, 0.75) if bool(it.get("done", false)) or bool(it.get("aside", false)) else C_DIM)
 			c.draw_string(font, Vector2(ix, y + 2), str(it["title"]), HORIZONTAL_ALIGNMENT_LEFT, 254 - ix, 14, col)
 		y += CX_RH
 	if rows.size() > CX_ROWS:
@@ -5628,7 +6323,11 @@ func _u_create() -> void:
 		if create_return:
 			_ask("Discard changes and go back?", _discard_wardrobe)
 			return
-		_to_title()
+		_sfx("back", -10)
+		if pname == "":
+			_to_title()
+		else:
+			_ask("Go back to the title? This ambassador hasn't been saved.", _to_title)
 		return
 	if _just("ok"):
 		_sfx("ok")
@@ -5762,7 +6461,7 @@ func _d_create(c: CanvasItem) -> void:
 			y += 36.0
 		_wrap(c, Vector2(48, y + 4), 350, TRACKS[look["track"]][2], 14, C_DIM)
 		var clothes_hint := "Outfits are cosmetic. Field suits are worn when required." if rows.has("outfit") else "The field suit is for worlds where the air won't have you."
-		_wrap(c, Vector2(48, y + 42), 350, clothes_hint, 13, C_DIM)
+		_wrap(c, Vector2(48, y + 44), 366, clothes_hint, 12, C_DIM)
 		var bsel := create_row == rows.size() - 1
 		_hit(Rect2(48, 334, 150, 32), "create", rows.size() - 1)
 		c.draw_rect(Rect2(48, 334, 150, 32), C_AMBER if bsel else Color(1, 1, 1, 0.1))

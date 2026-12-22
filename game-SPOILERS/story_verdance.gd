@@ -11,8 +11,8 @@ extends RefCounted
 static func missions() -> Dictionary:
 	return {
 		"vd_m_arrive": { "title": "Camp Fern", "text": "The Service asks for a ruling under the Open Worlds Convention: are the Lumen of Verdance people? The station director, Dr Ansah, is in the comms hut at the north end of camp." },
-		"vd_m_evidence": { "title": "What would count", "text": "Look for yourself. The lab (Okafor and six years of recordings), the quarters (Dr Lindholm), the mess (Bao). East of camp: the observation hide by the ringed garden, the platform tree, a heap of stones at the foot of a great tree, and whatever is in the roots to the north-east. Surveyor Thane is camped across the stream, south of the landing pad. He is waiting for you." },
-		"vd_m_rule": { "title": "The ruling", "text": "When you are ready, tell Surveyor Thane, in the blue tent south of the landing pad. Once it is sealed it is final, for both the Coalition and the Meridian." },
+		"vd_m_evidence": { "steps": ["vd_e_garden", "vd_e_lang", "vd_ev>=3", "vd_arch"], "title": "What would count", "text": "Look for yourself. The lab (Okafor and six years of recordings), the quarters (Dr Lindholm), the mess (Bao). East of camp: the observation hide by the ringed garden, the platform tree, a heap of stones at the foot of a great tree, and whatever is in the roots to the north-east. Surveyor Thane is camped across the stream, south of the landing pad. He is waiting for you." },
+		"vd_m_rule": { "done": "verdance", "title": "The ruling", "text": "When you are ready, tell Surveyor Thane, in the blue tent south of the landing pad. Once it is sealed it is final, for both the Coalition and the Meridian." },
 	}
 
 static func journal() -> Dictionary:
@@ -59,7 +59,7 @@ static func nodes() -> Dictionary:
 		"Somebody below is waving both arms. Further off, at the tree line, something that is not somebody, or is, sits very still and watches you land."], "to": "vd_go4" }
 	n["vd_go4"] = { "who": "quill", "t": [
 		"Camp Fern. Four people, six years. And across the stream to the south, a blue tent: the Meridian's surveyor. If you rule that nobody lives here, he may start cutting.",
-		"I'd like it noted that I have an opinion already, and that I formed it in eleven seconds from one glance out of the canopy. I mention it because that is exactly the problem."], "to": "" }
+		"I'd like it noted that I have an opinion already, and that I formed it in four seconds from one glance out of the canopy. I mention it because that is exactly the problem."], "to": "" }
 	n["vd_hatch"] = { "who": "sys", "t": "The boarding hatch. Warm wet air, dripping, a hundred kinds of small noise. Under it all, at the edge of seeing, slow pulses of light in the leaves.", "ch": [
 		{ "t": "Step outside.", "to": "!warp:fern,30,41.3,u" },
 		{ "t": "Stay aboard.", "to": "" }] }
@@ -67,7 +67,7 @@ static func nodes() -> Dictionary:
 	n["vd_starmap"] = { "who": "sys", "t": "Verdance on the map: green, unbroken. The Service has marked it with the sign for 'unclaimed'. Somebody will have to change that sign, one way or the other.", "to": "" }
 	n["vd_comms"] = { "who": "sys", "t": "The long-range set. A note from Director Okonkwo, eleven days old: 'We wrote Article 9 before we had met anyone it might apply to. I'm sorry it falls to you. Rule as if you'll have to explain it to them.'", "to": "" }
 	n["vd_qs"] = { "branch": [["", "evd_quill"]] }
-	n["evd_quill"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["evd_quill"] = { "who": "quill", "t": "Whispering, Ambassador. Something with good ears is two branches up, and I'd like to be thought well of.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "What do you make of it?", "to": "vd_q_think" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
