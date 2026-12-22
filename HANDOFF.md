@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-22 · Claude (more ships in the sky, 1.5.0)
+- Changed: Everett asked for more spacefaring peoples at different levels of technology, a stranded ship to help, a few visitors on campus, and robots. This release has one new stop, two new peoples and a small robot crew who turn up at the ports. The story is in one new file in `game-SPOILERS/`; the campus and port appearances live there too. A figure can now be drawn larger than its sheet (`FIG_SIZE` in `main.gd`).
+- Tests: 22 suites pass. 32 extra random players finished the whole game by the arrow.
+- Next: 1.6 and 1.7, the two larger robot stories Everett liked. Keep what they are a surprise, and don't mix visitors into every place.
+- Questions for Everett: none.
+
 ## 2026-12-22 · Claude (the remaster, 1.4.0)
 - Changed: Everett asked for a remaster of the whole game. All dialogue, plot and pacing reworked, with the first chapter's theme made lighter at Everett's request. One new spacefaring people and one new stop (Everett picked this; keep who they are a surprise). Input takes any controller number, disconnects pause every kind of scene, Start pauses activities. Ground edges are drawn by `game-SPOILERS/ground.gdshader`. The star map menus are drawn as a chart (`STAR_AT` and `STAR_TO` in `main.gd`; a new place on the map needs an entry in both). Area maps are painted from the real ground and sprites. The staged walking sheets and environment art are in the game. Two retired paintings were cleaned and are back in use (#4). Combines the open work from #56 to #61, #69 and #71.
 - The release workflow hands the zip to its publish job through the Actions cache, because the account store for artifacts was full.
