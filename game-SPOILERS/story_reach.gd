@@ -185,7 +185,7 @@ static func _arrive(n: Dictionary) -> void:
 	n["rc_comms"] = { "who": "sys", "t": "The long-range set. On the short band, somebody aboard the tug is reading the Third Opinion a list of sandwiches, in case it helps.", "to": "" }
 	n["rc_qs"] = { "who": "quill", "t": "Ambassador. The large one from the tug asked how long I've been in service. I said eighty-one years. It said that was a year over, and was I aware? I was aware. What do you need?", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
-		{ "t": "A year over what?", "if": "!rc_q_over", "set": ["rc_q_over"], "to": "rc_qs_over" },
+		{ "t": "A year over what?", "if": "!rc_q_over & !weekend_done", "set": ["rc_q_over"], "to": "rc_qs_over" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["rc_qs_over"] = { "who": "quill", "t": "At eighty years' service a unit may retire. There's a form. I have it somewhere. I believe that I am using it as a bookmark.", "to": "" }
 	n["rc_helm"] = { "branch": [["rc_met_muro", "rc_helm_b"], ["", "rc_helm_a"]] }
@@ -397,7 +397,8 @@ static func ending(_w: String, s: Dictionary) -> Dictionary:
 		c.append(["wick", "I keep the captain's list where I can see it. 'KNOCK.' Last week there was a rock, a long way off, that was going to land on somebody. I knocked. They were very surprised. They moved the goats.", "reach_way"])
 	elif told == "quiet":
 		c.append(["sys", "Every night at nine-fourteen, Captain Muro puts down whatever she's holding and listens. There's never anything to hear. A long way off, somebody who could tell her why has got as far as 'Dear Captain'.", "reach_way"])
-	c.append(["quill", "The tug's crew have sent me a leaflet, Ambassador. It has a bandstand on the front. I haven't read it. I have only noticed that it's very well folded.", "space_transit"])
+	if not s.get("weekend_done", false):
+		c.append(["quill", "The tug's crew have sent me a leaflet, Ambassador. It has a bandstand on the front. I haven't read it. I have only noticed that it's very well folded.", "space_transit"])
 	var lines := [
 		"The Third Opinion: " + str({ "tow": "push-started, by a tug", "coil": "started, on your only spare", "asked": "started, by someone who asked", "left": "towed home" }.get(o, "towed home")),
 		"Item four, 'Why': " + str({ "self": "Wick told them", "you": "you told them", "quiet": "'Unknown'" }.get(told, "left blank")),
