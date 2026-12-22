@@ -81,6 +81,8 @@ var sim_build := false
 var tex := { }
 var ptex := { }
 var world: WorldNode
+var ground: Polygon2D
+var ground_mat: ShaderMaterial
 var ui: UINode
 var time := 0.0
 var virt := []
@@ -151,7 +153,7 @@ func _ready() -> void:
 	mdata = { }
 	_add_missions("", Story.missions())
 	for pair in [["sedge", Story.Sedge], ["oum", Story.Oum], ["kiln", Story.Kiln], ["halcyon", Story.Halcyon], ["gala", Story.Gala], ["verdance", Story.Verdance],
-			["", Story.Small], ["", Story.Stations], ["earth", Story.Earth], ["", Story.After], ["tessera", Story.Tessera]]:
+			["", Story.Small], ["", Story.Stations], ["earth", Story.Earth], ["", Story.After], ["tessera", Story.Tessera], ["went", Story.Went]]:
 		jdata.merge(pair[1].journal())
 		if pair[1] != Story.After:
 			_add_missions(pair[0], pair[1].missions())
@@ -170,6 +172,12 @@ func _ready() -> void:
 	world = WorldNode.new()
 	world.main = self
 	world.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ground = Polygon2D.new()
+	ground_mat = ShaderMaterial.new()
+	ground_mat.shader = preload("res://ground.gdshader")
+	ground.material = ground_mat
+	ground.show_behind_parent = true
+	world.add_child(ground)
 	add_child(world)
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -217,15 +225,18 @@ func _act(action: String, keys: Array, buttons: Array, axes: Array = []) -> void
 	for k in keys:
 		var e := InputEventKey.new()
 		e.physical_keycode = k
+		e.device = -1
 		InputMap.action_add_event(action, e)
 	for b in buttons:
 		var e2 := InputEventJoypadButton.new()
 		e2.button_index = b
+		e2.device = -1 # any controller, whatever number it has come back as
 		InputMap.action_add_event(action, e2)
 	for a in axes:
 		var e3 := InputEventJoypadMotion.new()
 		e3.axis = a[0]
 		e3.axis_value = a[1]
+		e3.device = -1
 		InputMap.action_add_event(action, e3)
 
 func _setup_input() -> void:
@@ -455,11 +466,41 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 		vd[id] = 1
 		S["vis"] = vd
 	_map_mood()
+	_lay_ground()
 	if str(M["name"]) != banner_s:
 		banner_s = str(M["name"])
 		banner_t = 3.2
 	S["here"] = id
 	_tr("map " + id)
+
+# Hands the shader this map: one texel per tile, and the paintings it uses.
+func _lay_ground() -> void:
+	if ground == null:
+		return
+	ground.visible = not M.has("bg")
+	if M.has("bg"):
+		return
+	var w := int(M["w"])
+	var h := int(M["h"])
+	var used: Array[String] = []
+	var kinds := PackedFloat32Array()
+	kinds.resize(8)
+	var img := Image.create(w, h, false, Image.FORMAT_R8)
+	for ty in h:
+		for tx in w:
+			var ch := _gch(tx, ty)
+			var n := used.find(ch)
+			if n < 0:
+				n = used.size()
+				used.append(ch)
+				ground_mat.set_shader_parameter("g%d" % n, _img(GT[ch]))
+				kinds[n] = 1.0 if ch in BUILT_GROUND else (2.0 if ch in WATER_GROUND else (3.0 if ch == "L" else 0.0))
+			img.set_pixel(tx, ty, Color8(n, 0, 0))
+	ground_mat.set_shader_parameter("tiles", ImageTexture.create_from_image(img))
+	ground_mat.set_shader_parameter("kind", kinds)
+	ground_mat.set_shader_parameter("dims", Vector2i(w, h))
+	ground_mat.set_shader_parameter("still", 1.0 if fx_off or _c("flash") == 0 else 0.0)
+	ground.polygon = PackedVector2Array([Vector2.ZERO, Vector2(w * TS, 0), Vector2(w * TS, h * TS), Vector2(0, h * TS)])
 
 func _solid_at(tx: int, ty: int) -> bool:
 	if tx < 0 or ty < 0 or tx >= int(M["w"]) or ty >= int(M["h"]):
@@ -524,6 +565,10 @@ func warp(id: String, tx: float, ty: float, face: String) -> void:
 
 
 
+# Escape pauses while something is going on, and steps back everywhere else.
+func _esc_pauses() -> bool:
+	return st in [St.PLAY, St.DIALOG, St.CARDS] or (st == St.MINI and mini.phase != "intro")
+
 func _just(a: String) -> bool:
 	if fx_phase != 0:
 		return false
@@ -534,9 +579,9 @@ func _just(a: String) -> bool:
 		return true
 
 	if a == "pause":
-		return (st in [St.PLAY, St.DIALOG, St.CARDS]) and Input.is_action_just_pressed("esc")
+		return _esc_pauses() and Input.is_action_just_pressed("esc")
 	if a == "back":
-		return not (st in [St.PLAY, St.DIALOG, St.CARDS]) and Input.is_action_just_pressed("esc")
+		return not _esc_pauses() and Input.is_action_just_pressed("esc")
 	if a == "tabl":
 		return (st == St.PLAY and Input.is_action_just_pressed("map")) or (st in [St.DIALOG, St.MAP] and Input.is_action_just_pressed("log" if st == St.DIALOG else "map"))
 	if a == "tabr":
@@ -798,7 +843,9 @@ func _process(d: float) -> void:
 		St.JOT: _u_jot()
 		St.OPEN: _u_open(d)
 		St.MINI:
-			if mini.update(d):
+			if mini.phase != "intro" and not mini.done and _just("pause"):
+				_open_pause(St.MINI)
+			elif mini.update(d):
 				if mini.cancelled:
 					# Cancel on the intro is not an attempt or a skip.
 					mini_next = ""
@@ -807,6 +854,7 @@ func _process(d: float) -> void:
 					S["mg_" + mini.kind] = mini.result
 					nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
 					start_dialog("_mg")
+	_u_talk_motion(d)
 	if st != prev_st:
 		prev_st = st
 		st_t = 0.0
@@ -1213,12 +1261,11 @@ func _u_name() -> void:
 	var w := 10
 	if Engine.get_process_frames() - kb_frame <= 1:
 		return
-	if create_return and name_buf == "" and _just("back"):
+	# Back rubs out a letter; with nothing left to rub out, it steps back to the
+	# character screen, and from there to the title.
+	if name_buf == "" and _just("back"):
+		_sfx("back", -10)
 		name_edit = false
-		return
-	if name_buf == "" and pname == "" and not create_return and _just("back"):
-		name_edit = false
-		_to_title()
 		return
 	if _just("journal"):
 		_name_add(" ")
@@ -1435,17 +1482,23 @@ func _u_pause() -> void:
 	_nav(items.size())
 	menu_i = mini(menu_i, items.size() - 1)
 	if _just("back") or _just("pause"):
+		_sfx("back", -10)
+		joy_lost = false
 		st = pause_back
 		return
 	if _just("ok"):
 		_sfx("ok", -10)
+		joy_lost = false
 		match items[menu_i]:
 			"Resume":
 				st = pause_back
+			"Leave this activity":
+				st = St.MINI
+				mini.leave()
 			"Save game":
 				if _save():
 					toasts.append(["Game saved", 3.0])
-					st = St.PLAY
+					st = pause_back
 			"Map and travel":
 				_open_map()
 			"Codex and missions":
@@ -1664,7 +1717,7 @@ func _do(action: String) -> void:
 		S["loc"] = "space"
 		S[world + "_done"] = true
 		_close_world(world)
-		if not (world in Story.Small.PLACES or world in Story.Stations.PLACES or world in Story.Earth.PLACES or world in Story.Tessera.PLACES):
+		if not (world in Story.Small.PLACES or world in Story.Stations.PLACES or world in Story.Earth.PLACES or world in Story.Tessera.PLACES or world in Story.Went.PLACES):
 			S["worlds"] = int(S.get("worlds", 0)) + 1
 		st = St.PLAY
 		_set_map("ship", 12, 12.2, "u")
@@ -1765,34 +1818,20 @@ func _edge(c: CanvasItem, tx: int, ty: int, ch: String) -> void:
 			if o == "b":
 				continue
 			col = Color("3f4a40")
-		elif ch == "4":
-			wd = 5.0
-			col = Color(0.55, 0.7, 0.85, 0.35)
 		elif ch == "6":
 			wd = 3.0
 			col = Color(0.12, 0.08, 0.06, 0.55)
 		elif ch == "C":
 			wd = 3.0
 			col = Color(0.1, 0.12, 0.16, 0.55)
-		elif ch == "M":
-			if o == "C":
-				continue
-			wd = 5.0
-			col = Color(0.16, 0.1, 0.05, 0.3)
-		elif ch == "Z":
-			wd = 5.0
-			col = Color(0.25, 0.1, 0.06, 0.4)
 		elif ch == "I":
 			col = Color("d8b877")
-		elif ch == "F":
-			if o == "K":
-				continue
-			wd = 4.0
-			col = Color(0.35, 0.75, 0.85, 0.22)
 		elif ch == "r" or ch == "c" or ch == "H":
 			if o == "b":
 				if sd[1] == -1:
 					c.draw_rect(Rect2(px, py, TS, 5.0), Color(0.02, 0.06, 0.08, 0.34))
+				continue
+			if not (o in BUILT_GROUND):
 				continue
 			col = Color(0.86, 0.96, 0.92, 0.3)
 		var r := Rect2(px, py, TS, wd)
@@ -1819,29 +1858,9 @@ func draw_world(c: CanvasItem) -> void:
 		var y1 := mini(h, y0 + 18)
 		for ty in range(y0, y1):
 			for tx in range(x0, x1):
-				var ch: String = _gch(tx, ty)
-				c.draw_texture_rect_region(_img(GT[ch]), Rect2(tx * TS, ty * TS, TS + 0.3, TS + 0.3), Rect2((tx * 48) % 768, (ty * 48) % 768, 48, 48))
-				if ch == "L":
-					c.draw_rect(Rect2(tx * TS, ty * TS, TS, TS), Color(1.0, 0.55, 0.15, 0.1 + 0.08 * sin(time * 0.8 + tx * 0.7 + ty * 1.1)))
-				if ch == "w" or ch == "r" or ch == "c" or ch == "S" or ch == "H":
-					var sh := 0.05 + 0.05 * sin(time * 1.3 + tx * 0.9 + ty * 0.6)
-					c.draw_rect(Rect2(tx * TS, ty * TS, TS, TS), Color(1, 1, 1, sh))
-
-		for ty in range(y0, y1):
-			for tx in range(x0, x1):
-				var cn: String = _gch(tx, ty)
-				if not (cn in SOFT):
-					continue
-				for sd0 in [[0, -1], [0, 1], [-1, 0], [1, 0]]:
-					var o2: String = _gch(tx + sd0[0], ty + sd0[1])
-					if o2 != cn and o2 > cn and (o2 in SOFT) and GT.has(o2):
-						_feather(c, tx, ty, sd0[0], sd0[1], _img(GT[o2]))
-
-		for ty in range(y0, y1):
-			for tx in range(x0, x1):
 				var ch2: String = _gch(tx, ty)
 				if not (ch2 in "mpwg"):
-					if ch2 in "btrcDWFZIHCM46":
+					if ch2 in "btrcDWIHC6":
 						_edge(c, tx, ty, ch2)
 					continue
 				var px := tx * TS
@@ -2052,7 +2071,9 @@ func draw_ui(c: CanvasItem) -> void:
 		St.TITLE: _d_title(c)
 		St.CREATE: _d_create(c)
 		St.CARDS: _d_cards(c)
-		St.PLAY: _d_hud(c)
+		St.PLAY:
+			_d_talk_scene(c) # one just left, fading back to the room
+			_d_hud(c)
 		St.DIALOG: _d_dialog(c)
 		St.CODEX: _d_codex(c)
 		St.PAUSE: _d_pause(c)
@@ -2072,7 +2093,7 @@ func draw_ui(c: CanvasItem) -> void:
 		St.MENU: _d_menu(c)
 		St.JOT: _d_jot(c)
 		St.OPEN: _d_open(c)
-	if st in [St.PLAY, St.DIALOG, St.MENU] or (st == St.CREATE and create_return):
+	if st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE] or (st == St.CREATE and create_return):
 		var y := 28.0
 		for t in toasts.slice(maxi(0, toasts.size() - 4)):
 			if t.size() > 2 and t[2] == "run":
@@ -2181,7 +2202,7 @@ func _d_hud(c: CanvasItem) -> void:
 		c.draw_string(font, Vector2(480, 16), "Saved", HORIZONTAL_ALIGNMENT_RIGHT, 150, 12, Color(C_TEAL, clampf(saved_t, 0.0, 1.0) * 0.8))
 	if near != null:
 		var lab: String = near["e"].get("label", "Look")
-		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 44
+		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + (72.0 if kb_mode else 44.0)
 		c.draw_rect(Rect2(320 - w / 2, 340, w, 26), Color(0.07, 0.06, 0.14, 0.85))
 		_btn(c, Vector2(320 - w / 2 + 14, 353), "A", lab)
 	if banner_t > 0.0 and not sim_mode:
@@ -2205,11 +2226,62 @@ func _d_hud(c: CanvasItem) -> void:
 			pts.append(pts[0])
 			c.draw_polyline(pts, Color(C_INK, 0.85), 1.5)
 
+# The talk box rises into place when a conversation opens, the choices rise out
+# of the box, a new speaker's portrait fades over the last, and a painted scene
+# comes up through the room rather than cutting to it.
+var talk_in := 1.0
+var pick_in := 1.0
+var face_in := 1.0
+var face_was := ""
+var face_now := ""
+var scn_now := ""
+var scn_was := ""
+var scn_in := 1.0
+
+func _ease(t: float) -> float:
+	return 1.0 if fx_off else 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 3.0)
+
+func _u_talk_motion(d: float) -> void:
+	var on := st == St.DIALOG
+	var bg := str(dnode.get("bg", "")) if on else ""
+	if st == St.PAUSE and pause_back == St.DIALOG or st == St.LOG and log_back == St.DIALOG or st == St.MINI:
+		return
+	if not on:
+		talk_in = 0.0
+		pick_in = 0.0
+		face_now = ""
+	else:
+		talk_in = minf(1.0, talk_in + d / 0.2)
+		pick_in = minf(1.0, pick_in + d / 0.16) if dmode == "choice" else 0.0
+		var f := str(Story.WHO.get(str(dnode.get("who", "sys")), ["", ""])[1])
+		if f != face_now:
+			face_was = face_now
+			face_now = f
+			face_in = 0.0
+		face_in = minf(1.0, face_in + d / 0.18)
+	if bg != scn_now:
+		scn_was = scn_now
+		scn_now = bg
+		scn_in = 0.0
+	scn_in = minf(1.0, scn_in + d / 0.4)
+
+# The painting behind a conversation, on its way in, out, or over to another.
+func _d_talk_scene(c: CanvasItem) -> void:
+	if fx_off or scn_in >= 1.0:
+		if scn_now != "" and st == St.DIALOG:
+			_scene_pan(c, scn_now)
+		return
+	var k := _ease(scn_in)
+	if scn_was != "":
+		_scene_pan(c, scn_was, 1.0 if scn_now != "" else 1.0 - k)
+	if scn_now != "":
+		_scene_pan(c, scn_now, k)
+
 func _d_dialog(c: CanvasItem) -> void:
 	var who: String = dnode.get("who", "sys")
 	var bgn := str(dnode.get("bg", ""))
+	_d_talk_scene(c)
 	if bgn != "":
-		_scene_pan(c, bgn)
 		if not fx_off:
 			c.draw_rect(Rect2(0, 0, 640, 26), Color(0.02, 0.02, 0.06, 0.94))
 			c.draw_rect(Rect2(0, 374, 640, 26), Color(0.02, 0.02, 0.06, 0.94))
@@ -2223,10 +2295,15 @@ func _d_dialog(c: CanvasItem) -> void:
 	var bh := maxf(108.0, head + th + 12.0)
 	var box := Rect2(16, 388 - bh, 608, bh)
 	var ba: float = BOXA[clampi(_c("boxa"), 0, 3)]
+	var lift := Vector2(0, (1.0 - _ease(talk_in)) * 26.0)
+	c.draw_set_transform(lift)
 	_panel_a(c, box, ba)
 	if who != "sys":
 		if has_face:
-			_portrait(c, who, Rect2(22, box.position.y + 6, 96, 96))
+			var pr := Rect2(22, box.position.y + 6, 96, 96)
+			_portrait(c, who, pr)
+			if face_in < 1.0 and face_was != "" and not fx_off:
+				c.draw_texture_rect(_face(face_was), pr, false, Color(1, 1, 1, 1.0 - _ease(face_in)))
 		var nm: String = Story.WHO[who][0]
 		_txt(c, Vector2(tx, box.position.y + 22), nm, 14, C_AMBER)
 		c.draw_rect(Rect2(tx, box.position.y + 26, font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, 1), Color(C_AMBER, 0.5))
@@ -2261,6 +2338,7 @@ func _d_dialog(c: CanvasItem) -> void:
 			for i in range(page.x, page.y):
 				h += hs[i]
 		var r := Rect2(16, maxf(4.0, box.position.y - 4 - h), 608, h)
+		c.draw_set_transform(Vector2(0, (1.0 - _ease(pick_in)) * 12.0))
 		_panel_a(c, r, maxf(ba, 0.9))
 		var ak: Dictionary = S.get("ak", { })
 		var y := r.position.y + 6
@@ -2301,8 +2379,18 @@ func _d_dialog(c: CanvasItem) -> void:
 	elif dchars >= full.length():
 		if int(time * 2.5) % 2 == 0:
 			c.draw_colored_polygon(PackedVector2Array([Vector2(600, 372), Vector2(612, 372), Vector2(606, 380)]), C_AMBER)
+	c.draw_set_transform(Vector2.ZERO)
 
 func _d_pause(c: CanvasItem) -> void:
+	# Whatever was on screen stays there, behind the panel.
+	if pause_back == St.MINI:
+		mini.draw(c)
+		hits.clear()
+	elif pause_back == St.CARDS:
+		_d_cards(c)
+		hits.clear()
+	elif pause_back == St.DIALOG and str(dnode.get("bg", "")) != "":
+		_scene_pan(c, str(dnode["bg"]))
 	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.03, 0.02, 0.08, 0.7))
 	var items := _pause_items()
 	var h := 86.0 + items.size() * 25.0
@@ -2310,7 +2398,9 @@ func _d_pause(c: CanvasItem) -> void:
 	_panel(c, Rect2(180, top, 280, h))
 	_ctxt(c, top + 30, "Paused", 19, C_TEXT)
 	var ob := _objective_line()
-	if ob != "":
+	if joy_lost:
+		c.draw_string(font, Vector2(190, top + 50), "Controller disconnected", HORIZONTAL_ALIGNMENT_CENTER, 260, 13, C_AMBER)
+	elif ob != "":
 		c.draw_string(font, Vector2(190, top + 50), "Now: " + ob, HORIZONTAL_ALIGNMENT_CENTER, 260, 12, C_TEAL)
 	_ebar(c, "pause", Rect2(190, top + 78.0 + menu_i * 25.0 - 18, 260, 24), Color(1, 1, 1, 0.07))
 	for i in items.size():
@@ -2320,8 +2410,8 @@ func _d_pause(c: CanvasItem) -> void:
 
 const VERSION := "1.3.10"
 const SLOTS := 3
-const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "earth", "tessera"]
-const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "tz_out"]
+const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "earth", "tessera"]
+const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "tz_out"]
 const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1,
 	"tsize": 0, "font": 0, "boxa": 2, "bright": 5, "flash": 1, "cb": 0, "fps": 0, "swap": 0, "glyph": 0, "dz": 1, "rumble": 1, "hudhint": 0 }
 const SET_PAGES := ["Game", "Display", "Sound", "Controls"]
@@ -2497,7 +2587,9 @@ var jworld_tot: Dictionary = { }
 
 var open_t := 0.0
 
-const SOFT := "luaovhksfeqARKNPYJOQ12358 9UyEXS"
+# Ground that is laid rather than grown keeps straight edges; water gets a shore.
+const BUILT_GROUND := "mpwgdbtDWICB67"
+const WATER_GROUND := "rcSH0"
 
 
 
@@ -2572,6 +2664,7 @@ func _bind_ab() -> void:
 				InputMap.action_erase_event(act, ev)
 		var e := InputEventJoypadButton.new()
 		e.button_index = want[act]
+		e.device = -1
 		InputMap.action_add_event(act, e)
 
 func _gl(letter: String) -> String:
@@ -3086,6 +3179,10 @@ func _u_saves() -> void:
 		_sfx("back", -10)
 		if saves_mode == "copy":
 			saves_mode = saves_prev
+		elif saves_mode in ["export", "import"]:
+			_latest_slot()
+			_open_extras()
+			menu_sel = 1 + int(_any_done()) + int(saves_mode == "import")
 		else:
 			menu_i = 0
 			st = St.TITLE
@@ -3224,7 +3321,7 @@ func _open_extras() -> void:
 	items.append(["Import a save", Callable(self, "_open_saves").bind("import")])
 	items.append(["How to play", Callable(self, "_extras_info").bind(0)])
 	items.append(["Credits", Callable(self, "_extras_info").bind(1)])
-	items.append(["Back", Callable(self, "_to_title")])
+	items.append(["Back", func (): st = St.TITLE])
 	_open_menu("Extras", items, St.TITLE)
 
 func _extras_info(k: int) -> void:
@@ -3293,18 +3390,26 @@ func _notification(what: int) -> void:
 				_save()
 			_open_pause(st)
 
+var joy_lost := false # said on the pause panel until one comes back
+
 func _on_joy(_device: int, connected: bool) -> void:
-	if connected or fx_off:
+	if connected:
+		if joy_lost:
+			joy_lost = false
+			toasts.append(["Controller connected", 3.0])
 		return
-	if st == St.PLAY or (st == St.DIALOG and Input.get_connected_joypads().is_empty()):
+	# With another controller still attached, a conversation can carry on.
+	if st == St.PLAY or (st in [St.DIALOG, St.CARDS, St.MINI] and Input.get_connected_joypads().is_empty()):
 		_open_pause(st)
+	joy_lost = Input.get_connected_joypads().is_empty()
+	if st != St.PAUSE:
 		toasts.append(["Controller disconnected", 5.0])
 
 func _wake_check() -> void:
 	var now := Time.get_unix_time_from_system()
 	if last_wall > 0.0 and now - last_wall > 5.0 and not fx_off:
 		_tr("gap %.0f s" % (now - last_wall))
-		if st == St.PLAY or st == St.DIALOG:
+		if st in [St.PLAY, St.DIALOG, St.CARDS, St.MINI]:
 			_open_pause(st)
 	last_wall = now
 	if wd_fired:
@@ -3565,11 +3670,8 @@ func _key_name(k: InputEventKey) -> void:
 			_name_done()
 	elif k.keycode == KEY_ESCAPE:
 		if not k.echo:
-			if pname == "" and not create_return:
-				name_edit = false
-				_to_title()
-			else:
-				name_edit = false
+			_sfx("back", -10)
+			name_edit = false
 	elif k.unicode >= 32 and k.unicode != 127:
 		var ch := String.chr(k.unicode)
 		if ch == " " or ch == "-" or ch == "'" or ch.to_lower() != ch.to_upper():
@@ -3727,7 +3829,7 @@ func _map_mood() -> void:
 	wx = ""
 	amb_want = ""
 	if M.has("bg"):
-		amb_want = "amb_hum" if str(M.get("music", "")) in ["ship", "concord", "exchange", "mags"] else "amb_room"
+		amb_want = "amb_hum" if str(M.get("music", "")) in ["ship", "concord", "exchange", "mags", "went"] else "amb_room"
 		return
 	if M.get("suit", false):
 		amb_want = "amb_hum"
@@ -3860,7 +3962,7 @@ func _mission_world() -> String:
 
 # What Quill says when asked for "a clearer hint", by place.
 const QUILL_TALK := { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill",
-	"tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs",
+	"tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "went": "wn_qs",
 	"r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs" }
 
 func _quill_node() -> String:
@@ -4529,10 +4631,12 @@ func _ckey(c: Dictionary) -> String:
 func _pause_items() -> Array:
 	if pause_back == St.PLAY:
 		return ["Resume", "Save game", "Map and travel", "Codex and missions", "Journey so far", "Conversation log", "Photo mode", "Settings", "Leave a note", "Report a problem", "Save and quit to title"]
+	if pause_back == St.MINI:
+		return ["Resume", "Leave this activity", "Settings"]
 	return ["Resume", "Conversation log", "Leave a note", "Settings"]
 
 func _open_pause(back: int) -> void:
-	if back == St.DIALOG:
+	if back != St.PLAY:
 		# Dropping the prompt leaves the original choice available after resume.
 		confirm.clear()
 		virt.clear()
@@ -5186,7 +5290,7 @@ func _rich(c: CanvasItem, pos: Vector2, w: float, s: String, n: int, size: int, 
 		y += lh
 	return y
 
-func _scene_pan(c: CanvasItem, n: String) -> void:
+func _scene_pan(c: CanvasItem, n: String, alpha := 1.0) -> void:
 
 	if fx_off:
 		_scene(c, n)
@@ -5199,7 +5303,7 @@ func _scene_pan(c: CanvasItem, n: String) -> void:
 	var z := 0.05 + 0.02 * sin(time * 0.11)
 	var ox := sz.x * z * (0.5 + 0.5 * sin(time * 0.07))
 	var oy := sz.y * z * (0.5 + 0.5 * cos(time * 0.09))
-	c.draw_texture_rect_region(t, Rect2(0, 0, 640, 400), Rect2(ox, oy, sz.x * (1.0 - z), sz.y * (1.0 - z)))
+	c.draw_texture_rect_region(t, Rect2(0, 0, 640, 400), Rect2(ox, oy, sz.x * (1.0 - z), sz.y * (1.0 - z)), Color(1, 1, 1, alpha))
 	if n == "space_transit" and _c("flash") == 1:
 		for i in 16:
 			var m: Array = motes[i]
@@ -5340,33 +5444,6 @@ func _d_open(c: CanvasItem) -> void:
 			c.draw_string(font, Vector2(x, 130.0 + (1.0 - la) * 6.0), word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(C_TEXT, la))
 			x += font.get_string_size(word.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x - font.get_string_size(word.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
 
-func _feather(c: CanvasItem, tx: int, ty: int, dx: int, dy: int, tex: Texture2D) -> void:
-	var px := float(tx * TS)
-	var py := float(ty * TS)
-	var wd := 10.0
-	var near := Color(1, 1, 1, 0.85)
-	var far := Color(1, 1, 1, 0.0)
-	var p := PackedVector2Array()
-	var cols := PackedColorArray()
-	if dy == -1:
-		p = PackedVector2Array([Vector2(px, py), Vector2(px + TS, py), Vector2(px + TS, py + wd), Vector2(px, py + wd)])
-		cols = PackedColorArray([near, near, far, far])
-	elif dy == 1:
-		p = PackedVector2Array([Vector2(px, py + TS - wd), Vector2(px + TS, py + TS - wd), Vector2(px + TS, py + TS), Vector2(px, py + TS)])
-		cols = PackedColorArray([far, far, near, near])
-	elif dx == -1:
-		p = PackedVector2Array([Vector2(px, py), Vector2(px + wd, py), Vector2(px + wd, py + TS), Vector2(px, py + TS)])
-		cols = PackedColorArray([near, far, far, near])
-	else:
-		p = PackedVector2Array([Vector2(px + TS - wd, py), Vector2(px + TS, py), Vector2(px + TS, py + TS), Vector2(px + TS - wd, py + TS)])
-		cols = PackedColorArray([far, near, near, far])
-	var ox := float((tx * 48) % 768)
-	var oy := float((ty * 48) % 768)
-	var uv := PackedVector2Array()
-	for q in p:
-		uv.append(Vector2((ox + (q.x - px) * 2.0) / 768.0, (oy + (q.y - py) * 2.0) / 768.0))
-	c.draw_polygon(p, cols, uv, tex)
-
 # Framed object/architecture pictures for the Artifacts detail pane. Separate
 # from the cinematic gallery, so opening a journal entry does not unlock art there.
 const CODEX_ARTIFACT_ART := {
@@ -5395,7 +5472,7 @@ const CODEX_ART := {
 	"ines", "p_kiran": "kiran", "p_maren": "maren", "p_noor": "noor", "p_ok": "ok", "p_orrin": "orrin", "p_pim": "pim", "p_quill": "quill", "p_rill":
 	"rill", "p_sael": "sael", "p_sisi": "sisi", "p_thond": "thond", "p_tii": "tii", "p_tomas": "tomas", "p_wen": "wen", "qm_w": "@quiet_moon_vault",
 	"r_rank": "@campus_dawn", "r_wall": "@quiet_wall", "sp_ilu": "ilu", "sp_korr": "korr", "sp_varr": "ilve", "ty_p_halima": "halima", "ty_w":
-	"@tycho_earthrise", "tz_p_keeper": "tkeeper", "tz_w": "@tessera_arrival", "u_p_dab": "dab", "u_p_ishe": "ishe", "u_p_kesh": "kesh", "u_p_mim": "mim",
+	"@tycho_earthrise", "tz_p_keeper": "tkeeper", "tz_w": "@tessera_arrival", "sp_went": "went_knocked", "wn_w": "@string", "wn_p_knocked": "went_knocked", "wn_p_swept": "went_swept", "wn_p_mended": "went_mended", "wn_p_notyet": "went_notyet", "u_p_dab": "dab", "u_p_ishe": "ishe", "u_p_kesh": "kesh", "u_p_mim": "mim",
 	"u_p_orrel": "orrel", "u_p_sennah": "sennah", "u_p_tavi": "tavi", "u_sp_oumi": "oumi", "u_w_oum": "@far_pool", "vd_p_ansah": "ansah", "vd_p_bao":
 	"bao", "vd_p_lindholm": "lindholm", "vd_p_okafor": "okafor", "vd_p_thane": "thane", "vd_w_verdance": "@verdance_arrival", "w_earth": "@campus_dawn",
 	"w_sedge": "@sedge_arrival", "s_human": "%hero", "u_p_fear": "sennah", "vd_sp_lumen": "%lumen_other_a",
@@ -5578,7 +5655,7 @@ const SCENE_ALIAS := { "lowtide_night": "far_pool", "woven_light": "woven_light_
 const JCAT_FIX := { "u_greet": "Records", "u_weave": "Records" }
 const WORLD_JNAMES := { "sedge": ["Sedge"], "oum": ["Oum"], "kiln": ["Kiln"], "halcyon": ["Halcyon Deep"], "gala": ["Gala"], "verdance": ["Verdance"],
 	"tycho": ["Tycho Relay"], "quiet": ["The Quiet Moon"], "brink": ["Brink"], "ember": ["Ember Dock"], "concord": ["Concord Station"],
-	"exchange": ["The Meridian Exchange"], "mags": ["Mags' Rest"], "earth": ["Earth"], "tessera": ["Tessera"] }
+	"exchange": ["The Meridian Exchange"], "mags": ["Mags' Rest"], "earth": ["Earth"], "tessera": ["Tessera"], "went": ["The String"] }
 const CX_ROWS := 13
 const CX_TOP := 78.0
 const CX_RH := 22.0
@@ -6059,7 +6136,11 @@ func _u_create() -> void:
 		if create_return:
 			_ask("Discard changes and go back?", _discard_wardrobe)
 			return
-		_to_title()
+		_sfx("back", -10)
+		if pname == "":
+			_to_title()
+		else:
+			_ask("Go back to the title? This ambassador hasn't been saved.", _to_title)
 		return
 	if _just("ok"):
 		_sfx("ok")

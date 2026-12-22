@@ -64,6 +64,8 @@ func update(d: float) -> bool:
 			cancelled = true
 			done = true
 		return done
+	if done:
+		return true
 	play_t += d
 	if play_t > 150.0:
 		struggle = maxi(struggle, 3)
@@ -75,6 +77,23 @@ func update(d: float) -> bool:
 
 func _relaxed() -> bool:
 	return main._c("diff") == 1
+
+# Walking away from it, from the pause menu. A game with a table or a pot in it
+# has something to say about that; the rest are simply put down, to try again.
+func leave() -> void:
+	done = true
+	match kind:
+		"cook":
+			result = c_hits
+			summary = "You left the pot. Wamba has written that down."
+		"tumble", "tumblep":
+			result = 0
+			summary = "You left the table. That is a forfeit."
+		_:
+			if main.sim_mode:
+				summary = "You ended the session early."
+			else:
+				cancelled = true
 
 func _can_skip() -> bool:
 	return struggle >= 3 and main._c("skipok") == 1 and not main.sim_mode
@@ -245,9 +264,6 @@ func _u_pilot(d: float) -> void:
 				_p_load()
 	else:
 		hold = 0.0
-	if main._just("pause"):
-		summary = "Flight session ended early."
-		done = true
 
 func _d_pilot(c: CanvasItem) -> void:
 	var sk: bool = kind == "skiff"
@@ -379,9 +395,6 @@ func _u_walk(d: float) -> void:
 		summary = "Spacewalk: %s. %d%% propellant left, %d seconds, towed back %d time%s." % [grade, int(prop), int(clock), tows, "" if tows == 1 else "s"]
 		if kind == "dive":
 			summary = "Descent: %s. %d%% air left, %d seconds, hauled back to the bell %d time%s." % [grade, int(prop), int(clock), tows, "" if tows == 1 else "s"]
-		done = true
-	if main._just("pause"):
-		summary = "Descent ended early." if kind == "dive" else "Spacewalk session ended early."
 		done = true
 
 func _d_walk(c: CanvasItem) -> void:
@@ -846,10 +859,6 @@ func _u_cook(d: float) -> void:
 			struggle += 1
 		main._sfx("mission" if c_last else "back", -8)
 		c_wait = 0.8
-	if main._just("pause"):
-		result = c_hits
-		summary = "You left the pot. Wamba has written that down."
-		done = true
 
 func _d_cook(c: CanvasItem) -> void:
 	main._scene(c, "the_cook_off", 0.55)
@@ -939,10 +948,6 @@ func _u_tumble(d: float) -> void:
 		else:
 			n_turn = 1
 			n_wait = 1.0
-	if main._just("pause"):
-		result = 0
-		summary = "You left the table. That is a forfeit."
-		done = true
 
 func _d_tumble(c: CanvasItem) -> void:
 	main._scene(c, "the_board", 0.7)
