@@ -36,6 +36,7 @@ const INTRO := {
 	"gdebate": ["The Speaking", "The motion: 'The canyon wall is unregistered ground, and may be claimed.'\nFactor Vesh speaks for. You speak against.\n\nAnswer what he actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
 	"lumen": ["The recordings", "Each clip shows a light pattern, and what was happening when it was made. Nobody from Camp Fern is in any of them.\n\nWork out what the new pattern says. Three clips."],
 	"vault": ["The spiral wall", "A few marks, cut deep, repeated in different orders. Beside each group there is a small carved picture. Whoever made this wanted it read.\n\nWork out what each new line says. Three lines."],
+	"push": ["A Push", "The tug is stronger than she looks, and slow to stop. Three legs: out through the ice, in close beside the ship to take the line, and away with her behind you.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
 	"shoals": ["The Shoals", "Ice and rock, all of it drifting. Three legs: out, in close beside the tug, and home with her on the line.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
 	"fdebate": ["The Floor", "The question: what becomes of the Outreach Service.\nDelegate Voss and Delegate Tanaka will each put two questions.\n\nAnswer what they actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
 	"translate": ["Translation", "You'll see a few sentences in an unknown script with their meanings, then a new sentence.\n\nWork out what it says from the pattern. Four puzzles, getting harder."],
@@ -126,11 +127,15 @@ func _skip() -> void:
 func _steer_word() -> String:
 	return "Arrows" if main.kb_mode else "Stick"
 
+# The same flying, told differently where it is somebody else's ship on the line.
+func _intro_id() -> String:
+	return "push" if kind == "shoals" and str(main.S.get("loc", "")) == "reach" else kind
+
 func _intro_text() -> String:
 	var steer := "Arrow keys" if main.kb_mode else "Left stick"
 	# Esc cancels menus via _just(), but held braking reads the back action.
 	var brake: String = "X" if main.kb_mode else main._gl("B")
-	return main._gtxt(str(INTRO[kind][1]).replace("{steer}", steer).replace("{brake}", brake))
+	return main._gtxt(str(INTRO[_intro_id()][1]).replace("{steer}", steer).replace("{brake}", brake))
 
 func draw(c: CanvasItem) -> void:
 	call("_d_" + kind, c)
@@ -141,7 +146,7 @@ func draw(c: CanvasItem) -> void:
 		var ph := maxf(250.0, tall + 116.0)
 		var top := 195.0 - ph / 2.0
 		main._panel(c, Rect2(110, top, 420, ph))
-		main._ctxt(c, top + 34, INTRO[kind][0], 20, C_AQUA)
+		main._ctxt(c, top + 34, INTRO[_intro_id()][0], 20, C_AQUA)
 		main._wrap(c, Vector2(134, top + 66), 372, words, 14, C_TEXT)
 		var x := 240.0
 		x += main._btn(c, Vector2(x, top + ph - 22), "A", "Start")
