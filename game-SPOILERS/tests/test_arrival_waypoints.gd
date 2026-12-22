@@ -32,6 +32,7 @@ func run() -> void:
 		["mx_m", "exchange", "mx_met_maris", {"vdock":"x", "vcorr":"r0", "voffice":"maris"}],
 		["mr_m", "mags", "mr_met_mags", {"ddock":"x", "dcorr":"r0", "doffice":"mags"}],
 		["tz_m", "tessera", "tz_table", {"tessera":"table"}],
+		["ck_m", "clinker", "ck_met_luck", {"clinker_plain":"luckily"}],
 		["wd_m", "weekend", "wd_met_19", {"weekend_green":"nineteen"}],
 		["rc_m", "reach", "rc_met_muro", {"reach_lock":"x", "reach_round":"muro"}],
 		["wn_m", "went", "wn_met_swept", {"went_lead":"x", "went_table":"swept"}],

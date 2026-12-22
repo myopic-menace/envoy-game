@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-22 · Claude (the species nobody built, 1.7.0)
+- Changed: the last of the three robot ideas Everett liked. One new stop with three rooms, four new characters, a mission, a new voice and new music; the story is in one new file in `game-SPOILERS/`. It opens after three worlds.
+- Tests: 22 suites pass. 32 extra random players finished the whole game by the arrow.
+- Next: nothing planned. Anything Everett notices while playing.
+- Questions for Everett: none.
+
 ## 2026-12-22 · Claude (the retired robots, 1.6.0)
 - Changed: the second of the three robot ideas Everett liked. One new stop with three rooms, three new characters and a mission; the story is in one new file in `game-SPOILERS/`. The small robot crew's lines from 1.5 lead into it and change once it has been visited.
 - Tests: 22 suites pass. 32 extra random players finished the whole game by the arrow.
