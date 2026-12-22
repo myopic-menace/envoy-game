@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-22 · Claude (the retired robots, 1.6.0)
+- Changed: the second of the three robot ideas Everett liked. One new stop with three rooms, three new characters and a mission; the story is in one new file in `game-SPOILERS/`. The small robot crew's lines from 1.5 lead into it and change once it has been visited.
+- Tests: 22 suites pass. 32 extra random players finished the whole game by the arrow.
+- Next: 1.7, the last of the three robot stories. Keep what it is a surprise.
+- Questions for Everett: none.
+
 ## 2026-12-22 · Claude (more ships in the sky, 1.5.0)
 - Changed: Everett asked for more spacefaring peoples at different levels of technology, a stranded ship to help, a few visitors on campus, and robots. This release has one new stop, two new peoples and a small robot crew who turn up at the ports. The story is in one new file in `game-SPOILERS/`; the campus and port appearances live there too. A figure can now be drawn larger than its sheet (`FIG_SIZE` in `main.gd`).
 - Tests: 22 suites pass. 32 extra random players finished the whole game by the arrow.

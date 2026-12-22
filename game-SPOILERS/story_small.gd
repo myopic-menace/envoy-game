@@ -72,6 +72,7 @@ static func nodes() -> Dictionary:
 		{ "t": "THE MERIDIAN EXCHANGE: 'Lot 9.'", "if": "!exchange_done", "to": "mx_go" },
 		{ "t": "CONCORD STATION: 'Envoy Thessaly requests the pleasure.'", "if": "worlds>=1 & !concord_done", "to": "cs_go" },
 		{ "t": "THE THIRD OPINION: 'Good evening. We have eleven days and a list.'", "if": "worlds>=1 & !reach_done", "to": "rc_go" },
+		{ "t": "WEEKEND: 'Come any time. We're not doing anything.'", "if": "worlds>=2 & reach_done | rc_weekend & !weekend_done", "to": "wd_go" },
 		{ "t": "Where there is no light at all: 'You need not.'", "if": "worlds>=2 & wn_met | worlds>=3 & !went_done", "to": "wn_go" },
 		{ "t": "Back.", "to": "" }] }
 

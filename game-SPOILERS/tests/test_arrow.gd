@@ -22,8 +22,8 @@ const NOISE := ["pt", "sn", "ak", "vis", "lg", "here", "sl", "vc", "nw", "name",
 # Places with the star-map line that sets the course for each.
 const BIG := [["sedge", "sedge_go"], ["oum", "u_go"], ["kiln", "k_go"], ["halcyon", "h_go"], ["gala", "g_go"], ["verdance", "vd_go"]]
 const SMALL := [["tycho", "ty_go"], ["quiet", "qm_go"], ["brink", "bk_go"], ["ember", "em_go"], ["concord", "cs_go"], ["exchange", "mx_go"], ["mags", "mr_go"]]
-const LAST := [["reach", "rc_go"], ["went", "wn_go"], ["earth", "ea_go"], ["tessera", "tz_go"]]
-const LAST_B := [["earth", "ea_go"], ["tessera", "tz_go"], ["went", "wn_go"], ["reach", "rc_go"]]
+const LAST := [["reach", "rc_go"], ["weekend", "wd_go"], ["went", "wn_go"], ["earth", "ea_go"], ["tessera", "tz_go"]]
+const LAST_B := [["earth", "ea_go"], ["tessera", "tz_go"], ["went", "wn_go"], ["reach", "rc_go"], ["weekend", "wd_go"]]
 
 var fails := 0
 var checks := 0
