@@ -73,8 +73,8 @@ static func nodes() -> Dictionary:
 		{ "t": "Set the course.", "to": "u_go2" },
 		{ "t": "Let me think.", "to": "" }] }
 	n["u_go2"] = { "who": "sys", "bg": "space_transit", "set": ["loc=oum", "j:u_w_oum", "m:u_m_water"], "t": "Four days. The Service file on Oum is one page long. It says: tidal, breathable, one settlement, no prior contact. Pencilled in the margin: 'They asked for us by name. How did they know the name?'", "to": "u_go3" }
-	n["u_go3"] = { "who": "sys", "bg": "lowtide_night", "t": [
-		"Oum. Salt flats to every horizon, pale as paper, under a violet dusk and a ringed moon. You set the Wren down where the flats meet a shallow sea.",
+	n["u_go3"] = { "who": "sys", "bg": "oum_arrival", "t": [
+		"Oum. Salt flats to every horizon, pale as paper, under a violet dusk and a thin new moon. You set the Wren down where the flats meet a shallow sea.",
 		"A little way north: domes made of enormous shells, amber lanterns, and a few small round people who have stopped what they were doing to stare."], "to": "u_go4" }
 	n["u_go4"] = { "branch": [["maren==home", "u_go_maren"], ["", "u_go5"]] }
 	n["u_go_maren"] = { "who": "maren", "t": "I'll stay with the kettle, {name}. One world's worth of fixing was all I had in me. Go and listen. You're better at it than I was.", "to": "u_go5" }

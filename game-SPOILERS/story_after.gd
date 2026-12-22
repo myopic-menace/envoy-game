@@ -119,11 +119,11 @@ static func nodes() -> Dictionary:
 		{ "t": "Not now.", "to": "" }] }
 	var go := {
 		"sedge": ["Sedge again. Eleven days. No request this time; I looked twice. I find I am glad to be going somewhere without being asked for something.", "sedge_arrival"],
-		"oum": ["Oum. Nine days. They have not written. I take that as either very good or not good at all. We shall see which.", "oum_arrival"],
-		"kiln": ["Kiln. Fourteen days. Nobody there asked us back, Ambassador. I mention it so that we arrive knowing it.", "kiln_arrival"],
-		"halcyon": ["Halcyon Deep. Twelve days. I have kept a recording, you know. I play it in the alcove. Quietly.", "halcyon_arrival"],
-		"gala": ["Gala. Six days. The Fair is over for thirty years, so naturally it is still going. They are calling it 'practice'. I have been asked to bring my rosette.", "gala_arrival"],
-		"verdance": ["Verdance. Sixteen days. No ruling is required of you this time. I checked the wording.", "verdance_arrival"] }
+		"oum": ["Oum. Four days. They have not written. I take that as either very good or not good at all. We shall see which.", "oum_arrival"],
+		"kiln": ["Kiln. Nine days. Nobody there asked us back, Ambassador. I mention it so that we arrive knowing it.", "kiln_arrival"],
+		"halcyon": ["Halcyon Deep. Six days. I have kept a recording, you know. I play it in the alcove. Quietly.", "halcyon_arrival"],
+		"gala": ["Gala. Eleven days. The Fair is over for thirty years, so naturally it is still going. They are calling it 'practice'. I have been asked to bring my rosette.", "gala_arrival"],
+		"verdance": ["Verdance. Nine days. No ruling is required of you this time. I checked the wording.", "verdance_arrival"] }
 	for w in WORLDS:
 		n["rv_go_" + w] = { "who": "quill", "t": go[w][0], "ch": [
 			{ "t": "Set the course.", "to": "rv_arr_" + w },

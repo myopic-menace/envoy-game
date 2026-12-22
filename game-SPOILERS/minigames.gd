@@ -123,6 +123,9 @@ func _skip() -> void:
 	main._sfx("ok", -8)
 	done = true
 
+func _steer_word() -> String:
+	return "Arrows" if main.kb_mode else "Stick"
+
 func _intro_text() -> String:
 	var steer := "Arrow keys" if main.kb_mode else "Left stick"
 	# Esc cancels menus via _just(), but held braking reads the back action.
@@ -133,12 +136,16 @@ func draw(c: CanvasItem) -> void:
 	call("_d_" + kind, c)
 	if phase == "intro":
 		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.08, 0.16, 0.72))
-		main._panel(c, Rect2(110, 70, 420, 250))
-		main._ctxt(c, 104, INTRO[kind][0], 20, C_AQUA)
-		main._wrap(c, Vector2(134, 136), 372, _intro_text(), 14, C_TEXT)
+		var words := _intro_text()
+		var tall: float = main.font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, 372, 14).y
+		var ph := maxf(250.0, tall + 116.0)
+		var top := 195.0 - ph / 2.0
+		main._panel(c, Rect2(110, top, 420, ph))
+		main._ctxt(c, top + 34, INTRO[kind][0], 20, C_AQUA)
+		main._wrap(c, Vector2(134, top + 66), 372, words, 14, C_TEXT)
 		var x := 240.0
-		x += main._btn(c, Vector2(x, 298), "A", "Start")
-		main._btn(c, Vector2(x, 298), "B", "Cancel")
+		x += main._btn(c, Vector2(x, top + ph - 22), "A", "Start")
+		main._btn(c, Vector2(x, top + ph - 22), "B", "Cancel")
 	elif _can_skip():
 		c.draw_rect(Rect2(452, 30, 180, 26), Color(0.07, 0.06, 0.14, 0.85))
 		main._btn(c, Vector2(468, 43), "Y", "Skip this one")
@@ -313,7 +320,7 @@ func _d_pilot(c: CanvasItem) -> void:
 		main._txt(c, Vector2(316, 17), "slow enough" if sp < 20 else ("fast" if sp >= 60 else ""), 11, C_TEXT)
 	var x := 380.0
 	x += main._btn(c, Vector2(x, 386), "A", "Brake")
-	main._txt(c, Vector2(x, 391), "Stick: lean" if sk else "Stick: thrust", 13, C_INK if sk else C_DIM)
+	main._txt(c, Vector2(x, 391), _steer_word() + (": lean" if sk else ": thrust"), 13, C_INK if sk else C_DIM)
 
 
 const W_PANELS := [Vector2(140, 130), Vector2(490, 160), Vector2(310, 92)]
@@ -449,8 +456,12 @@ func _d_walk(c: CanvasItem) -> void:
 		main._ctxt(c, 322, ("Reading %d of 2%s" if dv else "Seal %d of 2%s") % [rep_hits + 1, "   (missed)" if rep_msg > 0 else ""], 12, C_AQUA)
 	else:
 		var x := 300.0
-		x += main._btn(c, Vector2(x, 386), "B", "Brake")
-		main._txt(c, Vector2(x, 391), "Stick: puff thrusters", 13, C_DIM)
+		if main.kb_mode:
+			main._txt(c, Vector2(x, 391), "Hold X: brake", 13, C_TEXT)
+			x += 110.0
+		else:
+			x += main._btn(c, Vector2(x, 386), "B", "Brake")
+		main._txt(c, Vector2(x, 391), _steer_word() + ": puff thrusters", 13, C_DIM)
 		if fixed.count(true) == 3:
 			main._ctxt(c, 48, "All panels sealed. Return to the airlock.", 13, C_GOOD)
 

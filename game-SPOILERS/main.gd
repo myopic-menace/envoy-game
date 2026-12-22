@@ -1130,11 +1130,11 @@ func _d_options(c: CanvasItem) -> void:
 	_txt(c, Vector2(96, 77), _gl("L1"), 12, C_DIM)
 	_txt(c, Vector2(x + 6, 77), _gl("R1"), 12, C_DIM)
 	var rows := _set_rows()
-	_panel(c, Rect2(120, 94, 400, 36 + rows.size() * 28))
+	_panel(c, Rect2(120, 92, 400, 14 + rows.size() * 28))
 	for i in rows.size():
 		var row: Array = rows[i]
 		var sel := i == opt_i
-		var y := 126.0 + i * 28.0
+		var y := 118.0 + i * 28.0
 		var key: String = row[0]
 		_hit(Rect2(126, y - 19, 388, 26), "opt", i)
 		if sel:
@@ -1172,7 +1172,7 @@ func _d_info(c: CanvasItem) -> void:
 	if info_src.is_valid():
 		info_lines = info_src.call()
 	_ctxt(c, 46, info_title, 22, C_TEXT)
-	_panel(c, Rect2(60, 70, 520, 34 + info_lines.size() * 23))
+	_panel(c, Rect2(36, 70, 568, 34 + info_lines.size() * 23))
 	for i in info_lines.size():
 		var ln: String = info_lines[i]
 		if ln.contains("      "):
@@ -1663,7 +1663,11 @@ func _u_dialog(d: float) -> void:
 	var full: int = dpages[dpage].length()
 	if dmode == "text" and int(dchars) / 4 != before / 4 and dchars < full:
 		_voice(dnode.get("who", "sys"))
-	if dmode == "choice":
+	if dmode == "choice" and _star_mode():
+		for s in [["down", Vector2.DOWN], ["up", Vector2.UP], ["left", Vector2.LEFT], ["right", Vector2.RIGHT]]:
+			if _rep(s[0]):
+				_star_step(s[1])
+	elif dmode == "choice":
 		if _rep("down"):
 			dsel = (dsel + 1) % dchoices.size()
 			_sfx("move", -12)
@@ -2127,6 +2131,9 @@ func _d_overlays(c: CanvasItem) -> void:
 			if fx_lines.size() > 2:
 				c.draw_string(font, Vector2(40, 372), str(fx_lines[2]), HORIZONTAL_ALIGNMENT_CENTER, 560, 12, Color(C_DIM, la))
 
+# A soft pool of night behind the menu, in place of a hard box.
+var title_shade: GradientTexture2D = null
+
 func _d_title(c: CanvasItem) -> void:
 	_scene_pan(c, "title")
 	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.06, 0.09, 0.18, 0.35))
@@ -2141,7 +2148,17 @@ func _d_title(c: CanvasItem) -> void:
 			var my: float = fposmod(float(m[1]) * 2.0 + time * (5.0 + float(m[2]) * 6.0) + sin(time * 0.8 + i) * 8.0, 400.0)
 			c.draw_circle(Vector2(mx, my), 1.2 + float(m[2]), Color(1.0, 0.93, 0.97, 0.35))
 	var items := _title_items()
-	c.draw_rect(Rect2(170, 60, 300, 140 + items.size() * 28), Color(0.09, 0.13, 0.21, 0.55))
+	if title_shade == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(0.05, 0.08, 0.17, 0.82))
+		g.set_color(1, Color(0.05, 0.08, 0.17, 0.0))
+		g.add_point(0.55, Color(0.05, 0.08, 0.17, 0.62))
+		title_shade = GradientTexture2D.new()
+		title_shade.gradient = g
+		title_shade.fill = GradientTexture2D.FILL_RADIAL
+		title_shade.fill_from = Vector2(0.5, 0.5)
+		title_shade.fill_to = Vector2(0.5, 0.0)
+	c.draw_texture_rect(title_shade, Rect2(90, 10, 460, 240 + items.size() * 28), false)
 	c.draw_string(font, Vector2(0, 130), "ENVOY", HORIZONTAL_ALIGNMENT_CENTER, 640, 56, C_TEXT)
 	if sim_build:
 		_ctxt(c, 158, "Training Simulator", 16, C_AMBER)
@@ -2277,7 +2294,141 @@ func _d_talk_scene(c: CanvasItem) -> void:
 	if scn_now != "":
 		_scene_pan(c, scn_now, k)
 
+# The star map is a chart rather than a list: each place the menu offers is a
+# light, laid out by how many days it is from Earth, and the box underneath
+# says who is asking. Everything else on the menu is a tab along the bottom.
+const STAR_NODES := ["starmap_fly", "small_fly", "rv_fly"]
+const STAR_TO := { "sedge_go": "sedge", "u_go": "oum", "k_go": "kiln", "h_go": "halcyon", "g_go": "gala", "vd_go": "verdance", "ea_go": "earth", "tz_go": "tessera",
+	"ty_go": "tycho", "bk_go": "brink", "em_go": "ember", "qm_go": "quiet", "mr_go": "mags", "mx_go": "exchange", "cs_go": "concord", "wn_go": "went" }
+const STAR_AT := { "earth": [72, 160, "8fd0ff"], "tycho": [204, 112, "d9dee8"], "mags": [204, 208, "ffb37a"], "concord": [245, 154, "ffe2a8"], "oum": [269, 195, "d7a8ff"], "brink": [250, 69, "bfe9ff"], "went": [249, 250, "8d86b8"], "ember": [291, 207, "ff9a6b"],
+	"exchange": [320, 112, "7fa8ff"], "halcyon": [296, 60, "6fe3dd"], "kiln": [367, 108, "ff7d5a"], "verdance": [362, 238, "9be08a"], "sedge": [404, 177, "a9d8a0"], "gala": [385, 49, "ffc46b"], "quiet": [397, 229, "c9c4ea"], "tessera": [577, 89, "c8f0d8"] }
+
+func _star_world(ch: Dictionary) -> String:
+	var to := str(ch.get("to", ""))
+	return to.substr(6) if to.begins_with("rv_go_") else str(STAR_TO.get(to, ""))
+
+func _star_mode() -> bool:
+	return dnode_id in STAR_NODES
+
+# Where each choice sits on the chart: lights first, then the row of tabs.
+func _star_spots() -> Array:
+	var out := []
+	var tabs := []
+	for i in dchoices.size():
+		var w := _star_world(dchoices[i])
+		out.append(Vector2(float(STAR_AT[w][0]), float(STAR_AT[w][1])) if STAR_AT.has(w) else Vector2.ZERO)
+		if not STAR_AT.has(w):
+			tabs.append(i)
+	var x := 320.0 - tabs.size() * 97.0
+	for i in tabs:
+		out[i] = Vector2(x + 97.0, 292.0)
+		x += 194.0
+	return out
+
+# The stick moves to the nearest light in the direction it is pushed.
+func _star_step(dir: Vector2) -> void:
+	var spots := _star_spots()
+	var from: Vector2 = spots[dsel]
+	var best := -1
+	var score := INF
+	for i in spots.size():
+		var to: Vector2 = spots[i] - from
+		var along := to.dot(dir)
+		if i == dsel or along < 6.0:
+			continue
+		var s := along + 2.2 * absf(to.dot(dir.orthogonal()))
+		if s < score:
+			score = s
+			best = i
+	if best >= 0:
+		dsel = best
+		_sfx("move", -12)
+
+func _d_starmap(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color("090b1c"))
+	c.draw_texture_rect(_img("scene/space_transit.jpg"), Rect2(-20, -40, 1700, 1062), false, Color(0.55, 0.6, 0.85, 0.35))
+	for s in stars:
+		var tw: float = 0.35 + 0.35 * sin(time * (0.4 + s[2]) + s[0]) if not fx_off else 0.5
+		c.draw_circle(Vector2(s[0], s[1]), 0.5 + 0.6 * float(s[2]), Color(0.85, 0.9, 1.0, tw * 0.7))
+	var home := Vector2(float(STAR_AT["earth"][0]), float(STAR_AT["earth"][1]))
+	for days in [2, 5, 10, 25]:
+		# rings close up as they go out, so that the longest road still fits
+		var r := 100.0 * sqrt(float(days))
+		c.draw_arc(home, r, -1.2, 1.2, 64, Color(0.6, 0.7, 1.0, 0.12), 1.0)
+		var up := asin(minf(142.0 / r, 0.98))
+		c.draw_string(font, home + Vector2(cos(up) * r + 5.0, -142.0), "%d days" % days, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(C_DIM, 0.6))
+	var offered := { }
+	if dmode == "choice":
+		for i in dchoices.size():
+			offered[_star_world(dchoices[i])] = i
+	var spots := _star_spots() if dmode == "choice" else []
+	if dmode == "choice":
+		var w := _star_world(dchoices[dsel])
+		if STAR_AT.has(w) and w != "earth":
+			# the way there, with the Wren already leaning into it
+			var to: Vector2 = spots[dsel]
+			var n := int(home.distance_to(to) / 9.0)
+			for k in n:
+				if k % 2 == 0:
+					c.draw_line(home.lerp(to, float(k) / n), home.lerp(to, float(k + 1) / n), Color(C_AMBER, 0.45), 1.0)
+			var go := home.lerp(to, 0.12 + 0.7 * (0.5 if fx_off else fposmod(time * 0.18, 1.0)))
+			var d := (to - home).normalized()
+			var side := Vector2(-d.y, d.x)
+			c.draw_colored_polygon(PackedVector2Array([go + d * 6.0, go - d * 4.0 + side * 3.5, go - d * 2.0, go - d * 4.0 - side * 3.5]), C_TEXT)
+	for w in STAR_AT:
+		var p := Vector2(float(STAR_AT[w][0]), float(STAR_AT[w][1]))
+		var col := Color(str(STAR_AT[w][2]))
+		var done: bool = _flag(w + "_done") or w == "earth"
+		var here: bool = offered.has(w)
+		if not here and not done:
+			continue
+		var on: bool = here and int(offered[w]) == dsel
+		var beatn := 0.5 if fx_off else 0.5 + 0.5 * sin(time * 2.2 + p.x)
+		if w == "went":
+			# no light: only a short row of places where there ought to be stars
+			for k in 9:
+				c.draw_circle(p + Vector2(k * 5.0 - 20.0, sin(k * 0.7) * 3.0), 2.2, Color(0.02, 0.02, 0.06, 0.95))
+				c.draw_arc(p + Vector2(k * 5.0 - 20.0, sin(k * 0.7) * 3.0), 2.4, 0, TAU, 10, Color(col, 0.7 if on else 0.35), 0.7)
+		else:
+			var g := 1.0 if here else 0.45
+			c.draw_circle(p, 13.0 + (4.0 * beatn if here else 0.0), Color(col, 0.07 * g))
+			c.draw_circle(p, 7.5, Color(col, 0.16 * g))
+			c.draw_circle(p, 3.6 if here else 2.6, Color(col.lerp(Color.WHITE, 0.45), 1.0 if here else 0.6))
+			if w == "tessera":
+				c.draw_arc(p, 8.0, 0, TAU, 28, Color(col, 0.6), 1.0)
+		if on:
+			c.draw_arc(p, 17.0 + 1.5 * beatn, 0, TAU, 32, C_AMBER, 1.5)
+		var name_s := str(WORLD_JNAMES[w][0])
+		if not done and w in ["quiet", "went"]:
+			name_s = "No request" if w == "quiet" else "No light"
+		if here or w == "earth" or (w in ["sedge", "oum", "kiln", "halcyon", "gala", "verdance"] and dnode_id != "small_fly"):
+			c.draw_string(font, p + Vector2(-70, 31 if w != "went" else 22), name_s, HORIZONTAL_ALIGNMENT_CENTER, 140, 12 if on else 11, C_AMBER if on else Color(C_TEXT, 0.85 if here else 0.4))
+		if here:
+			_hit(Rect2(p - Vector2(24, 20), Vector2(48, 54)), "choice", int(offered[w]))
+	if dmode != "choice":
+		return
+	for i in dchoices.size():
+		if STAR_AT.has(_star_world(dchoices[i])):
+			continue
+		var r := Rect2(spots[i] - Vector2(93, 12), Vector2(186, 24))
+		c.draw_rect(r, C_AMBER if i == dsel else Color(0.12, 0.17, 0.3, 0.85))
+		_hit(r, "choice", i)
+		c.draw_string(font, r.position + Vector2(0, 16), str(dchoices[i]["t"]).split(" (")[0].trim_suffix("."), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12, C_INK if i == dsel else C_TEXT)
+	# who is asking
+	var box := Rect2(16, 312, 608, 76)
+	_panel_a(c, box, 0.92)
+	var ch: Dictionary = dchoices[dsel]
+	var size := _rsize(16)
+	var ls := _fit_lines(rfont, str(ch["t"]), 560.0, size)
+	for k in ls.size():
+		c.draw_string(rfont, Vector2(34, 340 + k * (size + 4)), ls[k], HORIZONTAL_ALIGNMENT_LEFT, 580, size, C_TEXT)
+	_btn(c, Vector2(44, 374), "A", "Look closer" if STAR_AT.has(_star_world(ch)) else "Choose")
+
 func _d_dialog(c: CanvasItem) -> void:
+	if _star_mode():
+		_d_starmap(c)
+		if dmode == "choice":
+			return
 	var who: String = dnode.get("who", "sys")
 	var bgn := str(dnode.get("bg", ""))
 	_d_talk_scene(c)
@@ -3483,7 +3634,7 @@ func _load_gallery() -> void:
 			return
 		gal_dirty = true
 	gal = d
-	for bad in ["oum_arrival", "lowtide_night", "woven_light"]:
+	for bad in ["woven_light"]:
 		gal["scenes"].erase(bad)
 	if not (gal.get("seen") is Array):
 		var sn := []
@@ -4724,7 +4875,9 @@ func _d_log(c: CanvasItem) -> void:
 		var h := _rich(null, Vector2.ZERO, 440.0, str(e[1]), 0, size, C_TEXT)
 		y -= h + 6.0
 		if y < 58.0:
-			break
+			if i < dlog.size() - 1 - log_scroll:
+				break
+			y = 58.0 # one very long entry still gets shown, from its first line
 		_txt(c, Vector2(36, y + 13), who, 13, C_TEAL if who == "You" else C_AMBER)
 		_rich(c, Vector2(150, y), 440.0, str(e[1]), 99999, size, C_DIM if who == "" else C_TEXT)
 		i -= 1
@@ -4756,13 +4909,31 @@ func _map_texture() -> Texture2D:
 	if not map_tex.has(map_id):
 		var w := int(M["w"])
 		var h := int(M["h"])
-		var im := Image.create(w * 4, h * 4, false, Image.FORMAT_RGBA8)
+		# A small painting of the place: its own grounds and buildings, shrunk.
+		var px := 8
+		var im := Image.create(w * px, h * px, false, Image.FORMAT_RGBA8)
+		var small := { }
 		for ty in h:
 			for tx in w:
-				var col := _gc(_gch(tx, ty))
-				if _solid_at(tx, ty):
-					col = col.darkened(0.5)
-				im.fill_rect(Rect2i(tx * 4, ty * 4, 4, 4), col)
+				var ch := _gch(tx, ty)
+				if not small.has(ch):
+					var gi: Image = _img(GT[ch]).get_image()
+					gi.convert(Image.FORMAT_RGBA8)
+					gi.resize(16 * px, 16 * px, Image.INTERPOLATE_BILINEAR)
+					small[ch] = gi
+				im.blit_rect(small[ch], Rect2i((tx % 16) * px, (ty % 16) * px, px, px), Vector2i(tx * px, ty * px))
+		var order: Array = M["sprites"].duplicate()
+		order.sort_custom(func (a, b): return [int(a["layer"]), float(a["sy"])] < [int(b["layer"]), float(b["sy"])])
+		var f := px / TS
+		for sp in order:
+			var sz := Vector2i(maxi(1, int(round(float(sp["w"]) * f))), maxi(1, int(round(float(sp["h"]) * f))))
+			var key := "%s %s" % [sp["img"], sz]
+			if not small.has(key):
+				var si: Image = _img("spr/%s.png" % sp["img"]).get_image()
+				si.convert(Image.FORMAT_RGBA8)
+				si.resize(sz.x, sz.y, Image.INTERPOLATE_BILINEAR)
+				small[key] = si
+			im.blend_rect(small[key], Rect2i(Vector2i.ZERO, sz), Vector2i(int(float(sp["x"]) * f), int(float(sp["y"]) * f)))
 		map_tex[map_id] = ImageTexture.create_from_image(im)
 	return map_tex[map_id]
 
@@ -4973,7 +5144,23 @@ func _draw_exit_pin(c: CanvasItem, point: Vector2, i: int, selected: bool) -> vo
 		c.draw_arc(point, 8.0, 0, TAU, 20, C_AMBER, 1.0)
 	c.draw_string(font, point + Vector2(-11, 4), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 22, 11, C_INK if selected else C_AMBER)
 
+# The raw page with every line folded to the panel's width. Folding is only
+# done again when the page itself has changed.
+var jr_key := 0
+var jr_folded: Array = []
+
 func _journey_lines() -> Array:
+	var raw := _journey_raw()
+	var key := hash([raw, jr_tab])
+	if key != jr_key:
+		jr_key = key
+		jr_folded = []
+		for ln in raw:
+			for part in _fit_lines(font, str(ln[0]), 552.0, 16 if ln[1] == 1 else 14):
+				jr_folded.append([part, ln[1]])
+	return jr_folded
+
+func _journey_raw() -> Array:
 	var out := []
 	var ob := _objective_line()
 	if ob != "":
@@ -5002,8 +5189,8 @@ func _journey_lines() -> Array:
 				continue
 			var rec: Array = pp[who]
 			var said := str(rec[1])
-			if said.length() > 84:
-				said = said.left(82) + "..."
+			if said.length() >= 150:
+				said = said.left(said.rfind(" ")) + "..."
 			out.append([str(Story.WHO[who][0]), 1])
 			out.append(["Met at " + str(rec[0]), 2])
 			out.append(["\"" + said + "\"", 0])
@@ -5651,7 +5838,7 @@ func _draw_cradle_relic(c: CanvasItem) -> void:
 
 
 
-const SCENE_ALIAS := { "lowtide_night": "far_pool", "woven_light": "woven_light_c", "oum_arrival": "far_pool" }
+const SCENE_ALIAS := { "woven_light": "woven_light_c" }
 const JCAT_FIX := { "u_greet": "Records", "u_weave": "Records" }
 const WORLD_JNAMES := { "sedge": ["Sedge"], "oum": ["Oum"], "kiln": ["Kiln"], "halcyon": ["Halcyon Deep"], "gala": ["Gala"], "verdance": ["Verdance"],
 	"tycho": ["Tycho Relay"], "quiet": ["The Quiet Moon"], "brink": ["Brink"], "ember": ["Ember Dock"], "concord": ["Concord Station"],
@@ -6274,7 +6461,7 @@ func _d_create(c: CanvasItem) -> void:
 			y += 36.0
 		_wrap(c, Vector2(48, y + 4), 350, TRACKS[look["track"]][2], 14, C_DIM)
 		var clothes_hint := "Outfits are cosmetic. Field suits are worn when required." if rows.has("outfit") else "The field suit is for worlds where the air won't have you."
-		_wrap(c, Vector2(48, y + 42), 350, clothes_hint, 13, C_DIM)
+		_wrap(c, Vector2(48, y + 44), 366, clothes_hint, 12, C_DIM)
 		var bsel := create_row == rows.size() - 1
 		_hit(Rect2(48, 334, 150, 32), "create", rows.size() - 1)
 		c.draw_rect(Rect2(48, 334, 150, 32), C_AMBER if bsel else Color(1, 1, 1, 0.1))
