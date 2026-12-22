@@ -13,7 +13,7 @@ godot --path game-SPOILERS                         # play
 
 After import on Linux, run `python3 tools/check_release.py` from the repository root with Godot 4.4.1 on PATH or set GODOT to its absolute path. This runs every suite (21) with separate disposable profiles. Without a screen, `tests.gd` sizes the window to the Deck's 1280 x 800 so text-fit checks measure correctly. Use this runner for save tests because some suites erase test slots. Scene tests use a fixed 60 Hz simulation for scripted button timing. The player suite loads a synthetic save made with the v1.3.8 writer, saves again and checks progress and replay history.
 
-Pull requests changing the game, tools or release workflow build a candidate using the complete repository. The workflow checks import logs, runs the suites, exports and launches the packaged game from a fresh folder. Download the Envoy-Linux artifact within a day for hardware testing (it is kept for one day to save Actions storage). Pull requests cannot publish a release.
+Pull requests changing the game, tools or release workflow build a candidate using the complete repository. The workflow checks import logs, runs the suites, exports and launches the packaged game from a fresh folder. Download the Envoy-Linux artifact within a day for hardware testing (it is kept for one day to save Actions storage; if the account's storage is full the check still passes, without a download). Pull requests cannot publish a release.
 
 Before publishing, check the candidate on Steam Deck using a disposable profile.
 

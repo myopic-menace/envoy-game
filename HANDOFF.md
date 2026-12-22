@@ -15,6 +15,7 @@ Template:
 
 ## 2026-12-22 · Claude (the remaster, 1.4.0)
 - Changed: Everett asked for a remaster of the whole game. All dialogue, plot and pacing reworked, with the first chapter's theme made lighter at Everett's request. One new spacefaring people and one new stop (Everett picked this; keep who they are a surprise). Input takes any controller number, disconnects pause every kind of scene, Start pauses activities. Ground edges are drawn by `game-SPOILERS/ground.gdshader`. The star map menus are drawn as a chart (`STAR_AT` and `STAR_TO` in `main.gd`; a new place on the map needs an entry in both). Area maps are painted from the real ground and sprites. The staged walking sheets and environment art are in the game. Two retired paintings were cleaned and are back in use (#4). Combines the open work from #56 to #61, #69 and #71.
+- The release workflow hands the zip to its publish job through the Actions cache, because the account store for artifacts was full.
 - Tests: 22 suites pass, including the new `test_control`. 32 extra random players finished the whole game by the arrow.
 - Next: anything Everett notices on the Deck. Source scripts for the new art are in `art/results/new-people-SPOILERS`.
 - Questions for Everett: does anything in the new chapter one still feel overdone?
