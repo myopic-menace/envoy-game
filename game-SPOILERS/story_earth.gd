@@ -278,13 +278,13 @@ static func nodes() -> Dictionary:
 	n["ea_q2_own"] = { "who": "lind", "t": "Noted. And, not for the record: I have read what came of it. I would have signed it. Next.", "to": "ea_hear_q3" }
 	n["ea_q2_alone"] = { "who": "lind", "t": "No. There never is. Nineteen days each way. We built it like that, and then we act surprised.", "to": "ea_hear_q3" }
 	n["ea_q2_auth"] = { "who": "lind", "t": "That is a motion, not an answer, and you may find the floor less friendly to it than I am. Next.", "to": "ea_hear_q3" }
-	n["ea_hear_q3"] = { "who": "hale", "t": "Last question. It is mine and the Director's, and we have argued it for thirty years. A people ask you to leave. You can see that leaving will hurt them. Do you go?", "ch": [
+	n["ea_hear_q3"] = { "who": "hale", "t": "Last question. It is mine and the Director's, and we have argued it for twenty years. A people ask you to leave. You can see that leaving will hurt them. Do you go?", "ch": [
 		{ "t": "I go. It's their world.", "set": ["ea_creed=guest"], "to": "ea_q3_guest" },
 		{ "t": "I stay until the harm is past. Then I go.", "set": ["ea_creed=guardian"], "to": "ea_q3_guard" },
 		{ "t": "I go. I leave the door open, and I tell them so.", "set": ["ea_creed=bridge"], "to": "ea_q3_bridge" }] }
-	n["ea_q3_guest"] = { "who": "ok", "t": "Thirty years, Proctor. I shall be unbearable at dinner.", "to": "ea_hear_end" }
-	n["ea_q3_guard"] = { "who": "hale", "t": "Thank you. I lost a city by leaving when I was asked. I have never been certain that I was wrong to wish I'd stayed. Now there are two of us.", "to": "ea_hear_end" }
-	n["ea_q3_bridge"] = { "who": "ok", "t": "...Neither of us thought of that. In thirty years. Write it down, Assessor. Not in the record. On the wall.", "to": "ea_hear_end" }
+	n["ea_q3_guest"] = { "who": "ok", "t": "Twenty years, Proctor. I shall be unbearable at dinner.", "to": "ea_hear_end" }
+	n["ea_q3_guard"] = { "who": "hale", "t": "Thank you. I lost a city by being patient about a dam. I have never been certain where the line was. Now there are two of us.", "to": "ea_hear_end" }
+	n["ea_q3_bridge"] = { "who": "ok", "t": "...Neither of us thought of that. In twenty years. Write it down, Assessor. Not in the record. On the wall.", "to": "ea_hear_end" }
 	n["ea_hear_end"] = { "who": "lind", "set": ["ea_heard"], "t": "That is all. The Speaker will call you when the floor is ready. For what it is worth, and it is not in the record: welcome home.", "to": "" }
 	n["eea_bench"] = { "who": "sys", "t": "The public bench. Empty. The Board sits in private. A folded paper star has been left on it all the same, the kind children make.", "to": "" }
 

@@ -111,13 +111,13 @@ static func journal() -> Dictionary:
 		"w_earth": { "cat": "Worlds", "world": "Sol", "title": "Earth", "text": "Home. At peace for three hundred years. The Cradle Campus in the Rift Valley trains the Outreach Service's ambassadors: twelve candidates a year, and never as many ships as candidates." },
 		"p_pim": { "cat": "People", "world": "Earth", "title": "Pim", "text": "Your roommate for four years. Ranked ninth of twelve and entirely at peace with it. Plans to teach." },
 		"p_hale": { "cat": "People", "world": "Earth", "title": "Proctor Hale", "text": "Teaches field ethics. Served eleven years as an ambassador. Believes the Service's first duty is to people in danger, whoever governs them." },
-		"p_ok": { "cat": "People", "world": "Earth", "title": "Director Okonkwo", "text": "Director of the Outreach Service. Tends the flowers at the Quiet Wall herself. Believes an ambassador is a guest, and that a guest's first duty is to leave when asked." },
+		"p_ok": { "cat": "People", "world": "Earth", "title": "Director Okonkwo", "text": "Director of the Outreach Service. Tends the flowers at the Quiet Wall herself. Believes an ambassador should arrive slowly, and say less than they know. Thinks better with her hands in a flowerbed." },
 		"p_ines": { "cat": "People", "world": "Earth", "title": "Ines Varga", "text": "Ranked first of twelve. Brilliant, exacting, and certain the Service's public history of Asterion leaves something out." },
 		"p_tomas": { "cat": "People", "world": "Earth", "title": "Tomas Adeyemi", "text": "Ranked seventh. A xenobotanist who talks to his plants and apologises to them when they die." },
 		"p_quill": { "cat": "People", "world": "Wren", "title": "Quill", "text": "A survey unit, eighty-one years in service. Has flown with four ambassadors before you. Dry. Observant. Has opinions about topiary." },
 		"p_bex": { "cat": "People", "world": "Earth", "title": "Bex", "text": "Flight technician. Has rebuilt the Wren's drive twice and refers to the ship as 'her' and to ambassadors as 'cargo that talks'." },
 		"r_rank": { "cat": "Records", "world": "Earth", "title": "Final rankings", "text": "1. Varga, I.   2. You.   3. Moreau, E.   4. Reyes, C.   ...   7. Adeyemi, T.   9. Pim.   Posted beneath: 'Postings available this year: ONE.'" },
-		"r_asterion": { "cat": "Records", "world": "Asterion", "title": "The Asterion Contact", "text": "Public record. Two hundred years ago the Coalition made its first contact with another people, on Asterion. Humanity gave freely: medicine, power, food. Within forty years Asterion's own institutions had collapsed. The Outreach Service was founded so that it would never happen again." },
+		"r_asterion": { "cat": "Records", "world": "Asterion", "title": "The Asterion Contact", "text": "Public record. Two hundred years ago the Coalition made its first contact with another people, on Asterion. Humanity gave freely: medicine, power, food. Within forty years Asterion's own institutions had collapsed. The Outreach Service was founded in the years after. One section of the record is sealed." },
 		"r_asked": { "cat": "Records", "world": "Asterion", "title": "Asterion: the sealed line", "text": "Told to every ambassador on the day they are sworn, and to no one else: 'In the ninth year, the Asterians asked us to go. We stayed, because we believed we were helping.'" },
 		"r_wall": { "cat": "Records", "world": "Earth", "title": "The Quiet Wall", "text": "A memorial on campus. It carries no human names. It lists the cities of Asterion, in their own script, as they were before we came." },
 		"r_requests": { "cat": "Records", "world": "Wren", "title": "Open requests", "text": "OUM (Lowtide): 'Our water is forgetting how to be water.'\nSEDGE: 'Two cities share one river. Each has asked you to tell the other to stop.'\nGALA: 'We are told we may win if we are taller. Please send someone tall.'\nKILN: 'We do not need help. We need a witness.'\nHALCYON DEEP: 'Something below us is singing. Our children have started singing back.'" },
@@ -257,7 +257,7 @@ static func nodes() -> Dictionary:
 	n["kid_2"] = { "who": "kid", "t": "A YEAR? I'll be seven!", "to": "" }
 	n["kid_3"] = { "who": "kid", "t": "...I'm going to be SO polite.", "to": "" }
 	n["e_parent"] = { "who": "parent", "t": "We came up from Nairobi for the ceremony. My father stood on this spot and watched the first class sworn in. He said they looked very young. They still do.", "to": "" }
-	n["e_visitor"] = { "who": "insp", "t": "I teach history in Mombasa. I bring my students to the Wall every year. They always ask the same thing: why aren't there any human names on it? I tell them to work it out.", "to": "" }
+	n["e_visitor"] = { "who": "insp", "t": "I teach history in Mombasa. Thirty students, one bus, two hours at the lake where the footprints are. They always ask how big the feet were. Smaller than yours, I tell them. And then every one of them looks down.", "to": "" }
 	n["e_keeper"] = { "who": "keeper", "t": [
 		"Forty years I've kept this campus. The candidates change. The hedges don't, if you stay on top of them.",
 		"There's an old survey unit been living in my maze since Tuesday. Says it's 'between assignments'. Corrects my pruning."], "to": "" }
@@ -309,37 +309,37 @@ static func nodes() -> Dictionary:
 		{ "t": "You and the Director disagree. About what?", "if": "!hale_creed", "to": "hale_creed" },
 		{ "t": "I'll go in when I'm ready.", "to": "" }] }
 	n["hale_story"] = { "who": "hale", "set": ["hale_story"], "t": [
-		"Eleven years. Nine worlds. On the sixth, a council asked me to leave. Politely. They had every right.",
-		"I left. Four months later a third of that city was gone. A dam. I'd seen the cracks. I'd written them a very respectful note about the cracks.",
+		"Eleven years. Nine worlds. Terrible food on seven of them. On the sixth there was a dam, and I'd seen the cracks in it.",
+		"I told the council. They thanked me and said they would look into it. I wrote them a very respectful note. Four months later a third of that city was gone.",
 		"The Director says I did the right thing. She's said it for twenty years. One of us will convince the other eventually."], "to": "hale_hub" }
 	n["hale_creed"] = { "who": "hale", "set": ["hale_creed"], "t": [
-		"She says we're guests. A guest leaves when asked.",
-		"I say a guest who watches the house burn because nobody invited him to mention the smoke isn't polite. He's complicit.",
+		"She says go slowly. Learn a place before you touch it.",
+		"I say things fall on people while you're learning.",
 		"We're both right. That's the trouble with it. You'll find out which of us you are on a day when it matters, and not before."], "to": "hale_hub" }
 
 
 	n["e_wall"] = { "bg": "quiet_wall", "who": "sys", "set": ["j:r_wall"], "t": [
-		"The Quiet Wall. Ten panels of grey stone, cut with thousands of short lines of script that no human reads easily.",
-		"There are no human names. A small plaque explains: these are the cities of Asterion, in their own writing, as they were before we came."], "to": "wall_2" }
+		"The Quiet Wall. Ten panels of grey stone, cut with thousands of short lines of script. No human reads it easily.",
+		"They are the names of cities, in the writing of the people who built them. Asterion: the first world we ever met."], "to": "wall_2" }
 	n["wall_2"] = { "branch": [["j_ast_seen", ""], ["", "wall_3"]] }
-	n["wall_3"] = { "bg": "quiet_wall", "who": "sys", "set": ["j:r_asterion", "j_ast_seen"], "t": "Every candidate learns the Asterion Contact in their first week. We gave them everything. In forty years they had nothing of their own left. The Service exists so that it never happens twice.", "to": "" }
+	n["wall_3"] = { "bg": "quiet_wall", "who": "sys", "set": ["j:r_asterion", "j_ast_seen"], "t": "They taught you to say the first ten in your first week. You still have four. You say them now, under your breath, badly.", "to": "" }
 	n["e_okonkwo"] = { "branch": [["!met_ok", "ok_1"], ["", "ok_hub"]] }
 	n["ok_1"] = { "who": "ok", "set": ["met_ok", "j:p_ok"], "t": [
 		"Mind the marigolds. They've had a hard year.",
 		"Yes, I'm hiding. Every Selection Day. If I stand in the Hall all morning, candidates come and perform at me. Out here I can see who walks the long way round.",
 		"You walked the long way round. I'll note that. I won't tell you what it's worth."], "to": "ok_hub" }
 	n["ok_hub"] = { "who": "ok", "t": "Ask, if you like. The flowers don't mind.", "ch": [
-		{ "t": "Why are there no human names on the Wall?", "if": "!ok_wall", "to": "ok_wall" },
-		{ "t": "Proctor Hale says a guest who ignores smoke is complicit.", "if": "hale_creed & !ok_creed", "to": "ok_creed" },
+		{ "t": "Can you read the Wall?", "if": "!ok_wall", "to": "ok_wall" },
+		{ "t": "Proctor Hale says things fall on people while you're learning.", "if": "hale_creed & !ok_creed", "to": "ok_creed" },
 		{ "t": "Why only one ship this year?", "if": "seen_board & !ok_ship", "to": "ok_ship" },
 		{ "t": "I'll leave you to the flowers.", "to": "" }] }
 	n["ok_wall"] = { "who": "ok", "set": ["ok_wall"], "t": [
-		"Because nobody human died. That's the uncomfortable part. We weren't cruel. We were kind, without limit, to people who couldn't afford it.",
-		"A wall of our names would say: look what it cost us. It cost us nothing. So we wrote down what it cost them."], "to": "ok_hub" }
+		"Eleven of the cities. I'm told my accent is dreadful. That one means 'the place with the good bread'.",
+		"There's more to say about it than that. I'd sooner not say it to somebody with an examination at noon."], "to": "ok_hub" }
 	n["ok_creed"] = { "who": "ok", "set": ["ok_creed"], "t": [
 		"Daniel lost a city. I'd be worried about him if it hadn't marked him.",
-		"But I've read what happens when we decide we know better than the people whose world it is. I'm standing in front of it.",
-		"If I'm wrong, people suffer who might have been saved. If he's wrong, we become the thing on this wall again, with better manners. I know which mistake I can live with. You'll have to find your own."], "to": "ok_hub" }
+		"But I've met a great many people who were sure, and quick, and wrong, and most of them were lovely.",
+		"If I'm too slow, somebody suffers who needn't have. If he's too quick, the same, and it's his doing. I know which mistake I can live with. You'll have to find your own."], "to": "ok_hub" }
 	n["ok_ship"] = { "who": "ok", "set": ["ok_ship"], "t": [
 		"Because the Assembly is frightened. There's a people out there called the Varr Meridian who do what we do, faster, and send a bill.",
 		"Half the Assembly wants us to send fifty ambassadors and outrun them. The other half wants us to send none, and stop pretending we're any different. So this year they agreed on one.",
@@ -357,7 +357,7 @@ static func nodes() -> Dictionary:
 	n["qm_four"] = { "who": "quill", "t": [
 		"Two retired. One teaches here, loudly. One stayed on a world she'd grown fond of, which is against regulations and which I did not report for six years.",
 		"I'm told that makes me unreliable. I prefer 'experienced'."], "to": "" }
-	n["qm_lesson"] = { "who": "quill", "t": "That things survive the help they're given. Usually. It's the 'usually' I'd watch.", "to": "" }
+	n["qm_lesson"] = { "who": "quill", "t": "That if you do a thing wrong for long enough, people travel to see it. I have eighty-one years of service. I'm still waiting for my first visitor.", "to": "" }
 	n["qm_2"] = { "who": "quill", "t": "Still here. Still between assignments. I understand that changes at noon, for one of us.", "to": "" }
 
 
@@ -481,9 +481,8 @@ static func nodes() -> Dictionary:
 	n["ines_confront"] = { "who": "sys", "set": ["met_ines", "j:p_ines"], "t": "Ines sees the page in your hand before you say a word. She goes very still, the way people do when they've been expecting something.", "to": "ines_tell" }
 	n["ines_tell"] = { "who": "ines", "t": [
 		"Four minutes. That's all I was in there. I didn't touch the exam files. I'm first without them.",
-		"I went to see the relic. And the sealed line of the record. Do you know what it says? 'In the ninth year the Asterians asked us to go.' Asked us. And we stayed thirty more.",
-		"We teach that we were too generous. That isn't what happened. We were told no, and we didn't listen. And the Service has sat on that for two hundred years.",
-		"And the relic isn't even theirs. The carving is older than Asterion's whole civilisation. Something was there before them. Nobody will say what."], "to": "ines_choice" }
+		"I went to see the relic. We're taught it's Asterian. It isn't. The carving is older than their whole civilisation. Somebody was there before them, and nobody will say who.",
+		"And there's a sealed line in the record. I had it in my hand. I read it. ...No. I won't tell you what it says. They read it to whoever gets the ship. If that's you, listen to how it's worded."], "to": "ines_choice" }
 	n["ines_choice"] = { "who": "ines", "t": "So. You have my page. One ship, and you're second. I can do arithmetic. What happens now?", "ch": [
 		{ "t": "Tell the Board yourself, before the ceremony. I'll stand next to you.", "to": "ines_self" },
 		{ "t": "I have to report this. The rule protects everyone.", "to": "ines_report" },
@@ -534,18 +533,18 @@ static func nodes() -> Dictionary:
 		{ "t": "Tycho. Luna.", "set": ["origin=luna"], "to": "iv_why" }] }
 	n["iv_origin_known"] = { "who": "lind", "t": "For the record: home is {home}. You had a letter last night. You needn't look surprised, it's a small campus.", "to": "iv_why" }
 	n["iv_why"] = { "who": "hale", "t": "Four years ago you could have done anything. Why this?", "ch": [
-		{ "t": "I saw the Quiet Wall as a child. I couldn't stop thinking about it.", "set": ["why=atone"], "to": "iv_why_a" },
+		{ "t": "I grew up on the stories where it goes wrong. I'd like to be in a better one.", "set": ["why=atone"], "to": "iv_why_a" },
 		{ "t": "Someone helped my family once, and asked for nothing.", "set": ["why=kind"], "to": "iv_why_k" },
 		{ "t": "I want to know who else is out there.", "set": ["why=curious"], "to": "iv_why_c" }] }
-	n["iv_why_a"] = { "who": "ok", "t": "Then you'll be careful. Be careful that you're not ONLY careful. Guilt makes a poor compass.", "to": "iv_creed" }
+	n["iv_why_a"] = { "who": "ok", "t": "Then you'll be careful. Be careful that you're not ONLY careful. Nobody ever wrote a good story about a person who stayed on the step.", "to": "iv_creed" }
 	n["iv_why_k"] = { "who": "ok", "t": "Then you know what it's like on the other side of the open hand. Most of us only ever learn the one side.", "to": "iv_creed" }
 	n["iv_why_c"] = { "who": "ok", "t": "Honest. Curiosity has done more good than duty ever did, and nearly as much harm. Keep an eye on it.", "to": "iv_creed" }
 	n["iv_creed"] = { "who": "hale", "t": [
 		"Last question from me. No right answer; the Director and I have argued it for twenty years.",
-		"A world asks for your help. You come. Then its government tells you to leave, while its people are still in danger. Do you go?"], "ch": [
-		{ "t": "I go. It's their world, not mine.", "set": ["creed=guest"], "to": "iv_creed_g" },
-		{ "t": "I stay. People in danger outrank protocol.", "set": ["creed=guardian"], "to": "iv_creed_s" },
-		{ "t": "I go, and I leave a door open that they can find without me.", "set": ["creed=bridge"], "to": "iv_creed_b" }] }
+		"You've seen something that is going to hurt people. You've told the ones in charge. They've heard you, and they've changed nothing. What do you do?"], "ch": [
+		{ "t": "I've said it plainly. It's their world. It has to be their answer.", "set": ["creed=guest"], "to": "iv_creed_g" },
+		{ "t": "I say it again, louder. People in danger outrank protocol.", "set": ["creed=guardian"], "to": "iv_creed_s" },
+		{ "t": "I tell the people it's going to fall on. They can take it from there.", "set": ["creed=bridge"], "to": "iv_creed_b" }] }
 	n["iv_creed_g"] = { "who": "hale", "t": "Hm. The Director's answer. I hope you never have to find out what it costs.", "to": "iv_else" }
 	n["iv_creed_s"] = { "who": "ok", "t": "Daniel's answer. I hope you never have to find out what it costs.", "to": "iv_else" }
 	n["iv_creed_b"] = { "who": "lind", "t": "A third answer. The Assembly will be relieved to hear there is one. It has heard the other two for some time.", "to": "iv_else" }
@@ -586,15 +585,16 @@ static func nodes() -> Dictionary:
 	n["cer_you"] = { "bg": "ceremony", "who": "ok", "t": [
 		"Which leaves one ship, the Wren, and one name.",
 		"{name}. Stand up. You were chosen on merit; I want that understood. Not because someone else fell. The Board marked this morning as it has marked every morning for four years, and the answer was the same."], "to": "cer_oath" }
-	n["cer_oath"] = { "bg": "ceremony", "who": "ok", "t": "The oath has one line the ambassador supplies. Say yours. 'I go as a guest, by invitation, and I swear...'", "ch": [
+	n["cer_oath"] = { "bg": "ceremony", "who": "ok", "t": "The oath has one line the ambassador supplies. Say yours. 'I go in good faith, and in good company, and I swear...'", "ch": [
 		{ "t": "'...to listen before I speak.'", "set": ["oath=listen"], "to": "cer_sworn" },
 		{ "t": "'...to leave no one worse for having met me.'", "set": ["oath=harm"], "to": "cer_sworn" },
 		{ "t": "'...to leave them freer than I found them.'", "set": ["oath=free"], "to": "cer_sworn" }] }
 	n["cer_sworn"] = { "bg": "ceremony", "who": "sys", "set": ["sworn", "md:hall"], "t": "The Hall is on its feet. Somewhere at the back Pim is making a noise like a kettle.", "to": "cer_private" }
 	n["cer_private"] = { "who": "ok", "t": [
 		"Ambassador {name}. A word, while they're busy. Every one of us is told this on the day, and not before.",
-		"The record says we were too generous to Asterion. The sealed line says: 'In the ninth year, the Asterians asked us to go. We stayed, because we believed we were helping.'",
-		"We weren't generous. We were asked to leave, and we didn't hear it. Remember that whenever you're certain you're doing good."], "to": "cer_relic" }
+		"You know the history. The first people we ever met: we gave them everything, and in forty years there was nothing left of theirs. We tell it as a story about being too generous. One line of it is sealed.",
+		"'In the ninth year, the Asterians asked us to go. We stayed, because we believed we were helping.'",
+		"That's all of it. I shan't make a lesson of it. You've had four years of lessons."], "to": "cer_relic" }
 	n["cer_relic"] = { "who": "ok", "set": ["j:r_asked", "j:a_relic", "has_relic"], "t": [
 		"And this. A fragment of the thing we brought home from there. One travels with every ambassador.",
 		"It isn't Asterian. We don't know whose it is, or what it's part of. We have never found anything else like it. One of you might."], "to": "cer_quill" }
@@ -609,9 +609,9 @@ static func nodes() -> Dictionary:
 		"Go on. She's on the field, and Bex gets anxious when ships sit.",
 		"You'll write reports. I'll read them nineteen days late and worry about decisions you've long since made. That's the arrangement. I chose you so that I could bear it."], "to": "" }
 	n["e_hale_after"] = { "branch": [["creed==guardian", "hale_a_s"], ["creed==guest", "hale_a_g"], ["", "hale_a_b"]] }
-	n["hale_a_s"] = { "who": "hale", "t": "You said you'd stay. Good. Now learn when not to. I never did, quite.", "to": "" }
-	n["hale_a_g"] = { "who": "hale", "t": "You said you'd go. All right. When you go, look back once. Write down what you see. Someone should.", "to": "" }
-	n["hale_a_b"] = { "who": "hale", "t": "A door they can find without you. I've been turning that over. It's either wisdom or a way of not choosing. Write and tell me which.", "to": "" }
+	n["hale_a_s"] = { "who": "hale", "t": "You said you'd say it louder. Good. Now learn when not to. I never did, quite.", "to": "" }
+	n["hale_a_g"] = { "who": "hale", "t": "You said it has to be their answer. All right. But stay near enough to see what they do with it, and write it down. Someone should.", "to": "" }
+	n["hale_a_b"] = { "who": "hale", "t": "Tell the people it's going to fall on. I've been turning that over. In twenty years it never came up. I'm quite annoyed. Write and tell me if it works.", "to": "" }
 	n["e_hall_ines"] = { "who": "ines", "t": "A courier that rattles. I've never been so happy to be given second best. Go and see your ship. I'll find you at the field.", "to": "" }
 	n["e_hall_tomas"] = { "branch": [["tomas==self", "ht_self"], ["tomas==given", "ht_given"], ["tomas==wrong", "ht_wrong"], ["", "ht_left"]] }
 	n["ht_self"] = { "who": "tomas", "t": "They want me to stay and teach it. The starwort. 'Not alone.' You asked one question. I'm going to spend my life on the answer.", "to": "" }
@@ -721,6 +721,6 @@ static func ending(s: Dictionary) -> Dictionary:
 	var ines := str(s.get("ines", ""))
 	lines.append("Ines Varga: " + { "self": "sworn in beside you", "report": "deferred a year, on your word", "silent": "dismissed; you kept her secret" }.get(ines, "dismissed from the Service"))
 	lines.append("Tomas: " + { "self": "found the answer himself", "given": "saved, without knowing why", "wrong": "trusted the wrong answer", "left": "left to it" }.get(str(s.get("tomas", "")), "asked for help, and left to it" if s.get("met_tomas", false) else "never met"))
-	lines.append("Your creed: " + { "guest": "a guest leaves when asked", "guardian": "people in danger come first", "bridge": "leave a door open" }.get(str(s.get("creed", "")), "unspoken"))
+	lines.append("Your creed: " + { "guest": "their world, their answer", "guardian": "people in danger come first", "bridge": "tell the people it falls on" }.get(str(s.get("creed", "")), "unspoken"))
 	lines.append("Codex entries: %d of %d" % [s.get("j", []).size(), journal().size()])
 	return { "cards": c, "lines": lines }
