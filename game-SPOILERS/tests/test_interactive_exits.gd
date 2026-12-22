@@ -66,7 +66,7 @@ func run() -> void:
 		g._hint(2)
 		check(str(g.nodes["_hint"]["t"]) == hint, "Exact hint mixed in unrelated story directions on " + cond)
 		g._end_dialog()
-	check(places == 16 and returns == 6, "The hatch serves sixteen places and six return visits (%d, %d)" % [places, returns])
+	check(places == 17 and returns == 6, "The hatch serves seventeen places and six return visits (%d, %d)" % [places, returns])
 	# In flight the hatch is sealed, but the ladder-well still leads below.
 	g.S["loc"] = "space"
 	g.S["launched"] = true
