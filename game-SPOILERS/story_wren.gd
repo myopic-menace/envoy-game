@@ -29,7 +29,11 @@ static func nodes() -> Dictionary:
 	n["ewr_table"] = { "branch": tb }
 	n["sup_table"] = { "who": "sys", "t": "The galley table seats four. It has only ever needed to seat one, and a robot who says it does not sit.", "to": "" }
 	n["sup_table_m"] = { "who": "sys", "t": "The galley table seats four. It needs two now, and a robot who says it does not sit. Maren's chair is the one with the cushion. She brought the cushion.", "to": "" }
-	n["sup_set"] = { "who": "sys", "t": "Two places are laid at the galley table. Something is warming on the hob. Quill is standing beside it, very straight, the way it stands when it has been waiting and would like you not to know.", "ch": [
+	n["sup_set"] = { "branch": [["maren==home", "sup_set_m"], ["", "sup_set_1"]] }
+	n["sup_set_m"] = { "who": "sys", "t": "Three places are laid at the galley table. Something is warming on the hob. Maren has been told twice not to touch it, and is holding the spoon.", "ch": [
+		{ "t": "Sit down to supper.", "to": "sup_menu" },
+		{ "t": "Later.", "to": "" }] }
+	n["sup_set_1"] = { "who": "sys", "t": "Two places are laid at the galley table. Something is warming on the hob. Quill is standing beside it, very straight, the way it stands when it has been waiting and would like you not to know.", "ch": [
 		{ "t": "Sit down to supper.", "to": "sup_menu" },
 		{ "t": "Later.", "to": "" }] }
 	var mch := []
@@ -47,8 +51,8 @@ static func nodes() -> Dictionary:
 
 	# ---------- the galley's other pieces ----------
 	n["ewr_jars"] = { "branch": [["sup_sedge | sup_oum | sup_kiln | sup_halcyon | sup_gala | sup_verdance", "sup_jars2"], ["", "sup_jars1"]] }
-	n["sup_jars1"] = { "who": "sys", "t": "Spice jars: forty years of them, labelled in five different hands. The newest label is yours. It says '?'.", "to": "" }
-	n["sup_jars2"] = { "who": "sys", "t": "Spice jars: forty years of them, labelled in five different hands. The newest labels are yours. They have stopped being question marks.", "to": "" }
+	n["sup_jars1"] = { "who": "sys", "t": "Spice jars: eighty years of them, labelled in five different hands. The newest label is yours. It says '?'.", "to": "" }
+	n["sup_jars2"] = { "who": "sys", "t": "Spice jars: eighty years of them, labelled in five different hands. The newest labels are yours. They have stopped being question marks.", "to": "" }
 
 	# ---------- the alcove panel ----------
 	n["e_alcove"] = { "branch": [["earth_done & sup_line & !sup_line==name", "alc_5l"], ["earth_done", "alc_5"], ["sup_line & !sup_line==name", "alc_4l"], ["", "alc_4"]] }
@@ -69,8 +73,8 @@ static func nodes() -> Dictionary:
 	return n
 
 # A world's supper: dish -> reflection (by outcome) -> a small menu you can ask round.
-static func _menu(n: Dictionary, w: String, close: String) -> void:
-	n["sup_" + w + "_m"] = { "who": "sys", "t": "Supper goes on.", "ch": [
+static func _menu(n: Dictionary, w: String, close: String, on: String) -> void:
+	n["sup_" + w + "_m"] = { "who": "sys", "t": on, "ch": [
 		{ "t": "Did I get it right?", "to": "sup_" + w + "_r" },
 		{ "t": "What would the others have done? The four before me.", "to": "sup_" + w + "_o" },
 		{ "t": "Maren? You've been quiet.", "if": "maren==home", "to": "sup_" + w + "_mar" },
@@ -116,7 +120,7 @@ static func _sedge(n: Dictionary) -> void:
 		"Everyone lives. I keep that sentence at the top of the report, where it belongs. Underneath it, smaller, I've written 'it is nobody's', and I can't make myself delete it."], "to": x }
 	n["sup_sedge_x"] = { "branch": [["!sedge==flood & rill==left", "sup_sedge_rill"], ["!sedge==flood & rill==told & !tii_rill", "sup_sedge_rill"], ["", "sup_sedge_m"]] }
 	n["sup_sedge_rill"] = { "who": "quill", "t": "And three nights after we left, somebody knocked the pin out of gate three. The Tide House stood. The nursery's far wall didn't. I've put that in the report under both our names.", "to": "sup_sedge_m" }
-	_menu(n, "sedge", "You eat Lume's bread before it goes stale, which is the only way to eat it. 'The Ilu bake for the day,' Quill says. 'The Korr smoke for the decade. I've been trying to decide which one we are.'")
+	_menu(n, "sedge", "You eat Lume's bread before it goes stale, which is the only way to eat it. 'The Ilu bake for the day,' Quill says. 'The Korr smoke for the decade. I've been trying to decide which one we are.'", "The bread is going, and the fish will wait. Quill tops up a glass that did not need it.")
 	n["sup_sedge_r"] = { "branch": [
 		["sedge==shared & sedge_joint", "sup_sedge_r_j"], ["sedge==shared", "sup_sedge_r_s"], ["sedge==machine & sedge_asked", "sup_sedge_r_a"], ["sedge==machine & reg==left", "sup_sedge_r_l"],
 		["sedge==machine", "sup_sedge_r_p"], ["sedge==dry", "sup_sedge_r_d"], ["sedge==flood", "sup_sedge_r_f"], ["collapse", "sup_sedge_r_c"], ["", "sup_sedge_r_m"]] }
@@ -160,7 +164,7 @@ static func _oum(n: Dictionary) -> void:
 	n["sup_oum_kesh"] = { "who": "quill", "t": [
 		"The council broke up without deciding, and Factor Kesh understood that first. Half the village drinks from his filters now, a little dearer every season.",
 		"We weren't wrong. We weren't enough. I said that on the way out. I've had time since to think of a better sentence, and I haven't."], "to": "sup_oum_m" }
-	_menu(n, "oum", "You crack the salt lid. Quill watches the steam with professional interest. 'Lowtide eats at dusk, after the song,' it says. 'I timed this for dusk, ship's time. I didn't mention it in case it seemed sentimental. It is sentimental.'")
+	_menu(n, "oum", "You crack the salt lid. Quill watches the steam with professional interest. 'Lowtide eats at dusk, after the song,' it says. 'I timed this for dusk, ship's time. I didn't mention it in case it seemed sentimental. It is sentimental.'", "The salt lid sits on the edge of the plate. Neither of you is in a hurry.")
 	n["sup_oum_r"] = { "branch": [["oum==hood", "sup_oum_r1"], ["oum==own", "sup_oum_r2"], ["oum==dark", "sup_oum_r3"], ["oum==gift", "sup_oum_r4"], ["oum==hood_half", "sup_oum_r5"], ["oum==wrong", "sup_oum_r6"], ["", "sup_oum_r7"]] }
 	n["sup_oum_r1"] = { "who": "quill", "t": "Yes. I'm saying it plainly so you can't argue me out of it later.", "to": "sup_oum_m" }
 	n["sup_oum_r2"] = { "who": "quill", "t": "Right, and invisible. The best kind, and the hardest to report. I've written four drafts. The fifth just says 'they did it'.", "to": "sup_oum_m" }
@@ -198,7 +202,7 @@ static func _kiln(n: Dictionary) -> void:
 	n["sup_kiln_seal"] = { "who": "quill", "t": [
 		"You did exactly what Asha asked. You looked. The record is in her hall, under the lamp. The foundry was poured three days later, with speeches.",
 		"Somebody leaves beads at the foundry fence. You did what you were asked. I've been trying to decide if that was the most respectful thing we've done or the least, and I think it may be both."], "to": "sup_kiln_m" }
-	_menu(n, "kiln", "You eat. Quill does not make conversation, which for Quill is a kind of conversation. After a while it says: 'The bread is good. I wanted that on the record too.'")
+	_menu(n, "kiln", "You eat. Quill does not make conversation, which for Quill is a kind of conversation. After a while it says: 'The bread is good. I wanted that on the record too.'", "The bread is still warm. The schoolbook page lies where Quill put it.")
 	n["sup_kiln_r"] = { "branch": [["kiln==names", "sup_kiln_r1"], ["kiln==reading", "sup_kiln_r2"], ["kiln==alone", "sup_kiln_r3"], ["kiln==year", "sup_kiln_r4"], ["kiln==assembly", "sup_kiln_r5"], ["kiln==exodus", "sup_kiln_r6"], ["", "sup_kiln_r7"]] }
 	n["sup_kiln_r1"] = { "who": "quill", "t": "I don't think 'right' is a word Kiln has room for. It was true, and it was theirs, and it was the best version of a terrible thing. I'd do it again with you.", "to": "sup_kiln_m" }
 	n["sup_kiln_r2"] = { "who": "quill", "t": "It was true. Truth with nobody to hold it is heavy. Anvil is holding it now, badly, and better than not at all.", "to": "sup_kiln_m" }
@@ -230,7 +234,7 @@ static func _halcyon(n: Dictionary) -> void:
 	n["sup_hal_fail"] = { "who": "quill", "t": [
 		"Twelve grey buoys in a ring. We had the translation, and not their trust, and we asked for something that needed it. When it fell through, the buoys were what was left.",
 		"Every child came home that first night. The song asked for eleven more nights, and then stopped asking. I've filed it under my name as well as yours. I meant that."], "to": "sup_halcyon_m" }
-	_menu(n, "halcyon", "The noodles are long, and you have been told it is rude to bite them, so supper takes a while. 'They eat slowly so the song can catch up,' Quill says. 'I made that up. It ought to be true.'")
+	_menu(n, "halcyon", "The noodles are long, and you have been told it is rude to bite them, so supper takes a while. 'They eat slowly so the song can catch up,' Quill says. 'I made that up. It ought to be true.'", "You wind up another noodle. Somewhere under the floor the ship is holding one long low note.")
 	n["sup_halcyon_r"] = { "branch": [["halcyon==duet", "sup_hal_r1"], ["halcyon==bridge", "sup_hal_r2"], ["h_silence==asked", "sup_hal_r3"], ["", "sup_hal_r4"]] }
 	n["sup_hal_r1"] = { "who": "quill", "t": "Yes. And I'd like it noted that a robot said so about a song.", "to": "sup_halcyon_m" }
 	n["sup_hal_r2"] = { "who": "quill", "t": "Yes, with the ropes. Without the ropes I'd have said no. That's the whole of it, really.", "to": "sup_halcyon_m" }
@@ -259,7 +263,7 @@ static func _gala(n: Dictionary) -> void:
 	n["sup_gala_lost"] = { "who": "quill", "t": [
 		"The Meridian's flag beside the boundary stone, taller than the stone. Fair wages, in writing. A number painted over every door.",
 		"Every rule was followed. I checked. I've been checking again tonight, as though it might come out differently. It doesn't. That's the thing about rules."], "to": "sup_gala_m" }
-	_menu(n, "gala", "The stew is extraordinary. Quill watches you eat it and straightens its rosette. 'There was one entrant,' it says, unprompted. 'I've decided it still counts.' It says this whenever the rosette comes up. The rosette comes up a lot.")
+	_menu(n, "gala", "The stew is extraordinary. Quill watches you eat it and straightens its rosette. 'There was one entrant,' it says, unprompted. 'I've decided it still counts.' It says this whenever the rosette comes up. The rosette comes up a lot.", "There is more stew. There is, it turns out, a great deal more stew.")
 	n["sup_gala_r"] = { "branch": [["gala==rules", "sup_gala_r1"], ["gala==own", "sup_gala_r2"], ["gala==champion", "sup_gala_r3"], ["gala==lease", "sup_gala_r4"], ["", "sup_gala_r5"]] }
 	n["sup_gala_r1"] = { "who": "quill", "t": "Yes. And it was funny, which right things very rarely manage.", "to": "sup_gala_m" }
 	n["sup_gala_r2"] = { "who": "quill", "t": "Yes. Beside them, not in front. I'm going to steal that for whoever comes after you.", "to": "sup_gala_m" }
@@ -286,7 +290,7 @@ static func _verdance(n: Dictionary) -> void:
 	n["sup_vd_clear"] = { "who": "quill", "t": [
 		"Not persons. The camp struck in ninety days, plot seven gridded, one tree left standing for a datum, and a heap of river stones at its foot.",
 		"Eleven findings before this one said the same, and nobody went back to check. I've added a note to the twelfth. I'd like it to be the last one that needs the note."], "to": "sup_verdance_m" }
-	_menu(n, "verdance", "The loaf is dense and good. When you break it there is a pressed flower inside, nine-petalled. Quill looks at it for a long moment. 'Bao,' it says, which seems to be the whole sentence.")
+	_menu(n, "verdance", "The loaf is dense and good. When you break it there is a pressed flower inside, nine-petalled. Quill looks at it for a long moment. 'Bao,' it says, which seems to be the whole sentence.", "Crumbs, and a small light on over the table. Quill has turned the others down.")
 	n["sup_verdance_r"] = { "branch": [["verdance==recognised & vd_shaky", "sup_vd_r2"], ["verdance==recognised", "sup_vd_r1"], ["verdance==stay", "sup_vd_r3"], ["", "sup_vd_r4"]] }
 	n["sup_vd_r1"] = { "who": "quill", "t": "Yes. And earned, which mattered more there than anywhere we've been.", "to": "sup_verdance_m" }
 	n["sup_vd_r2"] = { "who": "quill", "t": "Right, and not finished. Which describes most of what I've filed with your name on it. I mean that kindly.", "to": "sup_verdance_m" }

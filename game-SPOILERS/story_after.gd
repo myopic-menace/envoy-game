@@ -27,6 +27,15 @@ const RV_MAPS := {
 	"verdance": ["fern", "comms", "lab", "quarters", "mess", "vtent", "wild", "hide", "canopy"],
 }
 
+const RV_HATCH := {
+	"sedge": "The boarding hatch. River air, and two cities' worth of bells, not quite together. Nobody is waiting outside. That is, you remind yourself, the point.",
+	"oum": "The boarding hatch. Salt on the wind. Somebody small has left a shell on the bottom step, and gone away again.",
+	"kiln": "The boarding hatch. The frost on it is black with ash. Nobody has come to meet you, and nobody has come to stop you.",
+	"halcyon": "The boarding hatch. The whole deck tilts, a very little, and tilts back. You find you have missed it.",
+	"gala": "The boarding hatch. You can hear the Fair through the hull. It appears to be arguing with itself, and enjoying it.",
+	"verdance": "The boarding hatch. Wet leaves, warm earth, and no footprints but your own from the last time.",
+}
+
 const RV_WALK := {
 	"sedge": [["Walk into Lume.", "!warp:lume,51,47.3,d", ""]],
 	"oum": [["Walk into Lowtide.", "!warp:lowtide,32,50.3,d", ""]],
@@ -113,7 +122,7 @@ static func nodes() -> Dictionary:
 		"oum": ["Oum. Nine days. They have not written. I take that as either very good or not good at all. We shall see which.", "oum_arrival"],
 		"kiln": ["Kiln. Fourteen days. Nobody there asked us back, Ambassador. I mention it so that we arrive knowing it.", "kiln_arrival"],
 		"halcyon": ["Halcyon Deep. Twelve days. I have kept a recording, you know. I play it in the alcove. Quietly.", "halcyon_arrival"],
-		"gala": ["Gala. Six days. I have been asked to bring my rosette. It was put strongly.", "gala_arrival"],
+		"gala": ["Gala. Six days. The Fair is over for thirty years, so naturally it is still going. They are calling it 'practice'. I have been asked to bring my rosette.", "gala_arrival"],
 		"verdance": ["Verdance. Sixteen days. No ruling is required of you this time. I checked the wording.", "verdance_arrival"] }
 	for w in WORLDS:
 		n["rv_go_" + w] = { "who": "quill", "t": go[w][0], "ch": [
@@ -123,14 +132,14 @@ static func nodes() -> Dictionary:
 		for wk in RV_WALK[w]:
 			hch.append({ "t": wk[0], "if": wk[2], "to": wk[1] })
 		hch.append({ "t": "Stay aboard.", "to": "" })
-		n["rv_hatch_" + w] = { "who": "sys", "t": "The boarding hatch. Nobody is waiting outside. That is, you remind yourself, the point.", "ch": hch }
+		n["rv_hatch_" + w] = { "who": "sys", "t": RV_HATCH[w], "ch": hch }
 	n["rv_helm"] = { "who": "quill", "t": "Shall we go, Ambassador? Nobody will mind. Nobody asked us to come.", "ch": [
 		{ "t": "Lift off.", "set": ["loc=space"], "to": "rv_left" },
 		{ "t": "Stay a while.", "to": "" }] }
 	n["rv_left"] = { "who": "sys", "bg": "space_transit", "t": "The Wren climbs. Nobody waves; nobody was asked to. It is, you think, the most ordinary departure of your career. You find you like it.", "to": "" }
 	n["rv_starmap"] = { "who": "sys", "t": "The star map. The light for this world is steady. You are standing on it.", "to": "" }
 	n["rv_comms"] = { "who": "sys", "t": "The long-range set. Nothing urgent. A weather report, in a language you can nearly read now.", "to": "" }
-	n["rv_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["rv_qs"] = { "who": "quill", "t": "Ambassador. I have no itinerary. I made one, from habit, and then I deleted it.", "ch": [
 		{ "t": "What should I do here?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["rv_plot"] = { "who": "sys", "t": "Open ground, a little apart. Nothing is built here. Nothing has been asked for.", "to": "" }
@@ -169,7 +178,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Build it.", "if": "opa_sedge & opy_sedge & !op_sedge", "set": ["op_sedge"], "to": "rv_found" },
 		{ "t": "Still here. Still wrong about the river?", "if": "!maren==home", "to": "rv_m_sedge_w" },
 		{ "t": "I only came to look at reeds.", "to": "" }] }
-	n["rv_m_sedge_w"] = { "who": "maren", "t": "Still here. Less wrong, annually. Tell that floating kettle of yours I got its message. All six years of them.", "to": "" }
+	n["rv_m_sedge_w"] = { "who": "maren", "t": "Still here. Less wrong, annually. Tell that floating kettle of yours I got its messages. All of them. It could have come to the door.", "to": "" }
 	n["rv_ask_sedge"] = { "branch": [["sedge==shared", "rv_yes_sedge"], ["sedge==machine", "rv_yes_sedge"], ["", "rv_no_sedge"]] }
 	n["rv_yes_sedge"] = { "who": "maren", "set": ["opy_sedge"], "t": "There's been an ambassador living on this river for thirty years, unofficially. Me. An outpost would make me official. I'd hate that. ...They said yes, both cities. In writing. Separately. In the same words.", "to": "" }
 	n["rv_no_sedge"] = { "who": "maren", "t": "I asked them for you. No. One city because you failed it. The other because it would rather not be reminded how it won. Leave it. I'm outpost enough.", "to": "" }
@@ -207,7 +216,8 @@ static func nodes() -> Dictionary:
 	n["rv_a_kiln2"] = { "who": "sys", "bg": "sealed", "set": ["loc=r_kiln", "rv_kiln"], "t": "Anvil. Where the Glass Field was, there is a foundry, lit orange, working three shifts.", "to": "" }
 	n["rv_a_kiln3"] = { "who": "sys", "bg": "kiln_arrival", "set": ["loc=r_kiln", "rv_kiln", "rv_kiln_gone"], "t": "Anvil. The tunnels under the highlands are empty. Somebody has swept them.", "to": "" }
 	n["rv_a_kiln4"] = { "who": "sys", "bg": "glass_field", "set": ["loc=r_kiln", "rv_kiln"], "t": "Anvil. The Glass Field is still there. So is the fence around it.", "to": "" }
-	n["erv_kiln_a"] = { "branch": [["rv_met_kiln", "rv_hub_kiln"], ["kiln==names", "rv_m_kiln1"], ["kiln==sealed", "rv_m_kiln2"], ["kiln==exodus", "rv_m_kiln3"], ["kiln==assembly", "rv_m_kiln5"], ["kiln==year", "rv_m_kiln6"], ["", "rv_m_kiln4"]] }
+	n["erv_kiln_a"] = { "branch": [["rv_met_kiln", "rv_hub_kiln"], ["kiln==names", "rv_m_kiln1"], ["kiln==sealed", "rv_m_kiln2"], ["kiln==exodus", "rv_m_kiln3"], ["kiln==assembly", "rv_m_kiln5"], ["kiln==year", "rv_m_kiln6"], ["kiln==alone", "rv_m_kiln7"], ["", "rv_m_kiln4"]] }
+	n["rv_m_kiln7"] = { "who": "asha", "set": ["rv_met_kiln"], "t": "They gave us houses. Warm ones. They are very kind, and they do not ask. I walk out here every day, to be where I chose to be. You may stand beside me. I have not forgiven you. Both of those are true.", "to": "rv_hub_kiln" }
 	n["rv_m_kiln1"] = { "who": "asha", "set": ["rv_met_kiln"], "t": "They walk the line and read it aloud. Children, mostly. They get the old names wrong. I correct them. It is the best work I have ever had.", "to": "rv_hub_kiln" }
 	n["rv_m_kiln2"] = { "who": "asha", "set": ["rv_met_kiln"], "t": "You did what I asked. You saw. It is under a foundry floor now, and in your record, and in me. Three places. It used to be one.", "to": "rv_hub_kiln" }
 	n["rv_m_kiln3"] = { "who": "asha", "set": ["rv_met_kiln"], "t": "The others are safe, and far, and somebody else's guests. I came back. Somebody must be standing here on the day they finally cut the glass.", "to": "rv_hub_kiln" }
@@ -221,7 +231,7 @@ static func nodes() -> Dictionary:
 	n["rv_m_kiln_s"] = { "who": "asha", "t": "Then stand. It is what a witness does, after.", "to": "" }
 	n["rv_ask_kiln"] = { "branch": [["kiln==names", "rv_yes_kiln"], ["", "rv_no_kiln"]] }
 	n["rv_yes_kiln"] = { "who": "asha", "set": ["opy_kiln"], "t": "Not here. Not on this ground. In Anvil. On the square, where they must walk past it every morning. Then yes.", "to": "" }
-	n["rv_no_kiln"] = { "who": "asha", "t": "No. No more houses on this ground, built by people who mean well. You of all people know what was the first one.", "to": "" }
+	n["rv_no_kiln"] = { "who": "asha", "t": "No. No more houses on this ground, built by people who mean well. You of all people know what the first one was.", "to": "" }
 	n["erv_kiln_b"] = { "who": "luma", "t": "I've seen the sky fourteen times now. I'm counting. It's different every time. Is that normal? Nobody will tell me if that's normal.", "to": "" }
 
 
@@ -244,13 +254,13 @@ static func nodes() -> Dictionary:
 
 
 	n["rv_arr_gala"] = { "branch": [["gala==rules", "rv_a_gala1"], ["gala==own", "rv_a_gala1"], ["gala==champion", "rv_a_gala2"], ["", "rv_a_gala3"]] }
-	n["rv_a_gala1"] = { "who": "sys", "bg": "ribbons", "set": ["loc=r_gala", "rv_gala"], "t": "The Thousand-Stall Fair. At the Ledger there is a step-stool now, bolted down, with an amendment of its own.", "to": "" }
+	n["rv_a_gala1"] = { "who": "sys", "bg": "ribbons", "set": ["loc=r_gala", "rv_gala"], "t": "The Fair, between Fairs: half the stalls, twice the noise. At the Ledger there is a step-stool now, bolted down, with an amendment of its own.", "to": "" }
 	n["rv_a_gala2"] = { "who": "sys", "bg": "opening_parade", "set": ["loc=r_gala", "rv_gala"], "t": "The Fair. A painted board at the gate shows a very tall figure holding up a very small one. It is not a good likeness of either.", "to": "" }
 	n["rv_a_gala3"] = { "who": "sys", "bg": "gala_arrival", "set": ["loc=r_gala", "rv_gala"], "t": "The Fair. Over Nim Canyon flies a neat blue-and-gold pennant. Rent day is the first of the month.", "to": "" }
 	n["erv_gala_a"] = { "branch": [["rv_met_gala", "rv_hub_gala"], ["gala==rules", "rv_m_gala1"], ["gala==own", "rv_m_gala2"], ["gala==champion", "rv_m_gala3"], ["", "rv_m_gala4"]] }
 	n["rv_m_gala1"] = { "who": "tik", "set": ["rv_met_gala"], "t": "Amendment eleven thousand and one: 'A signatory may stand on something.' We wrote it. We SIGNED it. Standing on something.", "to": "rv_hub_gala" }
 	n["rv_m_gala2"] = { "who": "tik", "set": ["rv_met_gala"], "t": "We won it ourselves. Now the young ones enter everything. Dot came ninth in the skiff race. Out of nine. She is insufferable about it.", "to": "rv_hub_gala" }
-	n["rv_m_gala3"] = { "who": "tik", "set": ["rv_met_gala"], "t": "You won for us. Every year they ask where our champion is. We say: coming. We have begun to wonder what we shall say the year after that.", "to": "rv_hub_gala" }
+	n["rv_m_gala3"] = { "who": "tik", "set": ["rv_met_gala"], "t": "You won for us. The little ones ask where our champion is. We say: coming. There are thirty years to go. We have begun to wonder what we shall say in the twenty-ninth.", "to": "rv_hub_gala" }
 	n["rv_m_gala4"] = { "who": "tik", "set": ["rv_met_gala"], "t": "We pay Factor Vesh for a wall our grandmothers dug. He is embarrassed. He has lowered the rent. We would rather he had not been kind.", "to": "rv_hub_gala" }
 	n["rv_hub_gala"] = { "who": "tik", "t": "Bend down. No. Further. There.", "ch": [
 		{ "t": "Would the Fair have an outpost of ours?", "if": "!opa_gala", "set": ["opa_gala"], "to": "rv_ask_gala" },
@@ -326,7 +336,7 @@ static func nodes() -> Dictionary:
 	n["mf_kept"] = { "who": "sys", "bg": "station_varr", "t": "You stand at the back and say nothing. The lot goes for three times its estimate, because you were there. Maris returns your paper afterwards, torn neatly in two. 'Paid,' she says. 'I am sorry it was that.'", "to": "" }
 	n["mf_ref"] = { "who": "sys", "bg": "station_varr", "t": "Your paper comes back uncancelled, with a second sheet: a public notice that the word of Earth's ambassador is 'subject to review'. Thessaly sends one line. 'I would have refused too. It cost me more.'", "to": "" }
 	n["mf_obj"] = { "who": "sys", "bg": "station_varr", "t": "You attend. You stand up. The sale is void. So is your word, at the Exchange, for good. Across the room a clerk with too many ledgers catches your eye and, very slightly, bows.", "to": "" }
-	n["ms_music"] = { "who": "sys", "t": "The Wren's player: a brass dial and forty years of other people's taste. It plays until you leave the deck.", "ch": [
+	n["ms_music"] = { "who": "sys", "t": "The Wren's player: a brass dial and eighty years of other people's taste. It plays until you leave the deck.", "ch": [
 		{ "t": "The ship's own hum.", "set": ["mus:ship"], "to": "" },
 		{ "t": "Earth: the Academy lawns.", "set": ["mus:earth"], "to": "" },
 		{ "t": "Sedge: the delta city.", "if": "sedge_done", "set": ["mus:lume"], "to": "" },
@@ -391,7 +401,7 @@ static func nodes() -> Dictionary:
 	n["rvx_cit3_n"] = { "who": "ilu", "t": "The blue barge went downriver the week after you left. The trader said he'd be back. Varr say that. They mean it, which is worse.", "to": "" }
 	n["rvx_barge"] = { "who": "sys", "t": "The mooring posts where the blue barge used to tie up. Somebody has hung a shell lantern on one.", "to": "" }
 	n["rvx_k3"] = { "branch": [["sedge==dry", "rvx_k3_d"], ["sedge==meridian", "rvx_k3_v"], ["", "rvx_k3_f"]] }
-	n["rvx_k3_f"] = { "who": "korr", "t": "I set the last stone of the weir. Now it stands open, and in summer Ilu children dive off it. I find I no longer mind the downstream side.", "to": "" }
+	n["rvx_k3_f"] = { "who": "korr", "t": "I set the last stone of the weir. Now the gates stand open, and in summer Ilu children dive off it. I find I no longer mind the downstream side.", "to": "" }
 	n["rvx_k3_d"] = { "who": "korr", "t": "I set the last stone. It holds. I still do not like to stand on the downstream side.", "to": "" }
 	n["rvx_k3_v"] = { "who": "korr", "t": "I set the last stone of that weir. A Varr set the last lock. There is a meter house on it now that ticks.", "to": "" }
 	n["rvx_dagh"] = { "branch": [["sedge==shared", "rvx_dagh_s"], ["sedge==meridian", "rvx_dagh_v"], ["", "rvx_dagh_n"]] }
@@ -442,7 +452,7 @@ static func nodes() -> Dictionary:
 	n["rvx_so_b"] = { "who": "sorrel", "t": "I count them down the ladder every morning, and Tuck counts them up. We've never once had a different number. He still checks twice.", "to": "" }
 	n["rvx_so_s"] = { "who": "sorrel", "t": "Nobody goes down any more. I still wear the kelp. It doesn't glow now. I wear it anyway.", "to": "" }
 	n["rvx_orlo"] = { "branch": [["halcyon==silence & !h_silence==asked", "rvx_or_b"], ["halcyon==silence", "rvx_or_q"], ["", "rvx_or_g"]] }
-	n["rvx_or_b"] = { "who": "orlo", "t": "The buoys work exactly as advertised. I switch them on myself each season, and then I stand at the rail for a while. I haven't sold anything at that rail in a year.", "to": "" }
+	n["rvx_or_b"] = { "who": "orlo", "t": "The buoys work exactly as advertised. I switch them on myself each season, and then I stand at the rail for a while. I haven't sold a thing at that rail since.", "to": "" }
 	n["rvx_or_q"] = { "who": "orlo", "t": "No buoys needed, it turns out. It was asked, and it kept its word. I'm out of a contract and oddly glad about it. Don't tell my office.", "to": "" }
 	n["rvx_or_g"] = { "who": "orlo", "t": "I sell bells now. Small ones, for children's harnesses. The margin is terrible. The demand is extraordinary.", "to": "" }
 	n["rvx_auren1"] = { "branch": [["halcyon==duet", "rvx_a1_d"], ["halcyon==bridge", "rvx_a1_b"], ["", "rvx_a1_s"]] }
@@ -492,7 +502,7 @@ static func nodes() -> Dictionary:
 	n["rvx_ime_c"] = { "who": "ime", "t": "I still teach 'chose'. Some days I say the word more quietly than others. The beads are still on the shelf at home.", "to": "" }
 	n["rvx_coss"] = { "branch": [["k_order", "rvx_coss_o"], ["", "rvx_coss_s"]] }
 	n["rvx_coss_o"] = { "who": "coss", "t": "The Order is under glass by the door now. People come in and read it. I sit beside it. Somebody should.", "to": "" }
-	n["rvx_coss_s"] = { "who": "coss", "t": "The sealed shelf is still sealed. I dust it. For forty years I dusted it without thinking. I think now.", "to": "" }
+	n["rvx_coss_s"] = { "who": "coss", "t": "The sealed shelf is still sealed. I dust it. For sixty years I dusted it without thinking. I think now.", "to": "" }
 	n["rvx_surveyor"] = { "branch": [["kiln==names", "rvx_sur_n"], ["kiln==year", "rvx_sur_y"], ["", "rvx_sur_r"]] }
 	n["rvx_sur_n"] = { "who": "vey2", "t": "Mind the cuts! Every one's a name. I came out here to level this field. Now I check the spelling.", "to": "" }
 	n["rvx_sur_y"] = { "who": "vey2", "t": "The stakes are still in. Nobody's pulled them and nobody's poured. I come out and count them, mornings. Same number every time.", "to": "" }

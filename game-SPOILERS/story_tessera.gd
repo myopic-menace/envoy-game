@@ -48,7 +48,7 @@ static func nodes() -> Dictionary:
 	n["tz_helm"] = { "who": "quill", "t": "I don't think we can leave it like this, Ambassador. I don't know what 'like this' is. That is rather the difficulty.", "to": "" }
 	n["tz_starmap"] = { "who": "sys", "t": "The star map has no light for Tessera. Nobody here ever asked for anything. Quill has drawn three small peaks, and has not added a name.", "to": "" }
 	n["tz_comms"] = { "who": "sys", "t": "The long-range set. Nothing. Twenty-six days from anyone. Even the lag has given up.", "to": "" }
-	n["tz_qs"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["tz_qs"] = { "who": "quill", "t": "Ambassador. One of the small ones has polished me. I didn't like to object.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 
@@ -87,7 +87,7 @@ static func nodes() -> Dictionary:
 	n["etz_centre"] = { "who": "sys", "t": "The centre of the great garden. A raw socket, where something round was sawn out of the stone. The innermost ring has gone brown. A small machine waters it every hour, as though more water were the trouble.", "to": "tz_ce_2" }
 	n["tz_ce_2"] = { "branch": [["mr_wynn", "tz_ce_wynn"], ["exchange_done", "tz_ce_lot"], ["", ""]] }
 	n["tz_ce_wynn"] = { "who": "quill", "t": "Wynn's saw, Ambassador. A reactor coil on a drifter station. Heat for six hundred people. I have been trying to decide what I think, and I find that I can't.", "to": "" }
-	n["tz_ce_lot"] = { "who": "quill", "t": "Lot 9, Ambassador. 'Glass, spiral-cut, dark. Origin: Tessera.' This is where it was origin.", "to": "" }
+	n["tz_ce_lot"] = { "who": "quill", "t": "Lot 9, Ambassador. 'Glass, spiral-cut, dark. Origin: Tessera.' I had been thinking of that as a word on a label.", "to": "" }
 	n["etz_child"] = { "who": "sys", "t": "A very small table. Four wooden animals, set out in a row. They have been set out every morning. The paint is worn off them by handling, and none of the hands was a child's.", "to": "" }
 	n["etz_petals"] = { "who": "sys", "t": "A very small, very neat pile of petals. As you watch, one more falls from the tree. Something comes out of a doorway at once.", "to": "" }
 	n["etz_blanket"] = { "who": "sys", "t": "A bench, with a blanket folded on it. The blanket is warm. Something keeps it warm, and folds it again, in case.", "to": "" }
@@ -142,7 +142,7 @@ static func nodes() -> Dictionary:
 	n["tz_h_2"] = { "branch": [["ea_set", "tz_h_none"], ["frag_lot", "tz_h_has"], ["frag_quiet", "tz_h_has"], ["frag_oum", "tz_h_has"], ["frag_gone", "tz_h_none"], ["has_relic", "tz_h_has"], ["", "tz_h_none"]] }
 	n["tz_h_has"] = { "who": "quill", "set": ["tz_canmend"], "t": "Your pocket is warm, Ambassador. What you are carrying was cut from a thing like this. Possibly from this.", "to": "tz_h_ch" }
 	n["tz_h_none"] = { "who": "quill", "t": "We have nothing to put in it, Ambassador. What we carried has gone home already. I find that I don't regret it. I only note it.", "to": "tz_h_ch" }
-	n["tz_h_ch"] = { "who": "tkeeper", "t": "So. You are the first to come. I will ask you what I would have asked them. What should I do?", "ch": [
+	n["tz_h_ch"] = { "who": "tkeeper", "t": "So. You came, and you sat, and you asked. I will ask you what I would have asked them. What should I do?", "ch": [
 		{ "t": "Listen again. I have a piece of it. Take it.", "if": "tz_canmend", "set": ["tz_out=wait", "tz_who=you"], "to": "tz_o_wait" },
 		{ "t": "Stop. They are not coming back. You may rest.", "set": ["tz_out=rest", "tz_who=you"], "to": "tz_o_rest" },
 		{ "t": "Keep the lamps lit. We'll send people to live here.", "set": ["tz_out=stay", "tz_who=you"], "to": "tz_o_stay" },
@@ -184,7 +184,7 @@ static func ending(_w: String, s: Dictionary) -> Dictionary:
 	elif o == "stay":
 		c.append(["sys", "The first families land within the year. The houses are ready. The channels run. No child on Tessera carries water. Before they left Earth, the rim of the relic was read aloud to them. They agreed that it was very wise.", "tessera_arrival"])
 	elif o == "asked":
-		c.append(["sys", "Nobody knows what the Keeper decided. Sefa asked that the charts carry no heading for Tessera, and to its own surprise the Service agreed. Some evenings you think of a table, and of somebody tall sitting down at it.", "the_table"])
+		c.append(["sys", "Nobody knows what the Keeper decided. Sefa asked that the charts carry no heading for Tessera, and to everyone's surprise nobody argued. Some evenings you think of a table, and of somebody tall sitting down at it.", "the_table"])
 	else:
 		c.append(["sys", "Tessera goes on as it was. Every evening a table is laid for people who are not coming, with two places at the end now, turned the right way up. Nobody was asked to do that. You have decided not to mind.", "the_empty_city"])
 	c.append(["sys", "Sefa's report on Tessera runs to one page. The last line is not in the book. 'When they ask you to go, go. When nobody asks: ask.'", "campus_dawn"])

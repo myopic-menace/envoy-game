@@ -30,10 +30,10 @@ static func journal() -> Dictionary:
 		"p_sisi": { "cat": "People", "world": "Sedge", "title": "Sisi", "text": "An Ilu child, one year old, into everything. Orrin's best friend. Her mother was Orrin's best friend too, and her grandmother before that." },
 		"p_wen": { "cat": "People", "world": "Sedge", "title": "Old Wen", "text": "Sixteen: impossibly old for an Ilu. Fishes the west bank. Knows the whole flood song, which almost nobody has time to learn." },
 		"p_baru": { "cat": "People", "world": "Sedge", "title": "Archivist Baru", "text": "Keeper of the Long Archive: thirty-one centuries of flood tallies cut in slate. Kindly, dusty, and unwilling to let you say what the count doesn't." },
-		"p_dagh": { "cat": "People", "world": "Sedge", "title": "Keeper Dagh", "text": "Keeper of the sluices. A hundred years old, most of them spent beside five wheels. Stubborn the way a wall is stubborn." },
+		"p_dagh": { "cat": "People", "world": "Sedge", "title": "Keeper Dagh", "text": "Keeper of the sluices. A hundred years old, forty of them spent beside five wheels. Stubborn the way a wall is stubborn." },
 		"p_hesk": { "cat": "People", "world": "Sedge", "title": "Elder Hesk", "text": "One of the Korr who signed the Water Accord with Maren Ostrow. All the Ilu who signed it are long dead. Hesk remembers their names." },
 		"a_regulator": { "cat": "Artifacts", "world": "Sedge", "title": "The Regulator", "text": "A machine of spiral glass at the river's source, older than either city. It has pulsed the floods every 412 days for at least three thousand years, and it is running down. It has a socket the size of a thumb." },
-		"r_accord": { "cat": "Records", "world": "Sedge", "title": "The Water Accord", "text": "Written by Ambassador Ostrow. Hathe may build a measuring weir; the floods are guaranteed 'for the lifetime of the signers'. The Ilu signers were all dead within twelve years. The Korr signers are all alive. When the weir was finished, five years ago, nothing in the Accord stopped Hathe closing it." },
+		"r_accord": { "cat": "Records", "world": "Sedge", "title": "The Water Accord", "text": "Written by Ambassador Ostrow. Hathe may finish its measuring weir; the floods are guaranteed 'for the lifetime of the signers'. The Ilu signers were all dead within twelve years. The Korr signers are all alive. When the weir was finished, five years ago, nothing in the Accord stopped Hathe closing it." },
 		"r_count": { "cat": "Records", "world": "Sedge", "title": "The Long Count", "text": "Hathe's flood record. 412 days between floods, without variation, for twenty-six centuries. Sixty-one years ago it began to wander. The Measurers extended the curve: in about eighty years, no floods at all. They began the weir the next spring." },
 		"r_song": { "cat": "Records", "world": "Sedge", "title": "The Flood Song", "text": "'Four hundred sleeps and twelve, the water keeps its word.' An Ilu counting song with a verse for every flood anyone remembers, and many nobody does. It takes most of an afternoon. For an Ilu, that is a real gift of time." },
 		"r_sayings": { "cat": "Records", "world": "Sedge", "title": "Sayings of the river", "text": "Ilu: 'Plant reeds for yourself, mangroves for strangers.' 'A long story is a kind of theft.'  Korr: 'Measure twice a century.' 'The young are always right, briefly.'" },
@@ -113,7 +113,7 @@ static func nodes() -> Dictionary:
 	n["q_s_first"] = { "who": "quill", "set": ["sedge_q1"], "t": [
 		"Two things. The Speaker is in the big round hall to the north. The Ilu do not queue, so walk in.",
 		"And Ambassador Ostrow's house is at the west end. The one with the telescope. She will pretend not to have seen us land."], "to": "" }
-	n["q_s_hub"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["q_s_hub"] = { "who": "quill", "t": "Go ahead, Ambassador. Quickly, if we're in Lume. As slowly as you like, if we're in Hathe.", "ch": [
 		{ "t": "Where should I go next?", "to": "_hint" },
 		{ "t": "What do you make of all this?", "to": "q_s_think" },
 		{ "t": "Help me with Dagh's wheels.", "if": "met_dagh & !sluice", "to": "q_gate" },
@@ -267,7 +267,7 @@ static func nodes() -> Dictionary:
 		{ "t": "That's a beautiful boat.", "to": "rill_boat" },
 		{ "t": "Gate three. Reed rope and a hardwood wedge. Your knots?", "if": "saw_jam", "to": "rill_caught" },
 		{ "t": "I've come to listen.", "to": "rill_listen" }] }
-	n["rill_listen"] = { "who": "rill", "t": "Then listen to this: I'm six. I've built eleven boats. None of them has ever been lifted off its stand by a flood, the way my mother's were. I launch them by hand. It isn't the same.", "ch": [
+	n["rill_listen"] = { "who": "rill", "t": "Then listen to this: I'm six. I've built nine boats. None of them has ever been lifted off its stand by a flood, the way my mother's were. I launch them by hand. It isn't the same.", "ch": [
 		{ "t": "That's a beautiful boat.", "to": "rill_boat" },
 		{ "t": "Gate three. Reed rope and a hardwood wedge. Your knots?", "if": "saw_jam", "to": "rill_caught" }] }
 	n["rill_boat"] = { "who": "rill", "t": [
@@ -311,8 +311,8 @@ static func nodes() -> Dictionary:
 		{ "t": "Quill never talks about you.", "if": "!maren_quill", "to": "maren_quill" },
 		{ "t": "I'll leave you to your charts.", "to": "" }] }
 	n["maren_accord"] = { "who": "maren", "set": ["j:r_accord"], "t": [
-		"Thirty years ago Hathe wanted a small weir, to measure the flow. Lume thought they'd steal the river. There were knives out on the ferry.",
-		"I wrote them an accord in one season. Hathe may build. The floods are guaranteed. Both cities signed. I was so proud I could hardly sleep.",
+		"When I came, Hathe had thirty years of wall across half the valley. To measure the flow, they said. Lume thought they'd steal the river. There were knives out on the ferry.",
+		"I wrote them an accord in one season. Hathe may finish. The floods are guaranteed. Both cities signed. I was so proud I could hardly sleep.",
 		"I'd made peace. I, personally. That should have been the warning."], "to": "maren_hub" }
 	n["maren_clause"] = { "who": "maren", "set": ["maren_clause"], "t": [
 		"...Yes. 'Guaranteed for the lifetime of the signers.' I thought that was generous. A lifetime! I was thinking of my own.",
@@ -391,7 +391,7 @@ static func nodes() -> Dictionary:
 	n["e_korr_4"] = { "who": "korr", "t": "The ferry-child tells me the same joke every year. Every few years it is a different child. The joke is improving. I expect to laugh within the century.", "to": "" }
 	n["e_clock"] = { "who": "sys", "t": "A water clock four times your height. Each bowl fills and tips into the next. The lowest bowl tips once a year, on Flood Day. It has not tipped in four years; a Korr with a ladle fills it by hand, embarrassed.", "to": "" }
 	n["e_mstatue"] = { "who": "sys", "t": "The First of the Measurers, in stone, with a measuring staff. The plinth reads: 'COUNT. THEN COUNT AGAIN. THEN SPEAK.' Someone small has hung a string of Ilu shells on the staff. Nobody has taken it down.", "to": "" }
-	n["e_weir_look"] = { "who": "sys", "t": "The weir. Five gates of green copper in a wall of fitted stone. Behind it the river stands still, deep and wide, a lake that was not here sixty years ago. Below it: a trickle.", "to": "" }
+	n["e_weir_look"] = { "who": "sys", "t": "The weir. Five gates of green copper in a wall of fitted stone. Behind it the river stands still, deep and wide, a lake that was not here five years ago. Below it: a trickle.", "to": "" }
 	n["e_basin"] = { "who": "sys", "t": "A copper basin fed by a channel from the reservoir. The water arrives one drop at a time. Children are told a wish made here comes true within three hundred years. Most of them wait to see.", "to": "" }
 	n["e_tally_stone"] = { "who": "sys", "t": "A tally stone. One cut for every year of the city, in ranks of five. Nine hundred and some. The newest cuts are sharp. The oldest have been re-cut so many times the stone is hollow there.", "to": "" }
 	n["e_tally_stone2"] = { "who": "sys", "t": "A tally stone for the dead of Hathe. It is not very full. Beside it, a second, smaller stone, added later: 'FRIENDS DOWNRIVER.' That one has been replaced eleven times for lack of room.", "to": "" }
@@ -418,7 +418,7 @@ static func nodes() -> Dictionary:
 	n["orrin_wait"] = { "who": "orrin", "t": "Did she get it? Not yet? That's all right. I'll count.", "to": "" }
 	n["orrin_bead"] = { "who": "orrin", "set": ["gift=3", "tk+1", "md:s_gift"], "t": [
 		"...",
-		"This was her grandmother's. She gave me my first bead, when I was thirty-eight. She said the same thing. 'Come and get the next one yourself.'",
+		"This was her grandmother's. She gave me my first bead, when I was thirty. She said the same thing. 'Come and get the next one yourself.'",
 		"I don't want any more beads. I want the same friend twice. Is that a thing an ambassador can ask for?"], "to": "" }
 	n["orrin_after"] = { "who": "orrin", "t": "I put it on the string. Then I took the whole string off and hung it on the Measurer's staff, where everyone has to look at it.", "to": "" }
 
@@ -426,8 +426,8 @@ static func nodes() -> Dictionary:
 	n["e_thond"] = { "branch": [["sedge", "thond_done"], ["met_tii & met_thond", "thond_ready"], ["met_thond", "thond_again"], ["", "thond_1"]] }
 	n["thond_1"] = { "who": "thond", "set": ["met_thond", "j:p_thond", "md:s_hathe", "m:s_listen"], "t": [
 		"Ambassador. I am Thond, First Measurer. You have come from Lume, so you have been told we are thieves. Sit. This will take the time it takes.",
-		"We keep a count of the floods. Thirty-one centuries of it. Sixty-one years ago the count began to falter. We extended the curve. In eighty years the floods stop. For forty years.",
-		"Without a full reservoir, the terraces die. Sixty thousand Korr. Most of them are alive today. Some are in this room. So we built a wall, and we are filling it."], "ch": [
+		"We keep a count of the floods. Thirty-one centuries of it. Sixty-one years ago the count began to falter. We extended the curve. In eighty years the floods stop. We have found no year in which they begin again.",
+		"A full reservoir buys us forty years to learn another way to live. Without it, the terraces die. Sixty thousand Korr. Most of them are alive today. Some are in this room. So we built a wall, and we are filling it."], "ch": [
 		{ "t": "May I see the Count for myself?", "set": ["tk+1"], "to": "thond_count" },
 		{ "t": "And the Ilu who go hungry in the meantime?", "to": "thond_ilu" },
 		{ "t": "Eighty years is a long way off.", "to": "thond_soon" }] }
@@ -446,7 +446,7 @@ static func nodes() -> Dictionary:
 	n["thond_wait"] = { "who": "thond", "t": "Good. That is what the second count is for.", "to": "" }
 	n["thond_done"] = { "who": "thond", "t": "It is spoken. We shall see what the count makes of it. I will be here.", "to": "" }
 	n["e_clerk"] = { "who": "korr", "t": "I am the Second Measurer's third clerk. I have held the post for seventy years. One hopes for advancement. One does not hurry it.", "to": "" }
-	n["e_tallywall"] = { "who": "sys", "t": "A wall of tallies: days since the last flood. The Measurers add a cut each dawn. The ranks run on, and on, past where any earlier count has ever needed to go. Fourteen hundred and some.", "to": "" }
+	n["e_tallywall"] = { "who": "sys", "t": "A wall of tallies: days since the last flood. The Measurers add a cut each dawn. The ranks run on, and on, past where any earlier count has ever needed to go. Seventeen hundred and some.", "to": "" }
 	n["e_cascade"] = { "who": "sys", "t": "A model of the river in copper pipe: snowline to delta, falling pool by pool. At the top, where the river should begin, the pipe simply comes out of the wall.", "to": "" }
 	n["e_seat"] = { "who": "sys", "t": "A stone seat, worn into the shape of a Korr by one Korr. A second, shallower hollow sits inside the first: their predecessor.", "to": "" }
 
@@ -546,7 +546,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Tell me what the Accord said.", "to": "hesk_accord" }] }
 	n["hesk_names"] = { "who": "hesk", "t": "Vess-Ola. Tii-Marn. Sisi-Tor, who laughed all through the signing. Wen-Ara, whose great-granddaughter fishes the west bank and is called old. Five more. I say them on Flood Day. I said them four times to an empty river.", "to": "hesk_accord" }
 	n["hesk_accord"] = { "who": "hesk", "set": ["ev_accord", "j:r_accord"], "t": [
-		"The Accord said: Hathe may build its weir. The floods are guaranteed for the lifetime of the signers. The human wrote that. We asked: all the signers? She said: of course.",
+		"The Accord said: Hathe may finish its weir. The floods are guaranteed for the lifetime of the signers. The human wrote that. We asked: all the signers? She said: of course.",
 		"The last Ilu signer died eighteen years ago. The weir was finished five years ago. We waited one more season, to be correct. Then we closed the gates. We kept every word."], "ch": [
 		{ "t": "Did you know what those words would mean?", "to": "hesk_knew" },
 		{ "t": "And nobody thought to ask the Ilu again?", "to": "hesk_wen" }] }
@@ -626,10 +626,10 @@ static func nodes() -> Dictionary:
 		{ "t": "Kiran. What would you do?", "to": "dais_kiran" }] }
 	n["dais_kiran"] = { "who": "kiran", "t": [
 		"Me? I'd fix it. Obviously. There are eggs. You told me about the eggs. I'd fix it and fly home and feel great for about a week.",
-		"Then I'd start wondering what else I'd just decided for forty thousand people I never met. Which is why they gave you the sash and me the mailbag."], "to": "dais_ch" }
+		"Then I'd start wondering what else I'd just decided for a whole river of people I never met. Which is why they gave you the sash and me the mailbag."], "to": "dais_ch" }
 	n["dais_none"] = { "who": "quill", "t": [
 		"Noted. The regulator continues to fail on schedule. Nothing down there is better than it was this morning, except that now there is someone who can tell them why, with the key in their pocket.",
-		"For what it's worth: three of my four would have pushed it in. I'm not saying which three."], "to": "" }
+		"For what it's worth: one of my four would have pushed it in before lunch. I'm not saying which one."], "to": "" }
 	n["dais_wake"] = { "who": "sys", "t": [
 		"The fragment drops into the socket as if it had been made for nothing else. The ring of light steadies. Strong. Strong. Strong.",
 		"In the glass walls the river brightens from the top down, pool by pool, all the way to the sea. Under your feet, a very long way down, water begins to move.",
@@ -782,7 +782,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Come home, Maren. Thirty years is enough.", "set": ["maren=home"], "to": "c_maren_home" },
 		{ "t": "I think you're still needed here.", "set": ["maren=stays"], "to": "c_maren_stay" }] }
 	n["c_maren_home"] = { "who": "maren", "bg": "sedge_weir", "t": "...Yes. All right. I'll want an hour to say goodbye, which in Lume is a state funeral. Q-11. Is my bunk still the one that rattles?", "to": "c_maren_home2" }
-	n["c_maren_home2"] = { "who": "quill", "bg": "sedge_weir", "t": "It rattles. I never fixed it. I told the next three ambassadors it couldn't be fixed. Welcome aboard, Ambassador Ostrow.", "to": "!end:sedge" }
+	n["c_maren_home2"] = { "who": "quill", "bg": "sedge_weir", "t": "It rattles. I never fixed it. Thirty years of maintenance crews have offered, and I told every one of them it couldn't be done. Welcome aboard, Ambassador Ostrow.", "to": "!end:sedge" }
 	n["c_maren_stay"] = { "who": "maren", "bg": "sedge_weir", "t": "Hah. Yes. I thought you'd say that; I'd have said it. Somebody ought to be here when it goes wrong who remembers how it started. Q-11. Keep the dent.", "to": "c_maren_stay2" }
 	n["c_maren_stay2"] = { "who": "quill", "bg": "sedge_weir", "t": "I intend to. You are still on my panel, Ambassador. I have decided that is not the same as being in the past.", "to": "!end:sedge" }
 	n["c_maren_shared"] = { "who": "maren", "bg": "sedge_shared", "set": ["maren=stays"], "t": [
@@ -819,7 +819,7 @@ static func ending(s: Dictionary) -> Dictionary:
 	var loose: bool = str(s.get("rill", "")) == "left" or (str(s.get("rill", "")) == "told" and not s.get("tii_rill", false))
 	if loose and o != "flood":
 		c.append(["sys", "Three nights after you left, someone knocked the pin out of gate three. The wave reached Lume before dawn. The Tide House stood. The nursery's far wall did not.", "sedge_weir"])
-	c.append(["quill", "Course laid in. One request answered. I've stopped saying 'solved'; Ambassador Ostrow cured me of that. Three lights left on the map." if str(s.get("maren", "")) != "home" else "Course laid in. One request answered, one ambassador recovered. She's already complaining about the kettle. Three lights left on the map.", "space_transit"])
+	c.append(["quill", "Course laid in. One request answered. I've stopped saying 'solved'; Ambassador Ostrow cured me of that. The map still has lights on it." if str(s.get("maren", "")) != "home" else "Course laid in. One request answered, one ambassador recovered. She's already complaining about the kettle. The map still has lights on it.", "space_transit"])
 	var lines := []
 	var ok := o if o != "meridian" or not s.get("collapse", false) else "collapse"
 	if o == "shared" and s.get("sedge_joint", false):

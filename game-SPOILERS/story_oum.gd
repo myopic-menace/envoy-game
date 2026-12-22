@@ -86,7 +86,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Stay aboard.", "to": "" }] }
 	n["u_helm"] = { "who": "quill", "t": "We don't leave while the request stands, Ambassador. Speak at the stones first. Then the helm is yours.", "to": "" }
 	n["u_starmap"] = { "who": "sys", "t": "Oum fills the map: a pale world with one small amber light on it, right at the edge of the sea.", "to": "" }
-	n["u_comms"] = { "who": "sys", "t": "The long-range set. One message, eleven days old, from Noor: 'Survey has NOTHING on Oum. Bring me back something old. I don't mean a souvenir. I mean OLD.'", "to": "" }
+	n["u_comms"] = { "who": "sys", "t": "The long-range set. One message, nineteen days old, from Noor: 'Survey has NOTHING on Oum. Bring me back something old. I don't mean a souvenir. I mean OLD.'", "to": "" }
 	n["u_bunk"] = { "branch": [["u_placed & !u_rested", "u_bunk_rest"], ["", "u_bunk_no"]] }
 	n["u_bunk_no"] = { "who": "sys", "t": "Your bunk. Outside it is dusk, as it has been since you landed and will be for hours yet. You've done nothing so far worth sleeping on.", "to": "" }
 	n["u_bunk_rest"] = { "who": "sys", "t": "Your bunk. The cloth is on the pool. There's nothing to do now but give it a night.", "ch": [
@@ -98,7 +98,7 @@ static func nodes() -> Dictionary:
 	n["u_qs"] = { "branch": [["", "eu_quill"]] }
 
 
-	n["eu_quill"] = { "who": "quill", "t": "Ambassador.", "ch": [
+	n["eu_quill"] = { "who": "quill", "t": "Ready when you are, Ambassador. I have salt in my hover vents and a great many questions.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "What do you make of Lowtide?", "to": "u_q_think" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
@@ -266,7 +266,10 @@ static func nodes() -> Dictionary:
 	n["eu_dye"] = { "who": "sys", "t": "Baskets of dyed fibre: purple from a snail, gold from a flower, rose from something Ishe will not name. 'Trade secret. Also it's disgusting.'", "to": "" }
 
 
-	n["eu_kesh"] = { "branch": [["oum", "u_kesh_done"], ["!u_met_kesh", "u_kesh_1"], ["", "u_kesh_hub"]] }
+	n["eu_kesh"] = { "branch": [["oum", "u_kesh_done"], ["!u_met_kesh & exchange_done", "u_kesh_1x"], ["!u_met_kesh", "u_kesh_1"], ["", "u_kesh_hub"]] }
+	n["u_kesh_1x"] = { "who": "kesh", "set": ["u_met_kesh", "j:sp_varr"], "t": [
+		"Ah. We have met, over a paddle. This is what I do when nobody needs me to raise one. Factor Kesh, of the Varr Meridian: lamps.",
+		"Don't look at me like that, Ambassador. The lamps are good. Ask the teacher."], "to": "u_kesh_menu" }
 	n["u_kesh_1"] = { "who": "kesh", "set": ["u_met_kesh", "j:sp_varr"], "t": [
 		"Ah. The Coalition has sent its one person. I am Factor Kesh, of the Varr Meridian. We tend to send rather more than one.",
 		"Don't look at me like that, Ambassador. I sell lamps. The lamps are good. Ask the teacher."], "to": "u_kesh_menu" }
@@ -460,7 +463,7 @@ static func nodes() -> Dictionary:
 	n["u_c_ev2"] = { "who": "sys", "bg": "oum_council", "set": ["u_ev=2"], "t": "The whole council walks to the school pool. Ishe lifts the cloth herself. The moss beneath it shines.", "to": "u_c_ev2b" }
 	n["u_c_ev2b"] = { "who": "tavi", "t": "...One night. That's all it took.", "to": "u_c_ev2c" }
 	n["u_c_ev2c"] = { "branch": [["u_told_shore", "u_c_ev2_shore"], ["u_song", "u_c_ev2_song"], ["", "u_c_what"]] }
-	n["u_c_ev2_song"] = { "who": "sennah", "t": "'The dark is your cup.' We have been singing the answer at it for a hundred years.", "to": "u_c_what" }
+	n["u_c_ev2_song"] = { "who": "sennah", "t": "'The dark is your cup.' We have been singing the answer at it all my life, and all my mother's.", "to": "u_c_what" }
 	n["u_c_ev2_shore"] = { "who": "sennah", "t": "'The dark is your cup.' It is on the wall of the Old Shore, with a loom beside it. We were told. We were told before we were Lowtide. Tavi, your students can read. Go down and read it.", "to": "u_c_what" }
 	n["u_c_ev1"] = { "who": "sys", "bg": "oum_council", "set": ["u_ev=1"], "t": "You lay it out. The far pool, bright and unlit. Ishe's pool, bright under its mat, with a lamp ten paces away.", "to": "u_c_ev1b" }
 	n["u_c_ev1b"] = { "who": "tavi", "bg": "oum_council", "t": "That's a pattern. It isn't proof.", "to": "u_c_ev1c" }
