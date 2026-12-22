@@ -1,0 +1,140 @@
+extends SceneTree
+const Game = preload("res://main.gd")
+var g: Game
+var counts := {"story": 0, "route": 0}
+var failures := 0
+var suite := "story"
+
+func _initialize() -> void:
+	var sandbox := OS.get_environment("ENVOY_CALLBACK_ROOT")
+	if sandbox.is_empty() or not OS.get_user_data_dir().begins_with(sandbox + "/") or OS.get_environment("ENVOY_TEST") != "1":
+		quit(2)
+		return
+	run.call_deferred()
+
+func check(ok: bool, label: String) -> void:
+	counts[suite] += 1
+	if not ok:
+		failures += 1
+		push_error(label)
+
+func press_ok() -> void:
+	g.virt.append("ok")
+	g._u_dialog(0.5)
+	g.virt.erase("ok")
+
+func finish_text() -> void:
+	for i in 48:
+		if g.st != Game.St.DIALOG or g.dmode == "choice":
+			return
+		press_ok()
+
+func pick(prefix: String) -> bool:
+	finish_text()
+	if g.st != Game.St.DIALOG or g.dmode != "choice":
+		return false
+	for i in g.dchoices.size():
+		if str(g.dchoices[i]["t"]).begins_with(prefix):
+			g.dsel = i
+			press_ok()
+			return true
+	return false
+
+func finish_warp() -> void:
+	for i in 48:
+		if g.st != Game.St.WARP:
+			return
+		g._u_warp(0.05)
+
+func walk_down_until(node_id: String, activate: bool) -> bool:
+	Input.action_press("down")
+	for i in 140:
+		if g.st == Game.St.DIALOG:
+			break
+		if activate:
+			var a = g._nearest()
+			if a != null and a["e"].get("node") == node_id:
+				Input.action_release("down")
+				g.virt.append("ok")
+				g._u_play(0.01)
+				return g.st == Game.St.DIALOG
+		g._u_play(0.01)
+	Input.action_release("down")
+	return g.st == Game.St.DIALOG
+
+func run() -> void:
+	g = Game.new()
+	root.add_child(g)
+	g.set_process(false)
+	g.sim_mode = true
+	for row in [
+		[{"ea_sefa_done":true,"sefa":"listen"}, "ea_sa_listen"],
+		[{"ea_sefa_done":true,"sefa":"fix"}, "ea_sa_fix"],
+		[{"ea_sefa_done":true,"sefa":"book"}, "ea_sa_book"],
+		[{"ea_sefa_done":true}, "ea_sa_neutral"],
+		[{"ea_sefa_done":true,"sefa":"other"}, "ea_sa_neutral"],
+		[{"ea_met_sato":true}, "ea_sa_again"],
+		[{}, "ea_sa_1"],
+	]:
+		g.S = {"j":[],"m":{}}
+		g.S.merge(row[0], true)
+		g.start_dialog("eea_sato")
+		check(g.dnode_id == row[1], "Mentoring recap for " + str(row[0]))
+	for row in [
+		[{"gala":"lost","gala_done":true}, "cs_th_g_lost"],
+		[{"gala":"lease","gala_done":true}, "cs_th_g_lease"],
+		[{"gala":"won","gala_done":true}, "cs_th_g_won"],
+		[{}, "cs_th_2"],
+	]:
+		g.S = {"j":[],"m":{}}
+		g.S.merge(row[0], true)
+		g.start_dialog("cs_th_r2")
+		check(g.dnode_id == row[1] and (row[1] == "cs_th_2" or g.dnode.get("to") == "cs_th_r3"), "Agreement recap for " + str(row[0]))
+
+	suite = "route"
+	g.sim_mode = false
+	# A disposable, synthetic v2 record as serialized by 1.3.9, not a player save.
+	var old_state := {"loc":"earth","chapter":15,"launched":true,"j":["ea_p_sefa"],"m":{"ea_m":0},"protocol":"later","thessaly":"wary","sefa":"fix","ea_sefa_done":true,"gala":"lease","gala_done":true,"oath":"listen"}
+	var old_look := {"avatar":1,"track":0,"visor":1,"pack":0,"suit":1,"outfit":"origami"}
+	var f := FileAccess.open(g.SAVE_PATH, FileAccess.WRITE)
+	check(f != null, "Create synthetic older save")
+	if f == null:
+		quit(1)
+		return
+	f.store_string(JSON.stringify({"v":2,"S":old_state,"map":"ship","px":288.0,"py":292.8,"face":"d","look":old_look,"name":"Integration Fixture","when":1760000000}))
+	f.close()
+	check(g._load(), "Loaded older slot")
+	check(g.map_id == "ship" and g.look.get("outfit") == "origami" and g.S.get("protocol") == "later", "Loaded position, appearance and recorded choice")
+	g.st = Game.St.PLAY
+	check(g._map_exit_rows().any(func(r): return r["label"] == "Boarding hatch"), "Hatch shown in Exits")
+	check(walk_down_until("e_hatch", true) and g.dnode_id == "ea_hatch", "Walking plus Interact opens hatch dialogue")
+	check(pick("Step outside"), "Selected real hatch choice")
+	finish_warp()
+	check(g.map_id == "ante" and g.st == Game.St.PLAY, "Hatch arrival")
+	g.start_dialog("eea_thessaly")
+	check(g.dnode_id == "ea_th_ask" and "I said that I would ask again" in " ".join(g.dpages), "Old deferral still gets the matching recap")
+	check(pick("Still no."), "Selected actual follow-up refusal")
+	finish_text()
+	check(g.S.get("ea_th_done", false) and g.S.get("protocol") == "later", "Follow-up did not overwrite prior choice")
+	g.ppos = Vector2(12.0, 13.6) * 24.0 # Resume the route from the actual arrival point.
+	check(walk_down_until("ea_out", false) and g.dnode_id == "ea_out", "Walking into the exit opens the return chooser")
+	check(pick("The landing field."), "Selected real return route")
+	finish_warp()
+	check(g.map_id == "ship" and g.st == Game.St.PLAY, "Returned to ship")
+	check(g._save(), "Saved after return")
+	await preload("res://tests/audio_cleanup.gd").finish(g)
+	g.queue_free()
+	await process_frame
+	g = Game.new()
+	root.add_child(g)
+	g.set_process(false)
+	check(g._load() and g.map_id == "ship", "Reopened new game instance at the returned location")
+	check(g.look.get("outfit") == "origami" and g.pname == "Integration Fixture", "Appearance and name survived")
+	check(g.S.get("protocol") == "later" and g.S.get("ea_th_done", false), "Prior choice and new progress survived")
+	check(g.S.get("gala") == "lease" and g.S.get("sefa") == "fix" and g.S.get("j", []).has("ea_p_sefa"), "Earlier outcomes and journal survived")
+	g.sim_mode = true
+	g.start_dialog("eea_thessaly")
+	check(g.dnode_id == "ea_th_again", "Reopened record does not repeat the choice")
+	print("COMBINED story=%d route=%d failed=%d" % [counts["story"], counts["route"], failures])
+	await preload("res://tests/audio_cleanup.gd").finish(g)
+	quit(0 if failures == 0 else 1)
