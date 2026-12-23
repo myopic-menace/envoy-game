@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Small = preload("res://story_small.gd")
+
 
 
 
@@ -413,7 +415,11 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 			c.append(["sys", "Lot 9 goes into a locked room at the heart of the Exchange, under a seal that names no owner. It is the only thing on the station that is not for sale. Varr come, sometimes, to stand outside the door.", scene])
 		elif o == "marker":
 			title = "One Favour, Unspecified"
-			c.append(["sys", "A third leaf of dark glass in the locker, sawn along one edge. It does not sit easily with the others. When they are close it is the last to warm.", scene])
+			var others := Small.leaves(s, "frag_lot")
+			c.append(["sys", Small.ORDER[others] + " leaf of dark glass in the locker, sawn along one edge. " + [
+				"It does not sit easily. It is slow to warm.",
+				"It does not sit easily with the other. When they are close it is the last to warm.",
+				"It does not sit easily with the others. When they are close it is the last to warm."][mini(others, 2)], scene])
 			c.append(["sys", "And at the Exchange, under glass, on the plinth by the door: a single sheet with your name at the bottom. Maris has had a small lamp fitted. She is in no hurry to spend it.", scene])
 		elif o == "told":
 			title = "Priceless"

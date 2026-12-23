@@ -372,7 +372,7 @@ static func nodes() -> Dictionary:
 	n["eea_mum"] = { "branch": [["home==stay", "ea_mu_stay"], ["home==go", "ea_mu_go"], ["ea_dinner", "ea_mu_after"], ["ea_met_mum", "ea_mu_again"], ["", "ea_mu_1"]] }
 	n["ea_mu_1"] = { "who": "mum", "set": ["ea_met_mum"], "t": [
 		"There you are. Let me look at you. You're thin. Your father said you'd be thin. I said taller. Somehow we were both right.",
-		"We took the house for the week. Your father has brought half of {home} with him; I counted the boxes. There's soup. There is always soup. I have decided."], "to": "" }
+		"We took the house for the week. Your father has brought half the old place with him; I counted the boxes. There's soup. There is always soup. I have decided."], "to": "" }
 	n["ea_mu_again"] = { "who": "mum", "t": "The table's laid. It has been laid since Tuesday. Sit down when you're ready, and not before; I can tell the difference.", "to": "" }
 	n["ea_mu_stay"] = { "who": "mum", "t": "I've moved my sewing out of your room. I haven't moved it far. You're allowed to change your mind, and I'm allowed to be ready.", "to": "ea_mu_after" }
 	n["ea_mu_go"] = { "who": "mum", "t": "There are four jars of soup in your bag. Lift it from underneath. I've labelled them for the robot, since it's the one who'll read the labels.", "to": "ea_mu_after" }

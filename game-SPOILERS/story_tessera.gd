@@ -203,7 +203,7 @@ static func ending(_w: String, s: Dictionary) -> Dictionary:
 	c.append(["sys", "Sefa's report on Tessera runs to one page. The last line is not in the book. 'When they ask you to go, go. When nobody asks: ask.'", "campus_dawn"])
 	if s.get("ns1", false):
 		c.append(["sys", "Noor, by courier: 'GUEST and STRANGER are the same word on four worlds. LEAVE and FLOW. I think I know who taught it, now. I think they walked down a street to do it.'", "space_transit"])
-	c.append(["quill", "I have logged Tessera, Ambassador. I have logged that a machine waited forty thousand years for somebody to ask it a question. I have been in service eighty-two. You have asked me a great many. I wished that noted.", "quill_alcove"])
+	c.append(["quill", "I have logged Tessera, Ambassador. I have logged that a machine waited forty thousand years for somebody to ask it a question. I have been in service eighty-one. You have asked me a great many. I wished that noted.", "quill_alcove"])
 	c.append(["sys", "The lights on the star map are steady. The Wren pulls, very slightly, to starboard. You don't correct it.", "title"])
 	var lines := [
 		"Decided by: " + ("Sefa" if str(s.get("tz_who", "")) == "sefa" else "you"),

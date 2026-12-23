@@ -232,8 +232,10 @@ static func nodes() -> Dictionary:
 	n["h_no_1"] = { "who": "noor", "set": ["h_met_noor"], "t": [
 		"{name}! There you are. Two systems of tide tables and then your robot pings me a forty-hertz hum with GRAMMAR in it. I broke three speed regulations. I've filed for all three. It was worth it.",
 		"The old harp-keeper's tables are extraordinary. He's been transcribing half a conversation for twenty years. I've got hydrophones down the ladder hole. It sings at dusk. Sit with me and we'll take it apart."], "to": "h_no_frag" }
-	n["h_no_frag"] = { "branch": [["frag_oum", "h_no_frag2"], ["", "h_no_ready"]] }
-	n["h_no_frag2"] = { "who": "noor", "t": "And QUILL tells me you found a SECOND fragment, on Oum, and it's in a LOCKER. I asked you for something old. I didn't think you'd take it personally. We are talking about that later. At length.", "to": "h_no_ready" }
+	n["h_no_frag"] = { "branch": [["frag_oum", "h_no_frag2"], ["quiet_done", "h_no_moon"], ["", "h_no_ready"]] }
+	n["h_no_frag2"] = { "who": "noor", "t": "And QUILL tells me you found a SECOND fragment, on Oum, and it's in a LOCKER. I asked you for something old. I didn't think you'd take it personally. We are talking about that later. At length.", "to": "h_no_frag3" }
+	n["h_no_frag3"] = { "branch": [["quiet_done", "h_no_moon"], ["", "h_no_ready"]] }
+	n["h_no_moon"] = { "who": "noor", "t": "And I'm still not speaking to you about that moon. I've written my questions down instead. There are sixty-one. You can answer them on paper, on the way home, and I shall read it with my back turned.", "to": "h_no_ready" }
 	n["h_no_ready"] = { "who": "noor", "t": "Dusk in a few minutes. Ready to listen?", "ch": [
 		{ "t": "Let's take it apart.", "to": "h_song_1" },
 		{ "t": "You do it. Tell me what you find.", "to": "h_song_skip" },

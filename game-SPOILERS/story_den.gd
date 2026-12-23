@@ -99,7 +99,7 @@ static func nodes() -> Dictionary:
 
 	# ---------------------------------------------------------------- The table
 	n["den_table"] = { "branch": [["den_met", "den_hub"], [all, "den_1"], ["", "den_0"]] }
-	n["den_0"] = { "who": "sys", "t": "A round table with a green top, bolted to the deck. It has a board on it, some stones in a heap, and a slate with nothing written down. You haven't been anywhere yet to learn how to play.", "to": "" }
+	n["den_0"] = { "who": "sys", "t": "A round table with a green top, bolted to the deck. It has a board on it, some stones in a heap, and a slate with nothing written down. Nobody has taught you anything to play on it yet.", "to": "" }
 	n["den_1"] = { "who": "quill", "set": ["den_met"], "t": [
 		"I've been meaning to show you this, Ambassador. You'll have noticed that there's a training simulator in the ship's computer. It has a module for forms. It has another module for forms.",
 		"I've put some of our better hours into it. It's strictly for training. I've also written to everybody, to ask what they'd scored themselves, and I have chalked it up. One likes to know what one's aiming at."], "to": "den_hub" }

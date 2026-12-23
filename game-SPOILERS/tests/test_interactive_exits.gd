@@ -64,7 +64,7 @@ func run() -> void:
 		check(hint.contains("boarding hatch") and not hatch.is_empty() and g.obj.get("pos") == hatch.get("pos"), "Hatch cue and Exits marker disagree on " + cond)
 		check(g.obj.get("by", "") == "boarding hatch" and not g.guessing and g.skipped == 0, "The arrow was not sure of the hatch on " + cond)
 		g._hint(2)
-		check(str(g.nodes["_hint"]["t"]) == hint, "Exact hint mixed in unrelated story directions on " + cond)
+		check(str(g.nodes["_hint_now"]["t"]) == hint, "Exact hint mixed in unrelated story directions on " + cond)
 		g._end_dialog()
 	check(places == 19 and returns == 17, "The hatch serves nineteen places and seventeen return visits (%d, %d)" % [places, returns])
 	# In flight the hatch is sealed, but the ladder-well still leads below.
