@@ -403,6 +403,7 @@ static func ending(s: Dictionary) -> Dictionary:
 			scene = "silence"
 			if str(s.get("h_silence", "")) == "asked":
 				title = "The Quiet That Was Offered"
+				scene = "silence_asked"
 				c = [
 					["sys", "You go down once more and say it. The Choir listens. It does not argue. At the next dusk the light comes up out of the water as always. And then, for the first time in a season, nothing else does.", "the_choir"],
 					["sys", "The children wait at the dock for nine nights. On the tenth, Pipit hums the greeting down the ladder hole by herself, and listens, and goes home without being called.", scene],

@@ -71,6 +71,7 @@ const Again = preload("res://story_again.gd")
 const Round = preload("res://story_round.gd")
 const Den = preload("res://story_den.gd")
 const Aside = preload("res://story_aside.gd")
+const Gallery = preload("res://story_gallery.gd")
 const Supper = preload("res://story_supper.gd")
 const Wren = preload("res://story_wren.gd")
 
@@ -358,7 +359,7 @@ static func nodes() -> Dictionary:
 
 
 	n["e_wall"] = { "bg": "quiet_wall", "who": "sys", "set": ["j:r_wall"], "t": [
-		"The Quiet Wall. Ten panels of grey stone, cut with thousands of short lines of script. No human reads it easily.",
+		"The Quiet Wall. Ten panels of pale stone, cut with thousands of short lines of script. No human reads it easily.",
 		"They are the names of cities, in the writing of the people who built them. Asterion: the first world we ever met."], "to": "wall_2" }
 	n["wall_2"] = { "branch": [["j_ast_seen", ""], ["", "wall_3"]] }
 	n["wall_3"] = { "bg": "quiet_wall", "who": "sys", "set": ["j:r_asterion", "j_ast_seen"], "t": "They taught you to say the first ten in your first week. You still have four. You say them now, under your breath, badly.", "to": "" }

@@ -133,7 +133,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Set the course for home.", "to": "ea_go2" },
 		{ "t": "Not yet. There are lights still pulsing.", "to": "" }] }
 	n["ea_go2"] = { "who": "sys", "bg": "homecoming", "set": ["loc=earth", "tally:earth", "j:ea_w", "m:ea_m", "mus:earth"], "t": [
-		"Earth. Blue, then green, then the gold dome of the Assembly catching the evening light. The landing field is full. You had forgotten there were this many people.",
+		"Earth. Blue, then green, then the glass dome of the Assembly catching the evening light. The landing field is full. You had forgotten there were this many people.",
 		"Nobody cheers. They watch you come down the ramp the way you would watch a letter being opened."], "to": "" }
 	n["ea_hatch"] = { "who": "sys", "t": "The boarding hatch. Evening air: cut grass, wisteria, somebody's cooking. Home, or the place you left from.", "ch": [
 		{ "t": "Step outside, and walk up the hill.", "to": "!warp:ante,12,13.6,u" },
