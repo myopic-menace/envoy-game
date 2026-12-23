@@ -124,7 +124,7 @@ func _t() -> void:
 	# --- gallery ---
 	gal = { "scenes": ["a1"], "music": ["title"], "seen": ["s:a1"] }
 	ok(not _gal_new("s:a1") and _gal_new("m:title") and _gal_any_new(), "gallery new detection")
-	_gal_mark("m:m1")
+	_gal_mark("m:title")
 	ok(not _gal_any_new(), "gallery mark")
 	# --- journey Now line ---
 	S["m"] = { "s_rill": 0 }
