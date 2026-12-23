@@ -843,6 +843,7 @@ func _load() -> bool:
 		toasts.append(["Restored from the backup save", 6.0])
 	S = d["S"]
 	S.merge({"j": [], "m": {}})
+	Story.Den.remember(S)
 	_settle_missions()
 	pname = str(d.get("name", S.get("name", "Ev")))
 	S["name"] = pname
@@ -926,7 +927,14 @@ func _process(d: float) -> void:
 					mini_next = ""
 					st = St.PLAY
 				else:
-					S["mg_" + mini.kind] = mini.result
+					if mini_next == "den":
+						# At the games table: a game, and nothing that the journey turns on.
+						Story.Den.keep(S, mini.kind, mini.points)
+						mini_next = Story.Den.after(S, mini.kind, mini.points)
+					else:
+						S["mg_" + mini.kind] = mini.result
+						if not sim_mode:
+							Story.Den.keep(S, mini.kind, mini.points)
 					nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
 					start_dialog("_mg")
 	_u_talk_motion(d)
@@ -2667,7 +2675,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.10.0"
+const VERSION := "1.11.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
