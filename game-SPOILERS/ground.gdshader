@@ -50,6 +50,18 @@ vec3 paint(int i, vec2 uv) {
 	return textureLod(g7, uv, 0.0).rgb;
 }
 
+// Wild ground is laid twice, the second time turned and stretched, and the two
+// are mixed in broad patches, so the eye never catches the picture repeating.
+vec3 spread(int i, vec2 uv) {
+	vec3 a = paint(i, uv);
+	if (kind[i] != 0.0) { return a; }
+	vec2 turned = vec2(uv.x * 0.80 + uv.y * 0.60, uv.y * 0.80 - uv.x * 0.60) * 0.83 + 0.37;
+	float n = noise(at * 0.21 + 3.0) * 0.7 + noise(at * 0.55 + 17.0) * 0.3;
+	vec3 b = mix(a, paint(i, turned), smoothstep(0.42, 0.60, n));
+	float m = noise(at * 0.13 + 41.0) * 0.65 + noise(at * 0.42 + 5.0) * 0.35;
+	return b * mix(vec3(0.86, 0.88, 0.95), vec3(1.10, 1.07, 1.01), m);
+}
+
 vec3 lively(int i, vec3 col) {
 	if (kind[i] == 2.0) {
 		float s = sin(TIME * 1.3 + at.x * 0.9 + at.y * 0.6) * (1.0 - still);
@@ -65,7 +77,7 @@ vec3 lively(int i, vec3 col) {
 void fragment() {
 	vec2 uv = at / 16.0;
 	int here = tile(ivec2(floor(at)));
-	vec3 col = lively(here, paint(here, uv));
+	vec3 col = lively(here, spread(here, uv));
 	if (kind[here] != 1.0) {
 		vec2 wander = vec2(noise(at * 1.1 + 7.0), noise(at * 1.1 + 31.0)) - 0.5;
 		wander += 0.45 * (vec2(noise(at * 3.7 + 3.0), noise(at * 3.7 + 19.0)) - 0.5);
@@ -90,7 +102,7 @@ void fragment() {
 			float wet = 0.0;
 			float most = 0.0;
 			for (int n = 0; n < 4; n++) {
-				sum += lively(k[n], paint(k[n], uv)) * w[n];
+				sum += lively(k[n], spread(k[n], uv)) * w[n];
 				if (kind[k[n]] == 2.0) { wet += w[n]; }
 				float mine = 0.0;
 				for (int m = 0; m < 4; m++) { if (k[m] == k[n]) { mine += w[m]; } }
