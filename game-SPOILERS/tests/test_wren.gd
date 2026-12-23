@@ -171,7 +171,8 @@ func _t() -> void:
 			var th := _rich(null, Vector2.ZERO, tw, Story.fmt(str(pg), { "name": "Maximiliana Q", "sup_line": "asked" }), 0, _rsize(15), C_TEXT)
 			var chh := 0.0
 			if n.has("ch"):
-				chh = n["ch"].size() * float(_rsize(15) + 9) + 16.0
+				# "Six worlds" is offered only once those six have gone from the list
+				chh = (n["ch"].size() - (1 if id == "sup_menu" else 0)) * float(_rsize(15) + 9) + 16.0
 			var tot := maxf(108.0, (30.0 if who != "sys" else 14.0) + th + 12.0) + chh
 			ok(tot < 360.0, "fits at large text: %s (%d)" % [id, int(tot)])
 	print("DONE fails=%d" % fails)
