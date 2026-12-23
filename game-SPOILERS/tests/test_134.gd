@@ -131,6 +131,8 @@ func _t() -> void:
 			if tot > worst:
 				worst = tot
 				worst_id = id
+			if id in STAR_NODES:
+				continue # drawn as a chart, not as a list
 			if id.begins_with("c_") or id.begins_with("rv_") or id.begins_with("erv_"):
 				ok(tot < 360.0, "fits on screen at large text: %s (%d)" % [id, int(tot)])
 	print("tallest dialogue in game: %s %d" % [worst_id, int(worst)])

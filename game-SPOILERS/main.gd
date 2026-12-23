@@ -198,6 +198,8 @@ func _ready() -> void:
 		var p2 := AudioStreamPlayer.new()
 		add_child(p2)
 		sfx_pool.append(p2)
+	tune = AudioStreamPlayer.new()
+	add_child(tune)
 	sim_build = OS.has_feature("sim") or OS.get_environment("ENVOY_SIM") != ""
 	for i in SLOTS:
 		_recover_chapters(i)
@@ -417,6 +419,54 @@ func _save_settings() -> void:
 	var f := FileAccess.open("user://envoy_settings.json", FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(cfg))
+
+# A sound at a given pitch, in half-steps from the one recorded.
+func _pitched(n: String, half: int, db: float = -6.0) -> void:
+	var p: AudioStreamPlayer = _idle_player()
+	var ss = _stream(n, "wav")
+	if p == null or ss == null or vol_sound == 0:
+		return
+	p.stream = ss
+	p.volume_db = db + _vol_db(vol_sound)
+	p.pitch_scale = pow(2.0, half / 12.0)
+	p.play()
+
+# A tune an activity is played along to. It has a player of its own, so that it
+# can stop when the game is paused and take up again on the same beat.
+var tune: AudioStreamPlayer
+
+# Keeps an activity's clock and the recording together, and answers with the time
+# as it is heard. With no sound to go by, the clock is right.
+func tune_sync(n: String, at: float, d: float) -> float:
+	var loud := maxi(vol_music, vol_sound)
+	var ss = _stream(n, "ogg")
+	if ss == null or loud == 0:
+		return at
+	if tune.stream != ss:
+		ss.loop = false
+		tune.stream = ss
+		tune.volume_db = _vol_db(loud) - 3.0
+		tune.stream_paused = false
+		tune.play(at)
+		return at
+	if not tune.playing:
+		return at
+	var heard := tune.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+	var gap := heard - at
+	if absf(gap) > 0.3:
+		tune.seek(at)
+		return at
+	return at + clampf(gap * 0.15, -d * 0.6, d * 0.6)
+
+func _tune_care() -> void:
+	if tune.stream == null:
+		return
+	var there := st == St.MINI or (st in [St.PAUSE, St.OPTIONS, St.INFO] and pause_back == St.MINI)
+	if not there or mini.done or mini.phase == "intro":
+		tune.stop()
+		tune.stream = null
+	else:
+		tune.stream_paused = st != St.MINI
 
 func _idle_player() -> AudioStreamPlayer:
 
@@ -891,7 +941,9 @@ func _process(d: float) -> void:
 		_amb(want)
 	var bus := AudioServer.get_bus_index("Music")
 	if bus >= 0:
-		music_duck = lerpf(music_duck, -5.0 if st == St.DIALOG else 0.0, clampf(d * 3.0, 0.0, 1.0))
+		_tune_care()
+		var hush := -60.0 if mini.musical() and (st == St.MINI or pause_back == St.MINI and st == St.PAUSE) else 0.0
+		music_duck = lerpf(music_duck, -5.0 if st == St.DIALOG else hush, clampf(d * 3.0, 0.0, 1.0))
 		AudioServer.set_bus_volume_db(bus, _vol_db(vol_music) + music_duck)
 	var target := ppos + (Vector2(24, -36) if facing == "l" else Vector2(-24, -36))
 	if st == St.PLAY and idle_t > 2.5 and not fx_off and _flag("has_quill"):
@@ -2593,7 +2645,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.8.0"
+const VERSION := "1.9.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -3552,7 +3604,7 @@ func _watchdog() -> void:
 func _stop_audio() -> void:
 	if music_fade != null and music_fade.is_valid():
 		music_fade.kill()
-	for player in mus + sfx_pool + [amb]:
+	for player in mus + sfx_pool + [amb, tune]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null
@@ -4148,7 +4200,8 @@ func _mission_world() -> String:
 # What Quill says when asked for "a clearer hint", by place.
 const QUILL_TALK := { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill",
 	"tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "went": "wn_qs", "reach": "rc_qs", "weekend": "wd_qs", "clinker": "ck_qs",
-	"r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs" }
+	"r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs",
+	"r_weekend": "rv_qs", "r_clinker": "rv_qs", "r_went": "rv_qs", "r_reach": "rv_qs" }
 
 func _quill_node() -> String:
 	return str(QUILL_TALK.get(str(S.get("loc", "")), "_hint"))
