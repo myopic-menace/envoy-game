@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (large text everywhere, 1.19.0)
+- Changed: part twelve of the overnight effort. The Text size setting now reaches puzzles and activities (`_size` in `game-SPOILERS/minigames.gd` picks the largest size that fits).
+- Tests: 30 suites.
+- Next: more polish, if anything turns up.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (underfoot, 1.18.0)
 - Changed: part eleven of the overnight effort. Footsteps indoors match the painted floor (`FLOOR` in `game-SPOILERS/sounds.gd`), and six people who had no Codex page have one (`KNOWN` in `story.gd`; saves catch up on loading).
 - Tests: 30 suites.
