@@ -254,7 +254,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Brink needs its welder this winter.", "set": ["bk_astrid=stays"], "to": "bk_to_as_stay" }] }
 	n["bk_to_as_go"] = { "who": "tobias", "t": "Then she goes. Tell her to come back and say whether I was wrong. I'd rather hear it from her than wonder.", "to": "" }
 	n["bk_to_as_own"] = { "who": "tobias", "t": "...No. It isn't. Thirty years I've said nobody here answers to anybody, and I nearly made an exception of my own daughter. She'll go. She'll come back or she won't. That's the whole of what I came here for.", "to": "" }
-	n["bk_to_as_stay"] = { "who": "tobias", "t": "It does. I'll tell her you said so. She'll stay, and she'll weld, and she'll look at the sky. I know that look. I wore it for forty years, facing the other way.", "to": "" }
+	n["bk_to_as_stay"] = { "who": "tobias", "t": "It does. I'll tell her you said so. She'll stay, and she'll weld, and she'll look at the sky. I know that look. I wore it for twenty years, facing the other way.", "to": "" }
 	n["bk_to_trade"] = { "who": "tobias", "set": ["brink=trade"], "t": [
 		"The beans. Earth wants something of ours. ...Say that again, slowly. I should like to enjoy it.",
 		"A trade, then. At a rate, and we set it. Write it down as a sale; I'll not have it called aid in anybody's ledger. Ravi! Stop pretending you're not listening. Go and fetch your list."], "to": "!end:brink" }
@@ -416,7 +416,7 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 		var o := str(s.get("brink", "nothing"))
 		if o == "trade":
 			title = "A Sale"
-			c.append(["sys", "It is entered in two ledgers as a sale. Brink's reads: 'Sold to Earth: forty bean plants, frost-hardy. Price: medicines, seals, sundries. Rate set by seller.' Tobias wrote 'set by seller' himself, and underlined it.", scene])
+			c.append(["sys", "It is entered in two ledgers as a sale. Brink's reads: 'Sold to Earth: sixty bean plants, frost-hardy. Price: medicines, seals, sundries. Rate set by seller.' Tobias wrote 'set by seller' himself, and underlined it.", scene])
 			c.append(["sys", "On Earth the seed vault files a new strain, 'Kell's Frost Bean', and a curator writes to ask whether Brink has anything else. It is the first letter the settlement has had from home that wanted something.", scene])
 		elif o == "gift":
 			title = "The Back Door"

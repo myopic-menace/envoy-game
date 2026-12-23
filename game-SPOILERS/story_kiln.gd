@@ -87,7 +87,7 @@ static func nodes() -> Dictionary:
 		{ "t": "What do you make of this?", "to": "k_q_think" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["k_q_think"] = { "branch": [["kiln", "k_q_t5"], ["k_order", "k_q_t4"], ["k_met_asha", "k_q_t3"], ["k_brannoc", "k_q_t2"], ["", "k_q_t1"]] }
-	n["k_q_t1"] = { "who": "quill", "t": "A clean, proud, well-run city. I've been in forty like it. In about half of them the first odd thing I noticed was something missing, not something there. I'm looking for what's missing.", "to": "" }
+	n["k_q_t1"] = { "who": "quill", "t": "A clean, proud, well-run city. I've been in a dozen like it. In about half of them the first odd thing I noticed was something missing, not something there. I'm looking for what's missing.", "to": "" }
 	n["k_q_t2"] = { "who": "quill", "t": "A man who makes brass for a living whispered. In my experience people don't whisper about nothing.", "to": "" }
 	n["k_q_t3"] = { "who": "quill", "t": [
 		"I've logged four thousand one hundred and twelve of something I have no field for. I made a field.",
@@ -280,7 +280,7 @@ static func nodes() -> Dictionary:
 	n["k_mound_again"] = { "who": "sys", "t": "A roof, under glass. If you shade your visor you can see the next one, and the next, in rows.", "to": "" }
 	n["ek_spire"] = { "who": "sys", "t": "The top of a chimney, breaking the surface like a post in a frozen lake. There is still soot inside it. Somebody's cooking fire.", "to": "" }
 	n["ek_cairn"] = { "who": "sys", "t": "A small pile of clay beads and grey cloth at the edge of the glass, weighted with a stone. Some of the beads are very old. Some are this week's. There is a heel of fresh bread tucked underneath.", "to": "" }
-	n["ek_marker"] = { "who": "sys", "t": "A brass survey stake with a red flag. Stamped on it: NORTH FOUNDRY, FOOTING 14. There are forty of them, in a great rectangle. The pour is in three days.", "to": "" }
+	n["ek_marker"] = { "who": "sys", "t": "A brass survey stake with a red flag. Stamped on it: NORTH FOUNDRY, FOOTING 14. There are ninety of them, in a great rectangle. The pour is in three days.", "to": "" }
 	n["ek_headgate"] = { "branch": [["k_w_gate", "k_gate_again"], ["", "k_gate_1"]] }
 	n["k_gate_1"] = { "who": "sys", "t": "At the western edge of the field, where the live canal bends away toward Anvil: footings of dressed stone, half swallowed by glass. Slots for a gate. Tool marks, clean and square.", "to": "k_gate_2" }
 	n["k_gate_2"] = { "who": "quill", "set": ["k_w_gate", "j:k_r_channel"], "t": "A head-gate. Built to turn a river of lava one way or the other. The mason's date is the Year of the Flow. This is the 'Channel of Safety', Ambassador. I think I see now what it kept safe.", "to": "" }

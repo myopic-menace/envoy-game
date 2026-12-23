@@ -130,7 +130,7 @@ static func nodes() -> Dictionary:
 	n["ewd_winch"] = { "who": "sys", "t": "The winch that walks the sun along its rail. The pointer has been stopped at FOUR. Under that somebody has pencilled in, 'half past, for birthdays'.", "to": "" }
 
 	# What to say instead of signing.
-	n["wd_ni_way"] = { "who": "nineteen", "t": "You've looked round. I watched you. You smiled eleven times; I've put it under 'other'. Have you a pen?", "ch": [
+	n["wd_ni_way"] = { "who": "nineteen", "t": "You've looked round. I watched you. You smiled seven times; I've put it under 'other'. Have you a pen?", "ch": [
 		{ "t": "This isn't a depot. It's a town. I can't sign for a town.", "if": "wd_count", "to": "wd_wp_1" },
 		{ "t": "Read me 12-B. 'Released.' To whom?", "if": "wd_12b", "to": "wd_wr_1" },
 		{ "t": "Nineteen. Put down the stamp, and stay for the band.", "if": "wd_19date", "to": "wd_ws_1" },
@@ -196,7 +196,7 @@ static func ending(_w: String, s: Dictionary) -> Dictionary:
 	if s.get("wd_count", false):
 		c.append(["sys", "At six in the morning the bell goes. 'Oh, GIVE OVER, Monday!' shouts the whole of Weekend, out of every window. In the red works, somebody turns the cards over, one by one, all the way to the end, and is satisfied.", "weekend_dusk"])
 	c.append(["quill", str({ "asked": "I've been a volunteer for nine days now, Ambassador. I've done precisely the same work as before, and I have enjoyed it so much that I've had to sit down. They've put my name on the hook.",
-		"kept": "It's in the red book, Ambassador, at page two hundred and eleven. There's a good deal left to read. I looked. They've hung a card on the hook, regardless. It says 'QUILL (OUT)'.",
+		"kept": "It's in the red book, Ambassador, at page two hundred and six. There's a good deal left to read. I looked. They've hung a card on the hook, regardless. It says 'QUILL (OUT)'.",
 		"freed": "I'm on holiday, Ambassador. I'm told that one does whatever one likes. I've cleaned the filters, and logged our heading, and corrected your spelling. I don't know when I have had a better one.",
 		"later": "Doris rings on Thursdays. She never asks for me. She says 'I'll just leave the line open, dear,' and then we both listen to it being open. I'm growing used to it." }.get(q, "")), "space_transit"])
 	var lines := [

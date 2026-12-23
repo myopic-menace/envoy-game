@@ -167,7 +167,7 @@ static func _tycho(n: Dictionary) -> void:
 		"Last week it held a letter for six days. I went and sat with it. I don't suppose that it minds. I just didn't care to think of it doing that by itself."], "ro_ha_hub", [], ["ro_ha"])
 	_p(n, "ro_ha_k", "halima", [
 		"There you are. Boots on the mat. It all goes straight through now, the minute it lands. I only stay to keep the kettle company.",
-		"I've done one thing. I put a line at the bottom of the bad ones. 'There's a chair at Tycho.' That's all. Eleven of them have written back to ask if it's true. Four have come and sat in it."], "ro_ha_hub", [], ["ro_ha"])
+		"I've done one thing. I put a line at the bottom of the bad ones. 'There's a chair at Tycho.' That's all. Nine of them have written back to ask if it's true. Four have come and sat in it."], "ro_ha_hub", [], ["ro_ha"])
 	_p(n, "ro_ha_hub", "halima", "Have the chair. I'll take the crate. I've been sitting in that chair for eleven years; I should like to see what I look at.", "", [
 		["Is there anything for me?", "ro_let", [], "!ro_letter"],
 		["Those forty gaps in the stars. I know who they are.", "ro_count_1", [], "went_done & !ro_count"],
@@ -225,7 +225,7 @@ static func _quiet(n: Dictionary) -> void:
 	_b(n, "rv_arr_quiet", [["quiet==shut & !qm_open", "ro_a_qs"], ["", "ro_a_q"]])
 	_p(n, "ro_a_q", "sys", [
 		"Black rock, and starlight. A line of boot-prints goes up to the cliff, and another comes back. They're yours. The edges haven't softened. Nothing here is ever going to soften them.",
-		"There's a parcel on the console, from Noor. It's eleven pages of instructions. The first one says: 'POINT THE LAMP LEFT.' The second one says: 'MORE LEFT.'"], "", [], ["loc=r_quiet", "rv_quiet"], "quiet_moon_vault")
+		"There's a parcel on the console, from Noor. It's seventeen pages of instructions. The first one says: 'POINT THE LAMP LEFT.' The second one says: 'MORE LEFT.'"], "", [], ["loc=r_quiet", "rv_quiet"], "quiet_moon_vault")
 	_p(n, "ro_a_qs", "sys", "Black rock, and starlight. A line of boot-prints goes up to the cliff, stops, and comes back. They're yours. The door hasn't opened. It doesn't look as if it had been expecting to.", "", [], ["loc=r_quiet", "rv_quiet"], "quiet_moon_vault")
 	_p(n, "ro_niches", "sys", "Niches, row on row, each the size of a hand. Four hundred and twelve, and nothing in any of them.", "ro_niches_2")
 	_p(n, "ro_niches_2", "quill", "I put 'empty' in the log last time. I've been back and changed it, Ambassador. One doesn't call a letterbox empty because the letters have gone. I've put 'delivered'.")
@@ -289,7 +289,7 @@ static func _brink(n: Dictionary) -> void:
 	_p(n, "ro_ra_t", "ravi", "Look at that. Every shelf. I still come in at night and open the doors, only to look. I've so little to do that I've started a choir. Nobody asked me to. I believe that I'm turning into one of them.")
 	_p(n, "ro_ra_g", "ravi", "He came in last week with a cut thumb. I did it up. He looked at the cabinet, and he looked at me. He said, 'You keep that very tidy.' And then he went back to work. It's the longest conversation we've ever had about it.")
 	_p(n, "ro_ra_n", "ravi", [
-		"They both pulled through. It was near. He'll tell you that we managed. He won't tell you that he sat up with the little one for eleven nights and told her the plots of all the books.",
+		"They both pulled through. It was near. He'll tell you that we managed. He won't tell you that he sat up with the little one for six nights and told her the plots of all the books.",
 		"On the forty-first day a courier came down with every single thing on my list. 'Misdelivered,' says the pilot, and wouldn't take it back. Somebody, somewhere, had had a word with a timetable."], "ro_ra_n2")
 	_p(n, "ro_ra_n2", "quill", "I'm sure that I couldn't say, Doctor. Timetables are very complicated.", "ro_ra_n3")
 	_p(n, "ro_ra_n3", "ravi", "Hm. Well, next time somebody tells you that they don't need anything, ask twice. Ask him once, and then come and ask me.")
@@ -409,7 +409,7 @@ static func _concord(n: Dictionary) -> void:
 		"Colleague. I knew four days ago that you were coming, because you told me. I've been enjoying it. So few people know what it is to be expected by someone who isn't selling anything.",
 		"It works, our arrangement. It has been a catastrophe. Neither of us has won a thing since the spring. Do sit down. I've brought a game."], "ro_th_hub", [], ["ro_th"])
 	_p(n, "ro_th_n", "thessaly", [
-		"Ambassador. 'We go on as we are,' I believe we said, and I have gone on. I've come second, with prices, to eleven worlds. At nine of them you had been and gone. They speak of you very kindly. It is most irritating.",
+		"Ambassador. 'We go on as we are,' I believe we said, and I have gone on. I've come second, with prices, to a dozen worlds. At nine of them you had been and gone. They speak of you very kindly. It is most irritating.",
 		"Do you know, one begins to miss being argued with? Do sit down. I've brought a game."], "ro_th_hub", [], ["ro_th"])
 	_p(n, "ro_th_l", "thessaly", [
 		"Ambassador. 'Ask me again when I know you.' That was what you said. So I considered how two people like us might get to know one another. Conversation is no use. We are both much too good at it.",
@@ -482,7 +482,7 @@ static func _exchange(n: Dictionary) -> void:
 	_p(n, "ro_ke_3", "kesh2", "I? ...I sold lamps to people who loved the dark. I shouldn't have said that I was the one who understood things. But I'll keep it by the bed. If somebody comes and asks for it, then I shall know what to do. I've been practising: 'Yes. Of course. I'm so sorry.'")
 	_b(n, "ro_ke_4", [["ro_lot==taken", "ro_ke_4a"], ["", "ro_ke_4b"]])
 	_p(n, "ro_ke_4a", "kesh2", "I've filed a loss. 'One parcel, small. Mislaid by an old fool.' They were very decent about it. They asked me if I'd like some time off.")
-	_p(n, "ro_ke_4b", "kesh2", "It's by the bed. It's very faint. I find that I say good night to it. I was in lamps for forty years, and I never once said good night to a lamp.")
+	_p(n, "ro_ke_4b", "kesh2", "It's by the bed. It's very faint. I find that I say good night to it. I was in lamps for fifty years, and I never once said good night to a lamp.")
 	_p(n, "ro_ke_k", "kesh2", "I'm supposed to have retired. I only come in for the chairs. I stood on the salt at Oum, thanks to you, and I asked that pilot what I owed him. 'Nothing,' he said. I had him write it down. I look at it most mornings. It's the only debt I've ever enjoyed.")
 	_p(n, "ro_bench", "sys", "The bench in the exact centre of the corridor. It's still perfect. Nobody's sitting on it. But there's a crumb, just at one end, and you're so pleased to see it that you walk all the way round so as not to disturb it.")
 
@@ -548,7 +548,7 @@ static func _mags(n: Dictionary) -> void:
 		["Not today, Wynn.", ""]])
 	# Whoever turns up.
 	_b(n, "ro_stage", [["ro_act", "ro_st_2"], ["", "ro_st_1"]])
-	_p(n, "ro_st_1", "sys", "The red curtain, the one microphone. Someone has switched it on. The chalkboard says 'TONIGHT: whoever turns up'. You look behind you. Eleven people and a cat have pulled their chairs round, and are watching you with a sort of dreadful hope.", "", [
+	_p(n, "ro_st_1", "sys", "The red curtain, the one microphone. Someone has switched it on. The chalkboard says 'TONIGHT: whoever turns up'. You look behind you. Fourteen people and a cat have pulled their chairs round, and are watching you with a sort of dreadful hope.", "", [
 		["Play them Kwame's harmonica.", "ro_st_h", ["ro_act"], "ember==share"],
 		["Do the triangle part from the Weekend Waltz.", "ro_st_w", ["ro_act"], "rb_any"],
 		["Tell them about rain.", "ro_st_r", ["ro_act"]],
@@ -581,7 +581,7 @@ static func _letters(n: Dictionary) -> void:
 	_p(n, "lt_mg_w", "sys", "You write back. It takes you most of the evening. 'Dear Flea. I'm well. I've been thinking about your question. It isn't for anything. It's just what the sky does when it's full.' Quill finds a stamp. It's eighty years old, and it has a picture of rain on.", "lt_more")
 	_b(n, "lt_exchange", [["ro_sale==card", "lt_ex_c"], ["", "lt_ex_1"]])
 	_p(n, "lt_ex_c", "sys", "A receipt, from the Exchange, in a very careful hand. 'Received: one postcard. Undertaking discharged in full.' And beneath it, less carefully: 'It's got a PICTURE on. I've put it up at my desk. People come from first desk to look. Ilve.'", "lt_more", [], ["lt_exchange"])
-	_p(n, "lt_ex_1", "sys", "From the Exchange, on very good paper: an itemised bill. 'To the Ambassador's silence, forty minutes. To the use of one chair. To being looked at by a robot.' Every line has been crossed out, and at the bottom it says 'With compliments'.", "lt_more", [], ["lt_exchange"])
+	_p(n, "lt_ex_1", "sys", "From the Exchange, on very good paper: an itemised bill. 'To the Ambassador's silence, thirty-five minutes. To the use of one chair. To being looked at by a robot.' Every line has been crossed out, and at the bottom it says 'With compliments'.", "lt_more", [], ["lt_exchange"])
 	_b(n, "lt_concord", [["protocol==yes", "lt_cs_y"], ["", "lt_cs_1"]])
 	_p(n, "lt_cs_y", "sys", "No heading, and no official channel. A place, a date, and three lines. 'I am called here. Now you are told. They keep something like bees. I was stung. I have never been so happy to have nothing to declare. T.'", "lt_more", [], ["lt_concord"])
 	_p(n, "lt_cs_1", "sys", "A stiff cream card, from the Station Chief. 'Ambassador. For your information: ninety-seven spoons. I've been to look at the odd one. It has been engraved, very small, on the back of the handle. It says: STILL COUNTING? Yours, A. Osei.'", "lt_more", [], ["lt_concord"])

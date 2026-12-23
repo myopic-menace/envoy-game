@@ -69,7 +69,7 @@ static func hint(s: Dictionary) -> String:
 static func nodes() -> Dictionary:
 	var n := { }
 
-	n["u_go"] = { "who": "quill", "t": "Oum. Four days. One village, and a one-line request: 'Our water is forgetting how to be water.' I have read it forty times. It does not get less odd.", "ch": [
+	n["u_go"] = { "who": "quill", "t": "Oum. Four days. One village, and a one-line request: 'Our water is forgetting how to be water.' I have read it thirty times. It does not get less odd.", "ch": [
 		{ "t": "Set the course.", "to": "u_go2" },
 		{ "t": "Let me think.", "to": "" }] }
 	n["u_go2"] = { "who": "sys", "bg": "space_transit", "set": ["loc=oum", "j:u_w_oum", "m:u_m_water"], "t": "Four days. The Service file on Oum is one page long. It says: tidal, breathable, one settlement, no prior contact. Pencilled in the margin: 'They asked for us by name. How did they know the name?'", "to": "u_go3" }

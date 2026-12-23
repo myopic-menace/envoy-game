@@ -70,6 +70,7 @@ const Clinker = preload("res://story_clinker.gd")
 const Again = preload("res://story_again.gd")
 const Round = preload("res://story_round.gd")
 const Den = preload("res://story_den.gd")
+const Aside = preload("res://story_aside.gd")
 const Supper = preload("res://story_supper.gd")
 const Wren = preload("res://story_wren.gd")
 
@@ -261,7 +262,7 @@ static func nodes() -> Dictionary:
 		{ "t": "...Tycho, Luna.", "set": ["origin=luna"], "to": "letter_luna" }] }
 	n["letter_earth"] = { "who": "sys", "t": "'The herons came back to the south marsh this year. Your grandmother says they're waiting to hear how you did. I told her herons don't care. She said these ones do. Whatever happens, come home and see them.'", "to": "" }
 	n["letter_mars"] = { "who": "sys", "t": "'The dome crew put your name on the airlock board, under WHERE ARE THEY NOW. It just says UP. Your father cried and blamed the dust. Whatever happens, there's red soil under your nails that's never coming out.'", "to": "" }
-	n["letter_belt"] = { "who": "sys", "t": "'By the time this reaches you we'll be eleven light-minutes further out. Your bunk's still yours; your sister keeps her boots on it. Whatever happens, you already know how to live in a small room with people you didn't choose. That's the whole job.'", "to": "" }
+	n["letter_belt"] = { "who": "sys", "t": "'By the time this reaches you we'll be sixteen light-minutes further out. Your bunk's still yours; your sister keeps her boots on it. Whatever happens, you already know how to live in a small room with people you didn't choose. That's the whole job.'", "to": "" }
 	n["letter_luna"] = { "who": "sys", "t": "'We watched Earthrise from the rim last night and your mother pointed and said, that's where our one is. As if you were a star we'd lent out. Whatever happens, the kettle's on. It takes longer up here. You know that.'", "to": "" }
 	n["letter_again"] = { "who": "sys", "t": "The letter from {home}. You fold it into your jacket. It's coming with you, wherever you go.", "to": "" }
 
@@ -312,7 +313,7 @@ static func nodes() -> Dictionary:
 		"There you are, {name}. Kiran bet me you'd walk straight to the Hall without looking at the board. I said you'd look. I know you. You'll look and then pretend you didn't.",
 		"Fifth and sixth, since you're too polite to ask. He's fifth. I'm choosing to believe the marking was political."], "to": "fr_2" }
 	n["fr_2"] = { "who": "kiran", "t": [
-		"It wasn't political. You argued with the examiner. For forty minutes.",
+		"It wasn't political. You argued with the examiner. For twenty-six minutes.",
 		"Four years since the three of us got lost in that hedge on the first night. Whatever the board says, that part's not on it."], "ch": [
 		{ "t": "We weren't lost. I knew exactly where we were.", "set": ["fr=bold"], "to": "fr_bold" },
 		{ "t": "I'd have starved in there without you two.", "set": ["fr=warm"], "to": "fr_warm" }] }
@@ -372,7 +373,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Why only one ship this year?", "if": "seen_board & !ok_ship", "to": "ok_ship" },
 		{ "t": "I'll leave you to the flowers.", "to": "" }] }
 	n["ok_wall"] = { "who": "ok", "set": ["ok_wall"], "t": [
-		"Eleven of the cities. I'm told my accent is dreadful. That one means 'the place with the good bread'.",
+		"Nine of the cities. I'm told my accent is dreadful. That one means 'the place with the good bread'.",
 		"There's more to say about it than that. I'd sooner not say it to somebody with an examination at noon."], "to": "ok_hub" }
 	n["ok_creed"] = { "who": "ok", "set": ["ok_creed"], "t": [
 		"Daniel lost a city. I'd be worried about him if it hadn't marked him.",
@@ -545,7 +546,7 @@ static func nodes() -> Dictionary:
 
 	n["e_bex"] = { "branch": [["sworn", "bex_2"], ["", "bex_1"]] }
 	n["bex_1"] = { "who": "bex", "set": ["j:p_bex"], "t": [
-		"Gate's shut till the Board says whose she is. That's the Wren. Forty years old, two drives, one careful owner after another.",
+		"Gate's shut till the Board says whose she is. That's the Wren. Eighty-three years old, two drives, one careful owner after another.",
 		"Don't look at her like that. She can tell."], "to": "bex_bg" }
 	n["bex_bg"] = { "branch": [["bg==eng & !bex_eng", "bex_eng"], ["", ""]] }
 	n["bex_eng"] = { "who": "bex", "set": ["bex_eng"], "t": "You're the engineer, aren't you. Good. Port coolant line sings at half thrust. It's not a fault, she's just pleased. If it ever stops singing, THEN you worry.", "to": "" }

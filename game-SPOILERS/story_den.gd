@@ -157,12 +157,12 @@ static func nodes() -> Dictionary:
 	_say(n, "skiff", "tully", "NO. No! Who's your mechanic? Is it FENN? Don't move. I'm coming to wherever you are. I want a rematch, and I want lunch!",
 		"You braked before the gate. I've told Tully. I'm afraid that she shouted something, and hung up, and I heard an engine.",
 		"The rocks haven't moved. I feel that it's worth saying again.")
-	_say(n, "shoals", "mags", "Under fifty seconds? In that great wardrobe of a ship? ...Forty years I've had that. Well. I'd sooner you than somebody I don't like. Come and get your dinner.",
+	_say(n, "shoals", "mags", "Under fifty seconds? In that great wardrobe of a ship? ...Thirty years I've had that. Well. I'd sooner you than somebody I don't like. Come and get your dinner.",
 		"I had my eyes shut for the second leg. I'd like that not to go in the log. I keep the log.",
 		"There's a little ice in the port intake, Ambassador. I'm sure that it was there before.")
 	n["den_shoals_m"] = n["den_shoals_w"]
 	n["den_shoals_w"] = { "branch": [["mags_done", "den_shoals_m"], ["", "den_shoals_n"]] }
-	n["den_shoals_n"] = { "who": "quill", "t": "There's a wire, Ambassador, from somebody called Mags, whom we've never met. It says, 'Forty years I've had that.' And then it says, 'Who ARE you?' I believe that we've been asked to dinner.", "to": "den_wiped" }
+	n["den_shoals_n"] = { "who": "quill", "t": "There's a wire, Ambassador, from somebody called Mags, whom we've never met. It says, 'Thirty years I've had that.' And then it says, 'Who ARE you?' I believe that we've been asked to dinner.", "to": "den_wiped" }
 	_say(n, "walk", "quill", "That one was mine. I set it before you were born, and I'd grown rather attached to it. ...No, let me. I should like to be the one who rubs it out.",
 		"Hardly a puff. You simply waited until the ship had come round to you. I taught you that. I'd like it noted somewhere that I taught you that.",
 		"One pushes, and then one spends a long time being sorry. I've seen whole careers like it.")

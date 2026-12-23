@@ -342,7 +342,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Put some music on.", "to": "ms_music" },
 		{ "t": "Nothing just now.", "to": "" }] }
 	n["kc_go"] = { "branch": [["kc2", "kc_3"], ["kc1", "kc_2"], ["", "kc_1"]] }
-	n["kc_1"] = { "who": "kiran", "t": "Got a run I can't make, and you're closer. Forty kilos of seed potatoes, for a mining moon that has never grown anything. They asked. I didn't ask why. Fly it for me?", "ch": [
+	n["kc_1"] = { "who": "kiran", "t": "Got a run I can't make, and you're closer. Thirty kilos of seed potatoes, for a mining moon that has never grown anything. They asked. I didn't ask why. Fly it for me?", "ch": [
 		{ "t": "I'll fly it.", "to": "!mini:pilot>kc_1b" },
 		{ "t": "Not today.", "to": "" }] }
 	n["kc_1b"] = { "who": "sys", "bg": "ember_dock", "set": ["kc1"], "t": "A foreman signs for the crate with a thumb that is black to the wrist. A week later a photograph arrives on the short-range: one green shoot, growing in a boot.", "to": "" }

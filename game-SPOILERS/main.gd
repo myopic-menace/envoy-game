@@ -522,6 +522,7 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 	ppos = Vector2(tx * TS, ty * TS)
 	facing = face
 	qpos = ppos + Vector2(-22, -34)
+	aside = ""
 	actors = []
 	for e0 in M["ents"]:
 		var e: Dictionary = Story.After.rv_ent(S, id, e0)
@@ -975,6 +976,7 @@ func _process(d: float) -> void:
 		var hush := -60.0 if mini.musical() and (st == St.MINI or pause_back == St.MINI and st == St.PAUSE) else 0.0
 		music_duck = lerpf(music_duck, -5.0 if st == St.DIALOG else hush, clampf(d * 3.0, 0.0, 1.0))
 		AudioServer.set_bus_volume_db(bus, _vol_db(vol_music) + music_duck)
+	_u_aside(d)
 	var target := ppos + (Vector2(24, -36) if facing == "l" else Vector2(-24, -36))
 	if st == St.PLAY and idle_t > 2.5 and not fx_off and _flag("has_quill"):
 
@@ -1218,15 +1220,16 @@ func _d_options(c: CanvasItem) -> void:
 	_txt(c, Vector2(96, 77), _gl("L1"), 12, C_DIM)
 	_txt(c, Vector2(x + 6, 77), _gl("R1"), 12, C_DIM)
 	var rows := _set_rows()
-	_panel(c, Rect2(120, 92, 400, 14 + rows.size() * 28))
+	var step := minf(28.0, 266.0 / rows.size())
+	_panel(c, Rect2(120, 92, 400, 14 + rows.size() * step))
 	for i in rows.size():
 		var row: Array = rows[i]
 		var sel := i == opt_i
-		var y := 118.0 + i * 28.0
+		var y := 118.0 + i * step
 		var key: String = row[0]
-		_hit(Rect2(126, y - 19, 388, 26), "opt", i)
+		_hit(Rect2(126, y - 19, 388, step - 2.0), "opt", i)
 		if sel:
-			_ebar(c, "opt", Rect2(126, y - 19, 388, 26), Color(1, 1, 1, 0.08))
+			_ebar(c, "opt", Rect2(126, y - 19, 388, step - 2.0), Color(1, 1, 1, 0.08))
 		_txt(c, Vector2(144, y), row[1], 15, C_AMBER if sel else (C_DIM if key.begins_with("@") else C_TEXT))
 		if key.begins_with("@"):
 			continue
@@ -2075,9 +2078,99 @@ func draw_world(c: CanvasItem) -> void:
 			var mx: float = fposmod(m[0] * 2.0 + time * (6.0 + m[2] * 9.0), 640.0)
 			var my: float = fposmod(m[1] * 2.0 + sin(time * 0.6 + m[0]) * 9.0 - time * 3.0, 400.0)
 			c.draw_circle(Vector2(cam.x + mx, cam.y + my), 1.0 + m[2], Color(1, 1, 0.85, 0.22 + 0.25 * m[2]))
-	if _flag("has_quill") and map_id != "ship":
+	if _quill_along():
 		_draw_quill(c, qpos + Vector2(0, sin(time * 3.0) * 2.0))
 	_draw_world_fx(c, cam)
+
+# Quill comes along everywhere, except where it's already standing about by itself.
+func _quill_along() -> bool:
+	return _flag("has_quill") and not actors.any(func (a): return a["e"].get("gfx", "") == "quill" and _vis(a["e"]))
+
+# Stand still for a while, and it may say something about where you are. Nothing waits for
+# it: the words go by themselves, or at once if there is anything else to attend to.
+const ASIDE_AFTER := 5.0
+const ASIDE_GAP := 25.0
+var aside := ""
+var aside_who: Dictionary = { } # whoever is overheard, or nobody when it's Quill
+var aside_t := 0.0
+var aside_len := 0.0
+var aside_gap := 0.0
+
+func _u_aside(d: float) -> void:
+	if st == St.PLAY:
+		aside_gap = maxf(0.0, aside_gap - d)
+	if aside != "":
+		aside_t += d
+		if st != St.PLAY or aside_t > aside_len or not (_quill_along() if aside_who.is_empty() else _vis(aside_who["e"])):
+			aside = ""
+			aside_gap = ASIDE_GAP
+		return
+	if st != St.PLAY or sim_mode or fx_phase != 0 or _c("asides") == 0 or aside_gap > 0.0 or banner_t > 0.0:
+		return
+	aside_who = { }
+	var said := _overheard()
+	if said == "" and idle_t >= ASIDE_AFTER and _quill_along():
+		said = _next_aside(Story.Aside.rows(S, map_id))
+		if said != "":
+			_voice("quill")
+	if said != "":
+		aside = said
+		aside_t = 0.0
+		aside_len = 2.6 + said.length() * 0.06
+
+# People have things to say to one another, too, and to themselves, as you go by.
+const OVERHEAR := 95.0
+func _overheard() -> String:
+	var here: Dictionary = Story.Aside.OVERHEARD.get(map_id, { })
+	for a in actors:
+		var rows: Array = here.get(str(a["e"].get("id", "")), [])
+		if rows.is_empty() or a == near or not _vis(a["e"]) or ppos.distance_to(a["pos"]) > OVERHEAR:
+			continue
+		var said := _next_aside(rows)
+		if said != "":
+			aside_who = a
+			return said
+	return ""
+
+# The first of these that holds and hasn't been said yet. Each is said once a game.
+func _next_aside(rows: Array) -> String:
+	var had: Dictionary = S.get("qa", { })
+	for r in rows:
+		var key := str(str(r[1]).hash())
+		if not had.has(key) and _cond(r[0]):
+			had[key] = 1
+			S["qa"] = had
+			return Story.fmt(str(r[1]), S)
+	return ""
+
+func _d_aside(c: CanvasItem) -> void:
+	if aside == "":
+		return
+	var a := clampf(minf(aside_t / 0.25, (aside_len - aside_t) / 0.5), 0.0, 1.0)
+	var size := _rsize(13)
+	var lines := _fit_lines(rfont, aside, 236.0, size)
+	var lh := rfont.get_height(size) + 1.0
+	var w := 0.0
+	for l in lines:
+		w = maxf(w, rfont.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	w += 20.0
+	var h := lines.size() * lh + 12.0
+	var at := qpos - _cam() + Vector2(0, -34.0 * _cs())
+	if not aside_who.is_empty():
+		at = (aside_who["pos"] as Vector2) - _cam() + Vector2(0, -CH * _cs() - 20.0)
+		if not Rect2(-20, 0, 680, 400).has_point(at):
+			return
+	var up := at.y - h > 26.0
+	var x := clampf(at.x - w * 0.5, 8.0, 632.0 - w)
+	var y := at.y - h if up else minf(at.y + 104.0, 330.0 - h)
+	var r := Rect2(x, y, w, h)
+	c.draw_rect(r, Color(0.07, 0.1, 0.17, 0.92 * a))
+	c.draw_rect(r, Color(C_LINE, a), false, 1.5)
+	if up:
+		var tx := clampf(at.x, r.position.x + 12.0, r.end.x - 12.0)
+		c.draw_colored_polygon(PackedVector2Array([Vector2(tx - 6.0, r.end.y - 0.5), Vector2(tx + 6.0, r.end.y - 0.5), Vector2(tx, r.end.y + 7.0)]), Color(C_LINE, a))
+	for i in lines.size():
+		c.draw_string(rfont, Vector2(r.position.x + 10.0, r.position.y + 6.0 + rfont.get_ascent(size) + i * lh), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(C_TEXT, a))
 
 func _cs() -> float:
 
@@ -2338,6 +2431,7 @@ func _d_hud(c: CanvasItem) -> void:
 		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + (72.0 if kb_mode else 44.0)
 		c.draw_rect(Rect2(320 - w / 2, 340, w, 26), Color(0.07, 0.06, 0.14, 0.85))
 		_btn(c, Vector2(320 - w / 2 + 14, 353), "A", lab)
+	_d_aside(c)
 	if banner_t > 0.0 and not sim_mode:
 		var ba := clampf(minf(banner_t / 0.9, (3.2 - banner_t) / 0.4), 0.0, 1.0)
 		c.draw_rect(Rect2(0, 54, 640, 38), Color(0.05, 0.07, 0.14, 0.42 * ba))
@@ -2675,16 +2769,17 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.12.0"
+const VERSION := "1.13.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
-const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1,
+const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1, "asides": 1,
 	"tsize": 0, "font": 0, "boxa": 2, "bright": 5, "flash": 1, "cb": 0, "fps": 0, "swap": 0, "glyph": 0, "dz": 1, "rumble": 1, "hudhint": 0 }
 const SET_PAGES := ["Game", "Display", "Sound", "Controls"]
 const SET_ROWS := {
 	"Game": [["speed", "Text speed", ["Normal", "Fast", "Instant"]], ["auto", "Auto-advance text", ["Off", "On"]], ["run", "Always run", ["Off", "On"]],
-		["diff", "Puzzle difficulty", ["Standard", "Relaxed"]], ["skipok", "Offer to skip a puzzle", ["Off", "On"]], ["compass", "Objective arrow", ["Off", "On"]], ["marks", "Mark unexamined things", ["Off", "On"]]],
+		["diff", "Puzzle difficulty", ["Standard", "Relaxed"]], ["skipok", "Offer to skip a puzzle", ["Off", "On"]], ["compass", "Objective arrow", ["Off", "On"]], ["marks", "Mark unexamined things", ["Off", "On"]],
+		["asides", "Remarks and chatter", ["Off", "On"]]],
 	"Display": [["tsize", "Text size", ["Normal", "Large"]], ["font", "Reading font", ["Standard", "Dyslexia-friendly"]], ["boxa", "Dialogue box", ["Light", "Medium", "Solid", "Opaque"]],
 		["bright", "Brightness", 11], ["flash", "Flashes and shake", ["Off", "On"]], ["cb", "Colour-blind cues", ["Off", "On"]], ["fps", "Battery saver (40 fps)", ["Off", "On"]]],
 	"Sound": [["music", "Music", 11], ["sound", "Effects", 11], ["voice", "Voices", 11], ["amb", "Ambience", 11]],

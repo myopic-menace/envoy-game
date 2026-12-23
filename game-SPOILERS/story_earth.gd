@@ -211,7 +211,7 @@ static func nodes() -> Dictionary:
 	n["ea_ru_again"] = { "who": "ruiz", "t": "Nine delegates vote the way I do. I've never asked them to. It is a ridiculous amount of power to have by accident.", "to": "" }
 	n["eea_kiran"] = { "branch": [["ea_met_kiran", "ea_ki_again"], ["", "ea_ki_1"]] }
 	n["ea_ki_1"] = { "who": "kiran", "set": ["ea_met_kiran"], "t": [
-		"There you are. They've had me flying delegates in all week. Forty-one flights. Tanaka knits. Voss asked whether I could go faster.",
+		"There you are. They've had me flying delegates in all week. Thirty-six flights. Tanaka knits. Voss asked whether I could go faster.",
 		"Whatever they decide in there. I carried your mail all year; I read the outsides. A lot of worlds write to you now. That isn't nothing. That's all. Go on."], "to": "" }
 	n["ea_ki_again"] = { "who": "kiran", "t": "I'll be on the field after. Whichever way it goes, somebody will need flying somewhere.", "to": "" }
 	n["eea_thessaly"] = { "branch": [["ea_th_done", "ea_th_again"], ["protocol==yes", "ea_th_yes"], ["protocol==later", "ea_th_ask"], ["protocol==no", "ea_th_reopen"], ["", "ea_th_first"]] }
@@ -291,7 +291,7 @@ static func nodes() -> Dictionary:
 
 	n["eea_guard"] = { "branch": [["ea_met_guard", "ea_gu_again"], ["", "ea_gu_1"]] }
 	n["ea_gu_1"] = { "who": "vguard", "set": ["ea_met_guard"], "t": [
-		"Good evening, Ambassador. Forty years on this door. You are the first to come back and ask to see it. They mostly can't bear to.",
+		"Good evening, Ambassador. Twenty-six years on this door. You are the first to come back and ask to see it. They mostly can't bear to.",
 		"Dr Halabi is inside. She has been inside for nine days. I bring her soup. She thanks me in languages."], "to": "" }
 	n["ea_gu_again"] = { "who": "vguard", "t": "I never knew what it was. I only knew it was ours to mind. I've been wondering this week whether those are the same thing.", "to": "" }
 	n["eea_noor"] = { "branch": [["ea_truth", "ea_no_after"], ["ea_noor", "ea_no_wait"], ["", "ea_no_1"]] }
@@ -539,14 +539,14 @@ static func ending(_w: String, s: Dictionary) -> Dictionary:
 	elif rel == "read":
 		c.append(["sys", "The bell comes off for good. Once a year the youngest delegate reads the rim aloud, as far as it goes. WHEN THEY ASK YOU TO GO, GO. Some years there is a new word. Somebody, somewhere, has brought a piece home.", "the_relic"])
 	elif rel == "published":
-		c.append(["sys", "Noor publishes in the spring. Forty pages, nine of them footnotes. The Assembly reads it the way it read your reports: late, and carefully, and in private.", "the_relic"])
+		c.append(["sys", "Noor publishes in the spring. Sixty pages, nine of them footnotes. The Assembly reads it the way it read your reports: late, and carefully, and in private.", "the_relic"])
 	else:
 		c.append(["sys", "Under its bell in the Archive, the relic keeps its own counsel. One gap in its rim is the exact shape of something you carried all year, and never brought to look.", "quiet_wall"])
 	if int(s.get("ea_lvl", 0)) >= 3 or s.get("tessera", false):
 		c.append(["quill", "Three peaks under a ringed sun. It is on the map now, Ambassador. Nobody has asked us to go there. I have noticed that this has never yet stopped you looking at a light.", "space_transit"])
 	if s.get("ea_sefa_done", false):
 		var sf := str(s.get("sefa", "listen"))
-		var first: String = str({ "listen": "His first report home is one line: 'I asked. They're still telling me.'", "fix": "His first report runs to forty pages and nine repairs. You write back two words: 'Who asked?' The second report is shorter.", "book": "His first report is flawless. You write back: 'And what did they want?' The second report is better." }.get(sf, ""))
+		var first: String = str({ "listen": "His first report home is one line: 'I asked. They're still telling me.'", "fix": "His first report runs to fifty-two pages and nine repairs. You write back two words: 'Who asked?' The second report is shorter.", "book": "His first report is flawless. You write back: 'And what did they want?' The second report is better." }.get(sf, ""))
 		if o == "withdraw":
 			c.append(["sys", "Sefa Tuilagi graduates into a Service that no longer exists. He goes anyway: a teacher's post on Brink, at his own request and his own expense. " + first, "campus_dawn"])
 		else:

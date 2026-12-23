@@ -81,7 +81,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["g_q_think"] = { "branch": [["gala", "g_q_t5"], ["h_gard & g_met_tik & !g_q_gard", "g_q_gard"], ["g_ledger", "g_q_t3"], ["g_met_tik", "g_q_t2"], ["", "g_q_t1"]] }
 	n["g_q_t1"] = { "who": "quill", "t": "I've counted nine hundred and sixty stalls. They've rounded up. I approve; it's festive. I have also been counting who is holding the ropes.", "to": "" }
-	n["g_q_t2"] = { "who": "quill", "t": "I've checked forty rules. Every one applies to everybody equally. It's a very fair staircase, Ambassador. The same steps for all. Some of the people climbing it are sixty centimetres tall.", "to": "" }
+	n["g_q_t2"] = { "who": "quill", "t": "I've checked sixty rules. Every one applies to everybody equally. It's a very fair staircase, Ambassador. The same steps for all. Some of the people climbing it are sixty centimetres tall.", "to": "" }
 	n["g_q_t3"] = { "who": "quill", "t": "They founded it. Then, three hundred years ago, somebody lost a game and wrote a rule about dignity. A great deal of injustice turns out to be one person's hurt feelings with a number on it.", "to": "" }
 	n["g_q_gard"] = { "who": "quill", "set": ["g_q_gard"], "t": "'We have helped too much.' I keep hearing it. Win this for them and they'll need someone tall again in thirty years. If they win it themselves, they won't. I only mention it.", "to": "" }
 	n["g_q_t5"] = { "who": "quill", "t": "I was awarded a rosette. BEST ROBOT. There was one entrant. I have decided that it still counts.", "to": "" }
