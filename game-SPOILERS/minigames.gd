@@ -846,7 +846,8 @@ func _d_debate(c: CanvasItem) -> void:
 			var y := 212.0 + i * 40
 			if i == d_sel:
 				c.draw_rect(Rect2(44, y, 552, 38), Color(C_AQUA, 0.16))
-			main._wrap(c, Vector2(58, y + 16), 530, opts[i][0], 13, C_TEXT if i == d_sel else C_DIM)
+			var one: bool = main.font.get_string_size(str(opts[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= 530.0
+			main._wrap(c, Vector2(58, y + (24 if one else 16)), 530, opts[i][0], 13, C_TEXT if i == d_sel else C_DIM)
 		main._ctxt(c, 392, "Round %d of %d" % [d_round + 1, dr.size()], 12, C_DIM)
 
 
@@ -1017,13 +1018,17 @@ func _d_translate(c: CanvasItem) -> void:
 	main._ctxt(c, 30, ("Translation %d of %d" if kind == "translate" else "Phrase %d of %d") % [q_i + 1, tp.size()], 14, C_DIM)
 	main._panel(c, Rect2(40, 42, 560, 34 * pz["ex"].size() + 16))
 	var y := 52.0
+	# The meanings start in the middle, or sooner if one of them is long.
+	var mx := 250.0
+	for ex in pz["ex"]:
+		mx = minf(mx, 584.0 - main.font.get_string_size(str(ex[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
 	for ex in pz["ex"]:
 		_sentence(c, ex[0], Vector2(58, y), 22.0, C_AQUA)
-		main._txt(c, Vector2(250, y + 17), ex[1], 14, C_TEXT)
+		main._txt(c, Vector2(mx, y + 17), ex[1], 14, C_TEXT)
 		y += 34.0
 	y += 22.0
 	main._txt(c, Vector2(58, y + 20), "What does this say?", 13, C_DIM)
-	_sentence(c, pz["q"], Vector2(250, y), 28.0, C_LAV)
+	_sentence(c, pz["q"], Vector2(mx, y), 28.0, C_LAV)
 	y += 44.0
 	main._panel(c, Rect2(40, y, 560, 4 * 26 + 12))
 	for i in 4:
@@ -1310,7 +1315,7 @@ func _u_waltz(d: float) -> void:
 	var at: Array = BAND[kind][2]
 	var win := 0.21 if _relaxed() else 0.15
 	if main._just("ok"):
-		main._sfx("tri", -7)
+		main._sfx("tri", -12)
 		var best := -1
 		var gap := 9.0
 		for i in at.size():
@@ -1437,7 +1442,7 @@ func _h_listen() -> void:
 func _h_ring(k: String) -> void:
 	h_lit = k
 	h_glow = 1.0
-	main._pitched("crystal", int(H_NOTE[k]), -5.0)
+	main._pitched("crystal", int(H_NOTE[k]), -9.0)
 
 func _u_hum(d: float) -> void:
 	h_glow = maxf(0.0, h_glow - d * 1.7)
@@ -1812,7 +1817,7 @@ func _q_throw(p: Vector2) -> void:
 func _q_land() -> void:
 	var yours := _q_yours()
 	var got := _q_score(q_to)
-	main._sfx("dart" if int(got[0]) > 0 else "clatter", -4)
+	main._sfx("dart" if int(got[0]) > 0 else "clatter", -8)
 	main._rumble(0.0, 0.3, 0.06)
 	q_darts.append([q_to, yours])
 	(q_mine if yours else q_hers).append(got[0])
@@ -2240,7 +2245,7 @@ func _u_tray(d: float) -> void:
 		y_took = 0 if hers == 0 else (1 if _y_gap(3) > 0 else 2)
 		y_state = "shown"
 		y_wait = 0.0
-		main._sfx("tri" if hers == 0 and mine == 0 else "ok", -6)
+		main._sfx("tri" if hers == 0 and mine == 0 else "ok", -11 if hers == 0 and mine == 0 else -6)
 		if hers == 0 and mine == 0:
 			y_word = ["She reaches out. She stops. She reaches for the other one. She puts both hands in her lap.", "'One moment,' she says. It's a good deal longer than one moment.", "She looks from the one to the other. She laughs. You don't think that either of you was expecting it."][y_round]
 		elif hers == 0:
