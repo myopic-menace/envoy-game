@@ -34,7 +34,7 @@ static func journal() -> Dictionary:
 		"p_hesk": { "cat": "People", "world": "Sedge", "title": "Elder Hesk", "text": "One of the Korr who signed the Water Accord with Maren Ostrow. All the Ilu who signed it are long dead. Hesk remembers their names." },
 		"a_regulator": { "cat": "Artifacts", "world": "Sedge", "title": "The Regulator", "text": "A machine of spiral glass at the river's source, older than either city. It has pulsed the floods every 412 days for at least three thousand years, and it is running down. It has a socket the size of a thumb." },
 		"r_accord": { "cat": "Records", "world": "Sedge", "title": "The Water Accord", "text": "Written by Ambassador Ostrow. Hathe may finish its measuring weir; the floods are guaranteed 'for the lifetime of the signers'. The Ilu signers were all dead within twelve years. The Korr signers are all alive. When the weir was finished, five years ago, nothing in the Accord stopped Hathe closing it." },
-		"r_count": { "cat": "Records", "world": "Sedge", "title": "The Long Count", "text": "Hathe's flood record. 412 days between floods, without variation, for twenty-six centuries. Sixty-one years ago it began to wander. The Measurers extended the curve: in about eighty years, no floods at all. They began the weir the next spring." },
+		"r_count": { "cat": "Records", "world": "Sedge", "title": "The Long Count", "text": "Hathe's flood record. 412 days between floods, without variation, for thirty centuries. Sixty-one years ago it began to wander. The Measurers extended the curve: in about eighty years, no floods at all. They began the weir the next spring." },
 		"r_song": { "cat": "Records", "world": "Sedge", "title": "The Flood Song", "text": "'Four hundred sleeps and twelve, the water keeps its word.' An Ilu counting song with a verse for every flood anyone remembers, and many nobody does. It takes most of an afternoon. For an Ilu, that is a real gift of time." },
 		"r_sayings": { "cat": "Records", "world": "Sedge", "title": "Sayings of the river", "text": "Ilu: 'Plant reeds for yourself, mangroves for strangers.' 'A long story is a kind of theft.'  Korr: 'Measure twice a century.' 'The young are always right, briefly.'" },
 	}
@@ -467,7 +467,7 @@ static func nodes() -> Dictionary:
 	n["baru_right_b"] = { "who": "baru", "t": "Yes. There. You see it now.", "to": "baru_right2" }
 	n["baru_right2"] = { "who": "baru", "set": ["ev_tally", "ev+1", "j:r_count", "m:s_listen"], "t": [
 		"Sixty-one years ago the Count stumbled. We built the weir BECAUSE it stumbled. Lume believes the wall broke the river. The river was already breaking.",
-		"And before that, look. Four hundred and twelve. Twenty-six centuries of it. I've always thought: what a blessing, a river so steady."], "ch": [
+		"And before that, look. Four hundred and twelve. Thirty centuries of it. I've always thought: what a blessing, a river so steady."], "ch": [
 		{ "t": "Or a clock.", "to": "baru_clock" },
 		{ "t": "Has anyone measured above the snowline?", "to": "baru_snow" }] }
 	n["baru_clock"] = { "who": "baru", "t": [
@@ -475,8 +475,8 @@ static func nodes() -> Dictionary:
 		"...",
 		"I have kept this Count for a hundred and ten years, and nobody has ever said a thing in here that made me want to sit down. I am going to sit down."], "to": "" }
 	n["baru_snow"] = { "who": "baru", "t": "The Measurers of old walked up, once a century. They built a cairn each time and came home. The last one wrote: 'Here the count is perfect. We need not know why.' I have always found that a lazy sentence.", "to": "" }
-	n["baru_after"] = { "who": "baru", "t": "A clock. I keep looking at the back wall. Twenty-six centuries of ticks. We thought we were counting a river.", "to": "" }
-	n["e_tal_old"] = { "who": "sys", "set": ["tal1"], "t": "The oldest slates. A flood, then a number of days, cut by ninety different hands over twenty-six centuries. The number is always the same. 412. 412. 412. 412.", "to": "" }
+	n["baru_after"] = { "who": "baru", "t": "A clock. I keep looking at the back wall. Thirty centuries of ticks. We thought we were counting a river.", "to": "" }
+	n["e_tal_old"] = { "who": "sys", "set": ["tal1"], "t": "The oldest slates. A flood, then a number of days, cut by ninety different hands over thirty centuries. The number is always the same. 412. 412. 412. 412.", "to": "" }
 	n["e_tal_mid"] = { "who": "sys", "set": ["tal2"], "t": "The middle shelves. 412. 412. 412. Then, sixty-one years ago: 409. Then 416. Then 411. Whoever cut the 409 pressed hard enough to crack the slate. A year later: 'First stone of the weir laid.'", "to": "" }
 	n["e_tal_new"] = { "who": "sys", "set": ["tal3"], "t": "The newest slates. 418. 403. 421. 398. Worse every decade. Then four slates that carry no number at all, only one word in a careful hand: HELD.", "to": "" }
 	n["e_relief"] = { "who": "sys", "t": "A relief map of the whole river in carved stone, delta to peaks. Every bend is measured. At the very top, above the snowline, the carving stops and the stone is left rough. A small label: 'UNMEASURED.'", "to": "" }
@@ -574,7 +574,7 @@ static func nodes() -> Dictionary:
 	n["src_arrive_ok"] = { "who": "kiran", "t": "Not bad. I only closed my eyes twice. She likes you. Don't let it go to your head; she likes anyone who brakes early.", "to": "src_arrive2" }
 	n["src_arrive_no"] = { "who": "kiran", "t": "I'll take her from here. No, no, you were doing great. You were doing something. It was definitely happening.", "to": "src_arrive2" }
 	n["src_arrive2"] = { "who": "sys", "bg": "sedge_source", "set": ["loc_map=source"], "t": [
-		"The river narrows to a thread, then to a seam of white water between boulders. The heather gives way to snow. Kiran sets the Kestrel down on a ledge without a bump.",
+		"The river narrows to a thread, then to a seam of white water between boulders. The heather gives way to snow. The Kestrel settles on a ledge without a bump.",
 		"Above you, half buried in the snowfield, something that is not a rock. Curved glass. Pale stone. A doorway. The river comes out from under it."], "to": "!warp:source,20.5,44.5,u" }
 	n["e_kiran_src"] = { "who": "kiran", "t": "Thin air. Purple hills. A mysterious glass building. This is the best mail run I've ever been on. Go on up, I'm right behind you. I'm just... admiring the ledge.", "to": "" }
 	n["e_kiran_src2"] = { "who": "kiran", "t": "It opened for the rock in your pocket. It OPENED for your POCKET. I carry parcels for a living and I've never once had a door do that.", "to": "" }
@@ -597,7 +597,7 @@ static func nodes() -> Dictionary:
 		"A survey tent, Service issue, thirty years in the weather. Inside: a rusted flow meter, a tin mug, a notebook swollen with damp.",
 		"The last page: 'Instruments unreliable above this point. Compass turning. Will return in spring with better kit. M.O.' There is no later entry."], "to": "" }
 	n["e_cairn1"] = { "who": "sys", "t": "A Korr cairn. Cut into the top stone: a measurer's mark and a date. Eight hundred years old. 'COUNT: 412. CORRECT.'", "to": "" }
-	n["e_cairn2"] = { "who": "sys", "t": "Another cairn, a century younger than the last. 'COUNT: 412. CORRECT.' Someone walked for two months to write that.", "to": "" }
+	n["e_cairn2"] = { "who": "sys", "t": "Another cairn, a century younger than the last. 'COUNT: 412. CORRECT.' Someone walked nine days up, and nine days home, to write that.", "to": "" }
 	n["e_cairn3"] = { "who": "sys", "t": "A third cairn. 'COUNT: 412. CORRECT. The glass above us sings in the cold. It is not our business.'", "to": "" }
 	n["e_cairn4"] = { "who": "sys", "t": "The last cairn, within sight of the doorway. 'Here the count is perfect. We need not know why.' Below it, scratched lightly by a different hand, long after: 'COWARD.'", "to": "" }
 	n["e_spire"] = { "who": "sys", "t": "A spire of dark glass, taller than you, growing out of the snow like a frozen flame. Its surface carries a carved line: a short arc of spiral, cut off at both ends. You have seen that line before. It's in your pocket.", "to": "" }
@@ -727,7 +727,7 @@ static func nodes() -> Dictionary:
 		"Korr do not fly.",
 		"...No Korr has been asked. Very well. One Korr. Me. If I am unwell in your friend's small ship, Ambassador, you will not mention it for a century."], "to": "c_up" }
 	n["c_walk"] = { "who": "tii", "bg": "sedge_council", "t": [
-		"Walking takes nine days. I get about five thousand days, total. ...Fine. FINE. We walk. I'm riding on your shoulders, Thond, and I'm complaining the whole way.",
+		"Walking takes nine days. I get about six thousand days, total. ...Fine. FINE. We walk. I'm riding on your shoulders, Thond, and I'm complaining the whole way.",
 		"And Thond says: the Measurers walked up once a century, built a cairn, and came home. It is time one of us walked up and went in."], "to": "c_up" }
 	n["c_up"] = { "branch": [["sedge_up==walk", "c_up_walk"], ["", "c_up_fly"]] }
 	n["c_up_fly"] = { "who": "sys", "bg": "sedge_source_c", "t": [
@@ -749,7 +749,7 @@ static func nodes() -> Dictionary:
 	n["c_shared2"] = { "who": "thond", "bg": "sedge_council", "t": [
 		"...",
 		"Half a gate. And a joint count: one Korr, one Ilu, the same pole, every dawn. We will not understand the machine in your lifetime, Speaker.",
-		"No. But you will have begun it. In three hundred years I have never been offered a thing to begin by someone who knew they would not see it end. Half a gate. Yes."], "to": "c_shared3" }
+		"No. But you will have begun it. In two hundred and forty years I have never been offered a thing to begin by someone who knew they would not see it end. Half a gate. Yes."], "to": "c_shared3" }
 	n["c_shared3"] = { "branch": [["gift>=2", "c_shared_kids"], ["", "c_maren"]] }
 	n["c_shared_kids"] = { "who": "sys", "bg": "sedge_shared", "t": "At the edge of the stone, a small blue Ilu has climbed onto the shoulders of a Korr child, and is pointing up the mountain and talking without drawing breath. He is listening. He has, after all, the time.", "to": "c_maren" }
 	n["c_split"] = { "who": "sys", "bg": "sedge_council", "t": [

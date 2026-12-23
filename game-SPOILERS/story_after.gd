@@ -235,7 +235,7 @@ static func nodes() -> Dictionary:
 	n["rv_m_oum1"] = { "who": "sennah", "set": ["rv_met_oum"], "t": "The pool is bright. The young ones sing at dusk. Badly. I have stopped correcting them. It was never the song, and I am old enough now to say so.", "to": "rv_hub_oum" }
 	n["rv_m_oum2"] = { "who": "sennah", "set": ["rv_met_oum"], "t": "Your machine gives sweet water. Nobody tends the moss now. Why would they? On the day it stops, we will have forgotten how to be thirsty properly.", "to": "rv_hub_oum" }
 	n["rv_m_oum3"] = { "who": "sennah", "set": ["rv_met_oum"], "t": "We rent our light by the season. Kesh's cousin collects. He is very polite. That is the worst of it.", "to": "rv_hub_oum" }
-	n["rv_m_oum4"] = { "who": "sennah", "set": ["rv_met_oum"], "t": "The dark came back, and the moss with it. The school is shut. Tavi teaches at noon, to whoever is not working. It is not the same. I know it is not the same.", "to": "rv_hub_oum" }
+	n["rv_m_oum4"] = { "who": "sennah", "set": ["rv_met_oum"], "t": "The dark came back, and the moss with it. The lamps are out at the school. Tavi teaches at dusk, until the light goes, and then sends them home with half a story. I hear them on the path, guessing the rest.", "to": "rv_hub_oum" }
 	n["rv_m_oum5"] = { "who": "sennah", "set": ["rv_met_oum"], "t": "The pool died. We dug another. It turns out that we did not need you for that. I say it kindly.", "to": "rv_hub_oum" }
 	n["rv_hub_oum"] = { "who": "sennah", "t": "Sit. You are tall and it is tiring.", "ch": [
 		{ "t": "Would Lowtide have an outpost of ours? A small house.", "if": "!opa_oum", "set": ["opa_oum"], "to": "rv_ask_oum" },
@@ -272,7 +272,8 @@ static func nodes() -> Dictionary:
 	n["erv_kiln_b"] = { "who": "luma", "t": "I've seen the sky fourteen times now. I'm counting. It's different every time. Is that normal? Nobody will tell me if that's normal.", "to": "" }
 
 
-	n["rv_arr_halcyon"] = { "branch": [["halcyon==duet", "rv_a_hal1"], ["halcyon==bridge", "rv_a_hal2"], ["", "rv_a_hal3"]] }
+	n["rv_arr_halcyon"] = { "branch": [["halcyon==duet", "rv_a_hal1"], ["halcyon==bridge", "rv_a_hal2"], ["h_silence==asked", "rv_a_hal4"], ["", "rv_a_hal3"]] }
+	n["rv_a_hal4"] = { "who": "sys", "bg": "silence", "set": ["loc=r_halcyon", "rv_halcyon"], "t": "Halcyon. Nothing rings the city, and nothing sings to it. It was asked to be quiet, and it is keeping its word. You had not known that a sea could be quiet.", "to": "" }
 	n["rv_a_hal1"] = { "who": "sys", "bg": "duet", "set": ["loc=r_halcyon", "rv_halcyon"], "t": "Halcyon. You hear it before you see it. The rafts are singing, and the sea is singing back, very slightly sharp.", "to": "" }
 	n["rv_a_hal2"] = { "who": "sys", "bg": "bridge_children", "set": ["loc=r_halcyon", "rv_halcyon"], "t": "Halcyon. Ropes of small bells hang over the side of every raft, down into the water.", "to": "" }
 	n["rv_a_hal3"] = { "who": "sys", "bg": "silence", "set": ["loc=r_halcyon", "rv_halcyon"], "t": "Halcyon. Twelve baffle-buoys ring the city. It is very quiet. You had not known that a sea could be quiet.", "to": "" }
@@ -287,7 +288,9 @@ static func nodes() -> Dictionary:
 	n["rv_ask_halcyon"] = { "branch": [["halcyon==silence", "rv_no_halcyon"], ["", "rv_yes_halcyon"]] }
 	n["rv_yes_halcyon"] = { "who": "ovessa", "set": ["opy_halcyon"], "t": "We have no ground to give you. Nobody here has ground. Tie up alongside, like everybody else, and mind the bells.", "to": "" }
 	n["rv_no_halcyon"] = { "who": "ovessa", "t": "No. We have had enough from outside. Even our quiet came from outside.", "to": "" }
-	n["erv_halcyon_b"] = { "who": "pipit", "t": "I can do the long note now! Listen! ...It isn't allowed inside. Or outside. I do it in my head. It's the same in my head. Nearly.", "to": "" }
+	n["erv_halcyon_b"] = { "branch": [["halcyon==silence", "erv_hal_b_q"], ["", "erv_hal_b_s"]] }
+	n["erv_hal_b_s"] = { "who": "pipit", "t": "I can do the long note now! Listen! ...I'm not allowed before breakfast. Or during. Quillon says it's nearly a word. He won't say which word. He went pink.", "to": "" }
+	n["erv_hal_b_q"] = { "who": "pipit", "t": "I can do the long note now! Listen! ...It isn't allowed inside. Or outside. I do it in my head. It's the same in my head. Nearly.", "to": "" }
 
 
 	n["rv_arr_gala"] = { "branch": [["gala==rules", "rv_a_gala1"], ["gala==own", "rv_a_gala1"], ["gala==champion", "rv_a_gala2"], ["", "rv_a_gala3"]] }

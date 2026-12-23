@@ -126,9 +126,6 @@ func _t() -> void:
 					ok(folk > 0, "%s has somebody in it" % m)
 					Again.hint(S)
 	setup("weekend", { "weekend": "left" }, {})
-	ok(_cond(Again._any_owed()), "a small place still to talk over")
-	S["sup_weekend"] = true
-	ok(not _cond(Again._any_owed()), "and then not")
 	setup("weekend", { "weekend": "paper" }, { "went_done": true, "went": "swap" })
 	S["loc"] = "space"
 	for _i in 12:

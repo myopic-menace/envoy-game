@@ -183,7 +183,9 @@ static func nodes() -> Dictionary:
 	n["den_k_weekend"] = { "branch": [["wd_quill==freed", "den_k_wk_2"], ["", "den_k_wk_1"]] }
 	n["den_k_wk_1"] = { "who": "sys", "t": "A brass tag from Weekend, with a hole for a string. Everybody there has got one, with their name on. Yours came in the post, and it's blank. 'Put what you like on it, dear,' says the note. You haven't made up your mind.", "to": "" }
 	n["den_k_wk_2"] = { "who": "sys", "t": "A brass tag from Weekend, with a hole for a string. It's blank on one side. On the other, very small, somebody has scratched 'ON HOLIDAY'. It's turned to face the wall during working hours.", "to": "" }
-	n["den_k_clinker"] = { "branch": [["clinker==made | clinker==reached", "den_k_ck_2"], ["", "den_k_ck_1"]] }
+	n["den_k_clinker"] = { "branch": [["clinker==made | clinker==reached", "den_k_ck_2"], ["rw_drop", "den_k_ck_3"], ["clinker==waited | rw_cop", "den_k_ck_1"], ["", "den_k_ck_4"]] }
+	n["den_k_ck_3"] = { "who": "sys", "t": "A small stand, the right size for a copper coil, with no coil on it. The ticket says: 'MISLAID, on Clinker, in the dark, through carelessness.' It has been signed, and dated, and framed.", "to": "" }
+	n["den_k_ck_4"] = { "who": "sys", "t": "A coil of copper, out of Quill's own workings. It was very nearly offered to somebody on Clinker. 'I took it out to look at,' says Quill, 'and then I couldn't seem to put it back in. I'd got as far as thinking whose it was.'", "to": "" }
 	n["den_k_ck_1"] = { "who": "sys", "t": "A coil of copper, out of Quill's own workings. It was offered to somebody on Clinker, and nobody there ever asked for it. 'I couldn't put it back in,' says Quill. 'It's been a present. One can't un-be that.'", "to": "" }
 	n["den_k_ck_2"] = { "who": "sys", "t": "A coil of copper, brand new, from the ship's stores. The ticket says: 'SPARE, for Quill. NOT FITTED.' And under that, in the same neat hand: 'Leave it. I like the draught.'", "to": "" }
 	n["den_k_went"] = { "who": "sys", "t": "A spoon. It came aboard from the String, and isn't a gift. They were very clear about that. It's only the extra one. It has worn quite thin on the left-hand side.", "to": "" }

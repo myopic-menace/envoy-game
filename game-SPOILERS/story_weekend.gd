@@ -56,7 +56,7 @@ static func nodes() -> Dictionary:
 	n["ewd_gerald"] = { "branch": [["wd_ge", "wd_ge_2"], ["", "wd_ge_1"]] }
 	n["wd_ge_1"] = { "who": "gerald", "set": ["wd_ge", "rc_ger", "j:rc_p_crew"], "t": [
 		"Ambassador. Ground floor: lawns, music, light refreshments. I'm so sorry about the queue. We've been asked to stand in order of value. Lunch and I are next to one another. We were both rather touched.",
-		"The gentleman in the blue hat is only doing his job. I keep telling the others so. I was sixty when I began, and I'd have done just the same."], "to": "" }
+		"The gentleman in the blue hat is only doing his job. I keep telling the others so. I had a shaft to mind for forty-four years, and I'd have done just the same."], "to": "" }
 	n["wd_ge_2"] = { "who": "gerald", "t": "My label says 'Lift, passenger, one.' It's quite correct. I only wish that it didn't say 'one'.", "to": "" }
 	n["ewd_mag"] = { "branch": [["wd_ma", "wd_ma_2"], ["", "wd_ma_1"]] }
 	n["wd_ma_1"] = { "who": "magn", "set": ["wd_ma", "rc_mag", "j:rc_p_crew"], "t": "...hello. You came. It's not usually like this. Usually there's a band. I'm the tuba. ...I could lift him up and put him outside. I wouldn't. But I keep thinking it, and I don't like it.", "to": "" }

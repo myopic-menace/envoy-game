@@ -507,7 +507,7 @@ static func _mags(n: Dictionary) -> void:
 	# Flea.
 	_b(n, "ro_fl", [["tessera_done & chart_tessera & !ro_flea", "ro_fl_t"], ["ro_fl", "ro_fl_2"], ["mags==legit", "ro_fl_l"], ["", "ro_fl_1"]])
 	_p(n, "ro_fl_t", "flea", "You WENT. Didn't you? You've got a look. It was my chart! What's it LIKE? Is there really, really nobody?", "", [
-		["There's one. It's very tall. It lays the table every night.", "ro_fl_t1", ["ro_flea"]],
+		["There's one. It's very tall. It lays the table every night.", "ro_fl_t1", ["ro_flea"], "!tz_out==rest & !tz_out==stay"],
 		["Gardens. Lamps. Somebody swept my boots.", "ro_fl_t2", ["ro_flea"]]])
 	_p(n, "ro_fl_t1", "flea", "For who? ...EVERY night? And they don't come? ...Does it know about us? There's hundreds of us, and we've only got the two tables. We have to eat in turns. You should've SAID.")
 	_p(n, "ro_fl_t2", "flea", "While you were IN them? ...I'd have let it. I'd have said thank you. I bet that nobody said thank you. I'm going to draw it a picture, and you've got to take it. It's all right, I know you won't go for ages. I'll do it properly.")
@@ -527,7 +527,7 @@ static func _mags(n: Dictionary) -> void:
 	_b(n, "ro_wy", [["ro_wynn", "ro_wy_3"], ["tessera_done & !ro_wyt", "ro_wy_t"], ["ro_wyt", "ro_wy_go"], ["", "ro_wy_1"]])
 	_p(n, "ro_wy_1", "wynn", "You. I still hear it, you know, the water. It's got quieter. I've been taking the Marigold out as far as the near marker, by myself, with the cat. I get there, and I sit, and I come back. I've not told anyone. They've all been very careful to be looking the other way.", "ro_wy_go")
 	_p(n, "ro_wy_t", "wynn", "You've been there. I can tell. You've gone quiet in the same place that I have. ...Go on. I've wanted to know for a year. What was it all FOR?", "", [
-		["Somebody's still there, listening for them. With the glass.", "ro_wy_t1", ["ro_wyt"]],
+		["Somebody's still there, listening for them. With the glass.", "ro_wy_t1", ["ro_wyt"], "!tz_out==rest & !tz_out==stay"],
 		["It was built by people who didn't know how to stop helping.", "ro_wy_t2", ["ro_wyt"]]])
 	_p(n, "ro_wy_t1", "wynn", "With the... Oh. Oh, no. I thought that it was a decoration. That was its EAR.", "ro_wy_t3")
 	_p(n, "ro_wy_t2", "wynn", "...That's all? I've been lying awake for a year, over somebody being too KIND? ...No. I see. No, that's worse. And I sawed a piece out of the middle of it.", "ro_wy_t3")

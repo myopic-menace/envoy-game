@@ -40,9 +40,9 @@ static func nodes() -> Dictionary:
 	for w in WORLDS:
 		mch.append({ "t": "Let's talk about " + NAMES[w] + ".", "if": w + "_done & !sup_" + w, "to": "sup_" + w })
 	mch.append({ "t": "Six worlds, Quill. Tell me about the others who sat here.", "if": "sup_sedge & sup_oum & sup_kiln & sup_halcyon & sup_gala & sup_verdance & !sup_last", "to": "sup_last" })
-	mch.append({ "t": "Nothing tonight. Just supper.", "to": "sup_quiet" })
+	mch.append({ "t": "Nothing tonight. Just supper.", "to": "sup_plain" })
 	n["sup_menu"] = { "who": "quill", "t": "Sit. Eat. I find a world goes down easier with something warm, and I don't eat, so I've had to take that on trust. What shall we talk about?", "ch": mch }
-	n["sup_quiet"] = { "who": "quill", "t": "Then just supper. I'll put the rest in the cold store. Worlds keep.", "to": "" }
+	n["sup_plain"] = { "who": "quill", "t": "Then just supper. I'll put the rest in the cold store. Worlds keep.", "to": "" }
 	n["sup_hub"] = { "branch": [["sedge_done & !sup_sedge", "sup_hub_on"], ["oum_done & !sup_oum", "sup_hub_on"], ["kiln_done & !sup_kiln", "sup_hub_on"], ["halcyon_done & !sup_halcyon", "sup_hub_on"], ["gala_done & !sup_gala", "sup_hub_on"], ["verdance_done & !sup_verdance", "sup_hub_on"], ["", "sup_hub_off"]] }
 	n["sup_hub_on"] = { "who": "quill", "t": "Galley. I've been cooking, which is to say I've been heating things with intent. There's a world we haven't talked about yet.", "ch": [
 		{ "t": "I'll come down.", "to": "!warp:wgalley,12,14.2,u" },
@@ -218,7 +218,7 @@ static func _kiln(n: Dictionary) -> void:
 
 static func _halcyon(n: Dictionary) -> void:
 	n["sup_halcyon"] = { "who": "sys", "set": ["sup_halcyon"], "t": "Supper is kelp noodles and something from the sea under Halcyon that Quill has identified, catalogued, and asked you not to look up. It is delicious. You don't look it up.", "to": "sup_halcyon_b" }
-	n["sup_halcyon_b"] = { "branch": [["halcyon==duet", "sup_hal_duet"], ["halcyon==bridge", "sup_hal_bridge"], ["h_silence==asked", "sup_hal_asked"], ["h_fail", "sup_hal_fail"], ["", "sup_hal_buoys"]] }
+	n["sup_halcyon_b"] = { "branch": [["halcyon==duet", "sup_hal_duet"], ["halcyon==bridge", "sup_hal_bridge"], ["h_silence==asked", "sup_hal_asked"], ["h_asked_quiet", "sup_hal_both"], ["h_fail", "sup_hal_fail"], ["", "sup_hal_buoys"]] }
 	n["sup_hal_duet"] = { "who": "quill", "t": [
 		"The whole city on the dock at dusk, clipped to the rail like washing. Ovessa sang four notes, a gap, and two rising, and every harp in Halcyon answered at once.",
 		"A city that forgot it ever went below, singing down to something that never forgot them. I recorded it. I've played it back three times tonight. I'm told that's called listening to music."], "to": "sup_halcyon_m" }
@@ -228,6 +228,9 @@ static func _halcyon(n: Dictionary) -> void:
 	n["sup_hal_asked"] = { "who": "quill", "t": [
 		"You asked the Choir for quiet, and it kept its word. The children waited at the dock nine nights. On the tenth Pipit hummed the greeting down by herself, listened, and went home.",
 		"Under that city something enormous is being quiet on purpose. It's good at waiting. I think it's waiting for them to change their minds, and I hope it's as patient as it sounds."], "to": "sup_halcyon_m" }
+	n["sup_hal_both"] = { "who": "quill", "t": [
+		"Twelve grey buoys in a ring, Ambassador, round a thing that had already stopped singing. It stopped when you asked it to. Nobody up there thought to notice, and we didn't think to say.",
+		"Every child came home that first night. I keep that sentence where I can see it. I keep the other one next to it: it had said yes, and they fenced it in all the same."], "to": "sup_halcyon_m" }
 	n["sup_hal_buoys"] = { "who": "quill", "t": [
 		"Twelve grey buoys in a ring, and Orlo at his rail, not selling anything. The song asked for eleven more nights. Then it stopped asking.",
 		"Every child came home that first night. I keep that sentence where I can see it. Next to it I keep the other one: the second loop on Tuck's chart is no longer in step."], "to": "sup_halcyon_m" }

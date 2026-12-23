@@ -261,7 +261,7 @@ static func nodes() -> Dictionary:
 		"The moss wants shade. Ha!",
 		"All this time I've been sitting on the answer and drying fish with it."], "to": "" }
 	n["u_ishe_done"] = { "who": "ishe", "t": "Good story, in the end. I'll tell it better than it happened. That's the price of the cloth.", "to": "" }
-	n["eu_loom"] = { "who": "sys", "t": "A loom with a half-finished mat on it. The pattern repeats every four rows: long, long, short, long. You have heard that rhythm somewhere today.", "to": "" }
+	n["eu_loom"] = { "who": "sys", "t": "A loom with a half-finished mat on it. The pattern repeats every four rows: long, long, short, long. It has the beat of something sung to a child.", "to": "" }
 	n["eu_mats"] = { "who": "sys", "t": "Rolled mats, ready for the fish racks. Hold one up to the lantern and nothing comes through. Breathe on it and you feel your breath on the other side.", "to": "" }
 	n["eu_dye"] = { "who": "sys", "t": "Baskets of dyed fibre: purple from a snail, gold from a flower, rose from something Ishe will not name. 'Trade secret. Also it's disgusting.'", "to": "" }
 
@@ -402,7 +402,7 @@ static func nodes() -> Dictionary:
 	n["u_os_1"] = { "who": "sys", "bg": "old_shore", "set": ["u_shore", "j:u_manual", "md:u_m_shore"], "t": [
 		"A round chamber of dark glass, ankle-deep in clear water. Pale spirals are inlaid in every wall. They are not decoration. They are a picture, and it goes all the way round.",
 		"A pool, under stars. Moss in it, each tuft drawn as a closed eye. A loom, with cloth coming off it and going over the pool. Small round figures in hats, standing at the edge with their mouths open.",
-		"And under the figures, four lines of marks: long, long, short, long. You don't need Quill to count the beats. Sennah sang them to you."], "to": "u_os_2" }
+		"And under the figures, four lines of marks: long, long, short, long. You don't need Quill to count the beats. They rock, the way you would rock somebody to sleep."], "to": "u_os_2" }
 	n["u_os_2"] = { "who": "quill", "t": [
 		"It's a manual. Plant this. Cover it at night. And, in case you forget why: a song, because a song will outlast a wall.",
 		"Somebody gave the Oumi their water and then wrote the care instructions as a lullaby and a weaving pattern. Those are the two things no people ever loses. Whoever it was understood that."], "to": "u_os_3" }

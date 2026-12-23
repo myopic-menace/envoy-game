@@ -88,8 +88,9 @@ static func nodes() -> Dictionary:
 	n["cs_pe_1"] = { "who": "petrov", "set": ["cs_met_petrov", "j:cs_p_petrov"], "t": "Dock Officer Petrov. Vessel: Wren. Crew: one, plus one robot, which I am entering as 'equipment'. Anything to declare?", "ch": [
 		{ "t": "Declare everything in your pockets.", "to": "cs_pe_dec" },
 		{ "t": "Nothing to declare.", "to": "cs_pe_none" }] }
-	n["cs_pe_dec"] = { "branch": [["frag_quiet", "cs_pe_d_frag"], ["tycho_done", "cs_pe_d_mitten"], ["vd_e_gift", "cs_pe_d_seed"], ["gala_done", "cs_pe_d_ros"], ["", "cs_pe_d_plain"]] }
-	n["cs_pe_d_frag"] = { "who": "petrov", "t": "'Glass, dark, spiral-cut, warm to the touch, two of.' Category? ...I'm putting 'ornaments'. If they turn out not to be ornaments I don't wish to be told.", "to": "cs_pe_crates" }
+	n["cs_pe_dec"] = { "branch": [["frag_quiet", "cs_pe_d_frag"], ["tycho_done", "cs_pe_d_mitten"], ["vd_e_gift", "cs_pe_d_seed"], ["gala_done", "cs_pe_d_ros"], ["frag_gone", "cs_pe_d_fluff"], ["", "cs_pe_d_plain"]] }
+	n["cs_pe_d_fluff"] = { "who": "petrov", "t": "'Pencil, short, one of. Pocket fluff, some.' Thank you. You'd be surprised how few people declare the fluff.", "to": "cs_pe_crates" }
+	n["cs_pe_d_frag"] = { "who": "petrov", "t": "'Glass, dark, spiral-cut, warm to the touch.' How many? No, don't fetch them out. I'm putting 'ornaments, assorted'. If they turn out not to be ornaments I don't wish to be told.", "to": "cs_pe_crates" }
 	n["cs_pe_d_mitten"] = { "who": "petrov", "t": "'Mitten, knitted, very small, one of.' One. Where is the other? ...There is no other. I see. I'm putting 'incomplete set'.", "to": "cs_pe_crates" }
 	n["cs_pe_d_seed"] = { "who": "petrov", "t": "'Seed, luminous, one of.' Is it going to grow? ...You don't know. I'm putting 'undetermined', which I'm told is a category now. Somebody added it last month. It's made a great deal of work.", "to": "cs_pe_crates" }
 	n["cs_pe_d_ros"] = { "who": "petrov", "t": "'Rosette, crushed.' And the robot has one. 'BEST ROBOT.' I'm entering that as a claim, not a fact.", "to": "cs_pe_crates" }

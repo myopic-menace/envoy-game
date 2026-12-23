@@ -590,7 +590,7 @@ static func _suppers(n: Dictionary) -> void:
 	n["sup_clinker_b"] = { "branch": [["clinker==made", "sup_ck_m"], ["clinker==reached", "sup_ck_r"], ["clinker==waited", "sup_ck_w"], ["", "sup_ck_l"]] }
 	n["sup_ck_m"] = { "who": "quill", "t": "We made somebody, Ambassador. Or we finished somebody off. I'm not sure that's how one says it. In three thousand million years, nobody there had ever been wanted beforehand. I know what that's like. I hope that it's as nice as I remember.", "ch": [{ "t": nxt, "to": "sup_ck_x1" }, { "t": other, "to": "sup_ck_e" }] }
 	n["sup_ck_r"] = { "who": "quill", "t": "I put it an arm's length off, and then I moved it back an inch. I've asked myself why. I think that I wanted to be quite certain that whoever got up had wanted to. It's a very small inch. I'd like it on my record.", "ch": [{ "t": nxt, "to": "sup_ck_x1" }, { "t": other, "to": "sup_ck_e" }] }
-	n["sup_ck_w"] = { "who": "quill", "t": "I had the copper in my hand all night. Nobody asked me for it, and I didn't say. I told you, and you didn't say either. And towards morning it stopped. ...I don't believe that we did wrong. I'd just like not to be brisk about it.", "ch": [{ "t": nxt, "to": "sup_ck_x2" }, { "t": other, "to": "sup_ck_e" }] }
+	n["sup_ck_w"] = { "who": "quill", "t": "I had the little door open all night, and the copper just inside it. Nobody asked me for it, and I didn't say. I told you, and you didn't say either. And towards morning it stopped. ...I don't believe that we did wrong. I'd just like not to be brisk about it.", "ch": [{ "t": nxt, "to": "sup_ck_x2" }, { "t": other, "to": "sup_ck_e" }] }
 	n["sup_ck_l"] = { "who": "quill", "t": "I find that I've left a space for it in the log, Ambassador. 'Outcome.' I don't usually leave spaces. It's a small one. It's about the size of a sleeping dog.", "ch": [{ "t": nxt, "to": "sup_ck_x3" }, { "t": other, "to": "sup_ck_e" }] }
 	n["sup_ck_x1"] = { "who": "quill", "t": "It said 'Oh.' I should think that's the whole of the evidence. I've been over it a number of times, and I can't find anything in it that sounds like a complaint.", "to": "sup_ck_e" }
 	n["sup_ck_x2"] = { "who": "quill", "t": "Nobody had ever sat with one before. Four hundred of them, and always the one person, by herself, with the names. By the end there wasn't room on the ground. That was us, I think. We only sat down first.", "to": "sup_ck_e" }
@@ -609,16 +609,18 @@ static func _suppers(n: Dictionary) -> void:
 	n["sup_wn_e"] = { "who": "sys", "t": "There's one more spoon on the table than there are people. Neither of you put it there. You leave it where it is.", "to": "" }
 
 	n["sup_reach"] = { "who": "sys", "set": ["sup_reach"], "t": "Supper is a Hadal dish, sent over in a sealed drum, and called 'Agreement'. It's three different stews. They're meant to be eaten one after another, and complained about.", "to": "sup_reach_b" }
-	n["sup_reach_b"] = { "branch": [["reach==tow", "sup_rc_t"], ["reach==coil", "sup_rc_c"], ["reach==asked", "sup_rc_a"], ["", "sup_rc_l"]] }
+	n["sup_reach_b"] = { "branch": [["reach==tow", "sup_rc_t"], ["reach==coil", "sup_rc_c"], ["reach==asked", "sup_rc_a"], ["rc_met_wick", "sup_rc_lw"], ["", "sup_rc_l"]] }
 	n["sup_rc_t"] = { "who": "quill", "t": "We push-started a starship. I've looked, and there's no entry for it. I have put it under 'Other', and in the box for 'Method' I've put 'Magnificent'.", "ch": [{ "t": nxt, "to": "sup_rc_x" }, { "t": other, "to": "sup_rc_e" }] }
 	n["sup_rc_c"] = { "who": "quill", "t": "You gave away our only spare, and I said so, and I had it out of the locker before you'd answered. I've been trying to work out which of us that makes the reckless one.", "ch": [{ "t": nxt, "to": "sup_rc_x" }, { "t": other, "to": "sup_rc_e" }] }
 	n["sup_rc_a"] = { "who": "quill", "t": "It could have moved the stars about, Ambassador, and it put its light up like a child in class. 'Would you like some help?' I have heard that said in ninety languages. I don't believe that I'd ever heard it ASKED.", "ch": [{ "t": nxt, "to": "sup_rc_x" }, { "t": other, "to": "sup_rc_e" }] }
 	n["sup_rc_l"] = { "who": "quill", "t": "The tug had them, and they were in good hands. I only keep going back to that light at the lock. It flashed three times. I logged it as a reflection. I should like to have been less sure of myself.", "ch": [{ "t": nxt, "to": "sup_rc_x" }, { "t": other, "to": "sup_rc_e" }] }
-	n["sup_rc_x"] = { "branch": [["rc_told==self", "sup_rc_x1"], ["rc_told==you", "sup_rc_x2"], ["rc_told==quiet", "sup_rc_x3"], ["", "sup_rc_x4"]] }
+	n["sup_rc_lw"] = { "who": "quill", "t": "The tug had them, and they were in good hands. But we knew, Ambassador. Somebody told us, in the lock, with its lamp off. And we cast off, and left it standing there with the whole of it still to say.", "ch": [{ "t": nxt, "to": "sup_rc_x" }, { "t": other, "to": "sup_rc_e" }] }
+	n["sup_rc_x"] = { "branch": [["rc_told==self", "sup_rc_x1"], ["rc_told==you", "sup_rc_x2"], ["rc_told==quiet", "sup_rc_x3"], ["rc_met_wick", "sup_rc_x5"], ["", "sup_rc_x4"]] }
 	n["sup_rc_x1"] = { "who": "quill", "t": "It said it for itself. All of it, twice, because the light went out. And they shouted, and then somebody asked if it was cold. I've put that in the log word for word. I thought it was the best thing I saw all year.", "to": "sup_rc_e" }
 	n["sup_rc_x2"] = { "who": "quill", "t": "You told them the truth, and you told it kindly. I do notice that it wasn't yours. I don't say that as a fault. There's a list now, with 'KNOCK' on it. Perhaps we ought to have a copy.", "to": "sup_rc_e" }
 	n["sup_rc_x3"] = { "who": "quill", "t": "I'm not sure that we did. She wrote down 'Unknown', and it was in our pockets the whole time. You meant it gently. So did the one who stopped the ship. I can't seem to get a sheet of paper between the two.", "to": "sup_rc_e" }
 	n["sup_rc_x4"] = { "who": "quill", "t": "We never found out what stopped them. They're safe, and they're warm, and there's a line in somebody's log with nothing after it. I'm a survey unit. I don't care for a blank.", "to": "sup_rc_e" }
+	n["sup_rc_x5"] = { "who": "quill", "t": "I'm not certain. There's a line in the captain's log that says 'Why', with nothing after it, and we could have filled it in from memory. It wasn't ours to say. I only wish that we'd stayed until somebody did.", "to": "sup_rc_e" }
 	n["sup_rc_e"] = { "who": "sys", "t": "The first stew is too hot, and the second is too salt. The third is perfect, and you find that you slightly resent it. 'I believe that's the idea,' says Quill.", "to": "" }
 
 # One letter from each, some while after. They come in the ordinary post.
@@ -654,33 +656,11 @@ static func _letters(n: Dictionary) -> void:
 		{ "t": "Let's have it.", "to": "lt_hub" },
 		{ "t": "Tomorrow. Make it last.", "to": "" }] }
 
-# "Any of them been to and not yet talked over", in the only form a condition
-# takes: a list of ors, all of which must hold.
-static func _any_owed() -> String:
-	var all := []
-	for i in 1 << WORLDS.size():
-		var some := []
-		for k in WORLDS.size():
-			some.append(WORLDS[k] + "_done" if i >> k & 1 else "!sup_" + WORLDS[k])
-		all.append(" | ".join(some))
-	return " & ".join(all)
-
 # Threads the above into the menus the older files made.
 static func weave(n: Dictionary) -> void:
 	var fly: Array = n["rv_fly"]["ch"] # a chart, not a list: there is room
-	var sup := []
 	for w in WORLDS:
-		var c: String = w + "_done & !sup_" + w
 		fly.insert(fly.size() - 1, { "t": NAMES[w] + ".", "if": OPEN[w], "to": "rv_go_" + w })
-		sup.append({ "t": "Let's talk about " + NAMES[w] + ".", "if": c, "to": "sup_" + w })
-		n["ewr_table"]["branch"].push_front([c, "sup_set"])
-		n["sup_hub"]["branch"].push_front([c, "sup_hub_on"])
-	# At supper they have a menu to themselves, so that the list fits.
-	sup.append({ "t": "Something else.", "to": "sup_menu" })
-	n["sup_small"] = { "who": "quill", "t": "The small places. I keep those in a drawer of their own. They take up a good deal more room than you'd think.", "ch": sup }
-	var m: Array = n["sup_menu"]["ch"]
-	# before "Six worlds, Quill" and "Nothing tonight"
-	m.insert(m.size() - 2, { "t": "One of the small places.", "if": _any_owed(), "to": "sup_small" })
 	var ms: Array = n["ms_hub"]["ch"]
 	ms.push_front({ "t": "Is there any post?", "if": "loc==space & reach_done | weekend_done | clinker_done | went_done", "to": "lt_hub" })
 	var mus: Array = n["ms_music"]["ch"]
