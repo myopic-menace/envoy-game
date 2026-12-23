@@ -122,8 +122,8 @@ func _t() -> void:
 		mg.update(1.0)
 	ok(mg.phase == "intro" and mg.play_t == 0.0 and mg.struggle == 0, "intro time not counted")
 	# --- gallery ---
-	gal = { "scenes": ["a1"], "music": ["m1"], "seen": ["s:a1"] }
-	ok(not _gal_new("s:a1") and _gal_new("m:m1") and _gal_any_new(), "gallery new detection")
+	gal = { "scenes": ["a1"], "music": ["title"], "seen": ["s:a1"] }
+	ok(not _gal_new("s:a1") and _gal_new("m:title") and _gal_any_new(), "gallery new detection")
 	_gal_mark("m:m1")
 	ok(not _gal_any_new(), "gallery mark")
 	# --- journey Now line ---

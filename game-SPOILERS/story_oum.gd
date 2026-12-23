@@ -396,10 +396,10 @@ static func nodes() -> Dictionary:
 	n["u_poolC_again"] = { "who": "sys", "t": "The far pool glows like a second sky. There is no other light out here at all.", "to": "" }
 
 
-	n["u_arch_wet"] = { "who": "sys", "t": "A ruin of dark glass and pale stone, half sunk in the shore. Under the arch a stair goes down, and the sea goes down it too. Not at this tide. It goes out a long way overnight, they say.", "to": "" }
-	n["eu_arch"] = { "who": "sys", "t": "The arch is carved with a spiral that runs up one side, breaks where the glass has fallen, and comes down the other. Nothing in Lowtide is built like this. Nothing in Lowtide is this old.", "to": "" }
+	n["u_arch_wet"] = { "who": "sys", "bg": "old_shore", "t": "A ruin of dark glass and pale stone, half sunk in the shore. Under the arch a stair goes down, and the sea goes down it too. Not at this tide. It goes out a long way overnight, they say.", "to": "" }
+	n["eu_arch"] = { "who": "sys", "bg": "old_shore", "t": "The arch is carved with a spiral that runs up one side, breaks where the glass has fallen, and comes down the other. Nothing in Lowtide is built like this. Nothing in Lowtide is this old.", "to": "" }
 	n["eu_os_wall"] = { "branch": [["u_shore", "u_os_wall2"], ["", "u_os_1"]] }
-	n["u_os_1"] = { "who": "sys", "bg": "old_shore", "set": ["u_shore", "j:u_manual", "md:u_m_shore"], "t": [
+	n["u_os_1"] = { "who": "sys", "set": ["u_shore", "j:u_manual", "md:u_m_shore"], "t": [
 		"A round chamber of dark glass, ankle-deep in clear water. Pale spirals are inlaid in every wall. They are not decoration. They are a picture, and it goes all the way round.",
 		"A pool, under stars. Moss in it, each tuft drawn as a closed eye. A loom, with cloth coming off it and going over the pool. Small round figures in hats, standing at the edge with their mouths open.",
 		"And under the figures, four lines of marks: long, long, short, long. You don't need Quill to count the beats. They rock, the way you would rock somebody to sleep."], "to": "u_os_2" }

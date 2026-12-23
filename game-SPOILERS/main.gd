@@ -2769,7 +2769,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.13.0"
+const VERSION := "1.14.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -3890,10 +3890,10 @@ func _gal_new(key: String) -> bool:
 
 func _gal_any_new() -> bool:
 	for x in gal["scenes"]:
-		if _gal_new("s:" + str(x)):
+		if ResourceLoader.exists("res://hd/scene/%s.jpg" % str(x)) and _gal_new("s:" + str(x)):
 			return true
 	for x in gal["music"]:
-		if _gal_new("m:" + str(x)):
+		if Story.Gallery.MUSIC.has(x) and _gal_new("m:" + str(x)):
 			return true
 	return false
 
@@ -5479,47 +5479,86 @@ func _d_journey(c: CanvasItem) -> void:
 
 func _open_gallery() -> void:
 	gal_tab = 0
-	gal_i = 0
 	gal_view = false
 	st = St.GALLERY
+	_gal_first_new()
+
+func _gal_first_new() -> void:
+	gal_i = 0
+	var list := _gal_list()
+	for k in list.size():
+		if list[k][1] != "" and _gal_new(_gal_key(list[k])):
+			gal_i = k
+			return
+
+# Every frame on the wall, in the order of the journey: [what it is, which picture is in it].
+# A picture may have been painted more than one way; it hangs once.
+func _gal_list() -> Array:
+	var out := []
+	var have: Array = gal["scenes"] if gal_tab == 0 else gal["music"]
+	for k in (Story.Gallery.SCENES if gal_tab == 0 else Story.Gallery.MUSIC):
+		var got := ""
+		if gal_tab == 1:
+			got = k if have.has(k) else ""
+		else:
+			for n in [_scene_name(k), k, k + "_c", k + "_m", k + "_f"]:
+				if have.has(n) and ResourceLoader.exists("res://hd/scene/%s.jpg" % n):
+					got = n
+					break
+		out.append([k, got])
+	return out
+
+func _gal_key(row: Array) -> String:
+	return ("s:" if gal_tab == 0 else "m:") + str(row[1])
+
+func _gal_seen_now(row: Array) -> void:
+	if gal_tab == 1:
+		_gal_mark("m:" + str(row[1]))
+		return
+	for n in [row[0], row[0] + "_c", row[0] + "_m", row[0] + "_f"]:
+		if gal["scenes"].has(n):
+			_gal_mark("s:" + str(n))
 
 func _u_gallery() -> void:
-	var list: Array = gal["scenes"] if gal_tab == 0 else gal["music"]
+	var list := _gal_list()
 	var n := list.size()
 	if gal_view:
 		if _just("ok") or _just("back"):
 			gal_view = false
-		if _just("right") and n > 0:
-			gal_i = (gal_i + 1) % n
-		if _just("left") and n > 0:
-			gal_i = (gal_i + n - 1) % n
-		if gal_view and n > 0:
-			_gal_mark("s:" + str(list[gal_i]))
+		var dv := int(_just("right")) - int(_just("left"))
+		if dv != 0:
+			for k in n:
+				gal_i = (gal_i + dv + n) % n
+				if list[gal_i][1] != "":
+					break
+			_sfx("move", -12)
+		if gal_view:
+			_gal_seen_now(list[gal_i])
 		return
 	if _just("tabl") or _just("tabr"):
 		gal_tab = 1 - gal_tab
-		gal_i = 0
+		_gal_first_new()
 		_sfx("move", -12)
 		return
-	if n > 0:
-		var stepv := 4 if gal_tab == 0 else 1
-		if _rep("down"):
-			gal_i = mini(n - 1, gal_i + stepv)
-		if _rep("up"):
-			gal_i = maxi(0, gal_i - stepv)
-		if gal_tab == 0:
-			if _rep("right"):
-				gal_i = mini(n - 1, gal_i + 1)
-			if _rep("left"):
-				gal_i = maxi(0, gal_i - 1)
-		if _just("ok"):
+	var stepv := 4 if gal_tab == 0 else 1
+	if _rep("down"):
+		gal_i = mini(n - 1, gal_i + stepv)
+	if _rep("up"):
+		gal_i = maxi(0, gal_i - stepv)
+	if _rep("right"):
+		gal_i = mini(n - 1, gal_i + (1 if gal_tab == 0 else 9))
+	if _rep("left"):
+		gal_i = maxi(0, gal_i - (1 if gal_tab == 0 else 9))
+	if _just("ok"):
+		if list[gal_i][1] == "":
+			_sfx("back", -10)
+		else:
 			_sfx("ok", -10)
+			_gal_seen_now(list[gal_i])
 			if gal_tab == 0:
 				gal_view = true
-				_gal_mark("s:" + str(list[gal_i]))
 			else:
-				_music(str(list[gal_i]))
-				_gal_mark("m:" + str(list[gal_i]))
+				_music(str(list[gal_i][1]))
 	if _just("back") or _just("pause"):
 		_sfx("back", -10)
 		_music("title")
@@ -5529,43 +5568,75 @@ func _u_gallery() -> void:
 		st = St.MENU if not menu_items.is_empty() else St.TITLE
 
 func _d_gallery(c: CanvasItem) -> void:
-	var list: Array = gal["scenes"] if gal_tab == 0 else gal["music"]
-	if gal_view and gal_tab == 0 and gal_i < list.size():
-		c.draw_texture_rect(_img("scene/%s.jpg" % str(list[gal_i])), Rect2(0, 0, 640, 400), false)
+	var list := _gal_list()
+	var labels: Dictionary = Story.Gallery.SCENES if gal_tab == 0 else Story.Gallery.MUSIC
+	var cur: Array = list[clampi(gal_i, 0, list.size() - 1)]
+	var tag: Array = labels[cur[0]]
+	if gal_view and gal_tab == 0 and cur[1] != "":
+		c.draw_texture_rect(_img("scene/%s.jpg" % str(cur[1])), Rect2(0, 0, 640, 400), false)
+		c.draw_rect(Rect2(0, 346, 640, 54), Color(C_BG, 0.86))
+		c.draw_rect(Rect2(0, 346, 640, 1.5), Color(C_AMBER, 0.55))
+		_ctxt(c, 367, tag[0], 16, C_AMBER)
+		_ctxt(c, 388, tag[1], 13, C_TEXT)
 		return
-	_scene(c, "space_transit", 0.6)
-	_ctxt(c, 46, "Gallery", 22, C_TEXT)
+	_scene(c, "space_transit", 0.72)
+	_ctxt(c, 34, "Gallery", 20, C_TEXT)
 	var x := 240.0
 	for i in 2:
 		var lab: String = ["Scenes", "Music"][i]
 		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
 		if i == gal_tab:
-			c.draw_rect(Rect2(x, 58, w, 24), C_AMBER)
-		_txt(c, Vector2(x + 11, 75), lab, 14, C_INK if i == gal_tab else C_DIM)
+			c.draw_rect(Rect2(x, 44, w, 24), C_AMBER)
+		_txt(c, Vector2(x + 11, 61), lab, 14, C_INK if i == gal_tab else C_DIM)
 		x += w + 8
-	if list.is_empty():
-		_ctxt(c, 200, "Nothing here yet. Scenes and music are added as you play.", 14, C_DIM)
-	elif gal_tab == 0:
+	var found := list.filter(func(r): return r[1] != "").size()
+	if gal_tab == 0:
 		var first := (gal_i / 12) * 12
 		for k in range(first, mini(list.size(), first + 12)):
-			var r := Rect2(38 + ((k - first) % 4) * 142, 92 + ((k - first) / 4) * 90, 134, 82)
-			c.draw_texture_rect(_img("scene/%s.jpg" % str(list[k])), r, false)
+			var r := Rect2(44 + ((k - first) % 4) * 140, 76 + ((k - first) / 4) * 84, 126, 78)
+			if list[k][1] == "":
+				c.draw_rect(r, Color(C_BG, 0.55))
+				_txt(c, r.get_center() + Vector2(-font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5, 6), "?", 18, Color(C_DIM, 0.6))
+			else:
+				c.draw_texture_rect(_img("scene/%s.jpg" % str(list[k][1])), r, false)
 			c.draw_rect(r, C_AMBER if k == gal_i else C_LINE, false, 3.0 if k == gal_i else 1.0)
-			if _gal_new("s:" + str(list[k])):
+			if list[k][1] != "" and _gal_new(_gal_key(list[k])):
 				c.draw_rect(Rect2(r.position.x + 4, r.position.y + 4, 36, 15), C_AMBER)
 				_txt(c, Vector2(r.position.x + 9, r.position.y + 16), "NEW", 11, C_INK)
-		_ctxt(c, 368, "%d of %d found" % [gal_i + 1, list.size()], 12, C_DIM)
+		_ctxt(c, 344, tag[0] if cur[1] != "" else "Not hung yet", 14, C_AMBER if cur[1] != "" else C_DIM)
 	else:
-		_panel(c, Rect2(200, 88, 240, 270))
-		var first2 := maxi(0, gal_i - 9)
-		for k in range(first2, mini(list.size(), first2 + 11)):
-			var y := 114.0 + (k - first2) * 23.0
-			var on: bool = str(list[k]) == cur_music
-			_ctxt(c, y, ("> " if on else "") + str(list[k]).capitalize() + ("  · new" if _gal_new("m:" + str(list[k])) else ""), 14, C_AMBER if k == gal_i else (C_TEAL if on else C_DIM))
+		_panel(c, Rect2(60, 80, 230, 246))
+		var first2 := clampi(gal_i - 4, 0, maxi(0, list.size() - 9))
+		for k in range(first2, mini(list.size(), first2 + 9)):
+			var y := 106.0 + (k - first2) * 25.0
+			var on: bool = list[k][1] != "" and str(list[k][1]) == cur_music
+			if k == gal_i:
+				c.draw_rect(Rect2(66, y - 17, 218, 24), Color(C_AMBER, 0.16))
+			var name_: String = labels[list[k][0]][0] if list[k][1] != "" else "?"
+			_txt(c, Vector2(80, y), name_, 14, C_AMBER if k == gal_i else (C_TEAL if on else (C_TEXT if list[k][1] != "" else C_DIM)))
+			if on:
+				_eq(c, Vector2(262, y))
+			elif list[k][1] != "" and _gal_new(_gal_key(list[k])):
+				c.draw_circle(Vector2(268, y - 5), 3.5, C_AMBER)
+		_panel(c, Rect2(306, 80, 274, 246))
+		if cur[1] != "":
+			_wrap(c, Vector2(324, 118), 240, tag[0], 18, C_AMBER)
+			_wrap(c, Vector2(324, 164), 240, tag[1], 14, C_TEXT)
+			_txt(c, Vector2(324, 308), "Playing" if str(cur[1]) == cur_music else "", 12, C_TEAL)
+		else:
+			_wrap(c, Vector2(324, 118), 240, "You haven't heard this one yet.", 14, C_DIM)
+	_ctxt(c, 362, "%d of %d found" % [found, list.size()], 12, C_DIM)
 	var bx := 230.0
-	bx += _btn(c, Vector2(bx, 384), "A", "View" if gal_tab == 0 else "Play")
+	if cur[1] != "":
+		bx += _btn(c, Vector2(bx, 384), "A", "View" if gal_tab == 0 else "Play")
 	bx += _btn(c, Vector2(bx, 384), "B", "Back")
 	_txt(c, Vector2(bx, 389), "%s / %s" % [_gl("L1"), _gl("R1")], 12, C_DIM)
+
+# Three small bars that dance beside whatever is playing.
+func _eq(c: CanvasItem, at: Vector2) -> void:
+	for i in 3:
+		var hgt := 7.0 if fx_off else 4.0 + 7.0 * absf(sin(time * (3.1 + i * 1.3) + i))
+		c.draw_rect(Rect2(at.x + i * 5, at.y - hgt, 3, hgt), C_TEAL)
 
 func _write_photo(img: Image, folder: String, stamp: String) -> String:
 	if img == null or img.is_empty() or DirAccess.make_dir_recursive_absolute(folder) != OK:

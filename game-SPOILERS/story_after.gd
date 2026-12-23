@@ -273,7 +273,7 @@ static func nodes() -> Dictionary:
 
 
 	n["rv_arr_halcyon"] = { "branch": [["halcyon==duet", "rv_a_hal1"], ["halcyon==bridge", "rv_a_hal2"], ["h_silence==asked", "rv_a_hal4"], ["", "rv_a_hal3"]] }
-	n["rv_a_hal4"] = { "who": "sys", "bg": "silence", "set": ["loc=r_halcyon", "rv_halcyon"], "t": "Halcyon. Nothing rings the city, and nothing sings to it. It was asked to be quiet, and it is keeping its word. You had not known that a sea could be quiet.", "to": "" }
+	n["rv_a_hal4"] = { "who": "sys", "bg": "silence_asked", "set": ["loc=r_halcyon", "rv_halcyon"], "t": "Halcyon. Nothing rings the city, and nothing sings to it. It was asked to be quiet, and it is keeping its word. You had not known that a sea could be quiet.", "to": "" }
 	n["rv_a_hal1"] = { "who": "sys", "bg": "duet", "set": ["loc=r_halcyon", "rv_halcyon"], "t": "Halcyon. You hear it before you see it. The rafts are singing, and the sea is singing back, very slightly sharp.", "to": "" }
 	n["rv_a_hal2"] = { "who": "sys", "bg": "bridge_children", "set": ["loc=r_halcyon", "rv_halcyon"], "t": "Halcyon. Ropes of small bells hang over the side of every raft, down into the water.", "to": "" }
 	n["rv_a_hal3"] = { "who": "sys", "bg": "silence", "set": ["loc=r_halcyon", "rv_halcyon"], "t": "Halcyon. Twelve baffle-buoys ring the city. It is very quiet. You had not known that a sea could be quiet.", "to": "" }

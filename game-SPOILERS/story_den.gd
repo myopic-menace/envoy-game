@@ -166,6 +166,8 @@ static func nodes() -> Dictionary:
 	_say(n, "walk", "quill", "That one was mine. I set it before you were born, and I'd grown rather attached to it. ...No, let me. I should like to be the one who rubs it out.",
 		"Hardly a puff. You simply waited until the ship had come round to you. I taught you that. I'd like it noted somewhere that I taught you that.",
 		"One pushes, and then one spends a long time being sorry. I've seen whole careers like it.")
+	for k in ["w", "a", "b"]:
+		n["den_walk_" + k]["bg"] = "spacewalk"
 	_say(n, "dive", "quillon", "You did it on THAT much air? I took a cylinder and a half, and I sang the whole way down. I couldn't help it. I expect that's where the air went.",
 		"I didn't have to haul on the line at all. I held it, though. I do like to hold it.",
 		"You came up a little quickly. The kelp's still waving. I think that it's only being polite.")
