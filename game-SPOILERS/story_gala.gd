@@ -181,9 +181,10 @@ static func nodes() -> Dictionary:
 		{ "t": "No. Don't sign.", "set": ["g_lease_no"], "to": "g_ti_nolease" }] }
 	n["g_ti_nolease"] = { "who": "tik", "t": "Good. Then we play.", "to": "" }
 	n["g_lease_end"] = { "who": "tik", "set": ["gala=lease"], "t": "Then I will sign. At the bottom of the page, low down. There is always room there.", "to": "!end:gala" }
-	n["g_ti_done"] = { "branch": [["gala==lost", "g_ti_d_lost"], ["gala==lease", "g_ti_d_lease"], ["", "g_ti_d_ok"]] }
+	n["g_ti_done"] = { "branch": [["gala==lost", "g_ti_d_lost"], ["gala==lease", "g_ti_d_lease"], ["g_stance==own", "g_ti_d_own"], ["", "g_ti_d_ok"]] }
 	n["g_ti_d_lost"] = { "who": "tik", "t": "We are still here. They are the same doors. Only the name over them has changed. We have outlasted names before.", "to": "" }
 	n["g_ti_d_lease"] = { "who": "tik", "t": "Ninety-nine years. I have started the tally. Somebody will finish it.", "to": "" }
+	n["g_ti_d_own"] = { "who": "tik", "t": "Sit, tall one. Mind the ceiling. No, too late. ...You told me that we shouldn't need you. I have had it painted over the door. On the inside, where the tall can read it once they've got down low enough.", "to": "" }
 	n["g_ti_d_ok"] = { "who": "tik", "t": "Sit, tall one. Mind the ceiling. No, too late. You've earned the bruise.", "to": "" }
 	n["eg_tally"] = { "who": "sys", "t": "Under the jars, all along the wall, there are tally marks: thirty strokes, one for each Fair the burrow has run. Thirty Fairs; nine hundred years. The first stroke is cut deeper than the others, the way you would sign something.", "to": "" }
 	n["eg_jars"] = { "who": "sys", "t": "Glow-jars in the wall niches: amber, teal, rose. The Nim breed the glow themselves. Every lantern over the fairground is one of these, with a bigger shade and nobody's name on it.", "to": "" }

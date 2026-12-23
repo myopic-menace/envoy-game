@@ -7,7 +7,7 @@ const Again = preload("res://story_again.gd")
 const STATES := {
 	"weekend": [{ "weekend": "people" }, { "weekend": "paper" }, { "weekend": "stay" }, { "weekend": "left" }],
 	"clinker": [{ "clinker": "made" }, { "clinker": "reached" }, { "clinker": "waited" }, { "clinker": "left" }],
-	"went": [{ "went": "swap", "wn_lit": true }, { "went": "asked" }, { "went": "left", "tz_out": "told" }, { "went": "secret" }],
+	"went": [{ "went": "swap", "wn_lit": true }, { "went": "asked", "wn_greet": true }, { "went": "left", "tz_out": "told" }, { "went": "secret" }],
 	"reach": [{ "reach": "tow", "rc_told": "self" }, { "reach": "coil", "rc_told": "quiet" }, { "reach": "asked", "rc_told": "you" }, { "reach": "coil", "rc_told": "self" }, { "reach": "left" }, { "reach": "left", "rc_met_wick": true }],
 }
 const EXTRA := [

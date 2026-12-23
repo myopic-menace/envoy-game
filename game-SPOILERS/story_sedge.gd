@@ -262,7 +262,10 @@ static func nodes() -> Dictionary:
 	n["e_eggs2"] = { "who": "sys", "t": "A pool of sleeping eggs in cool, clear water. Silt channels in the floor run to every pool. They are dry.", "to": "" }
 
 
-	n["e_rill"] = { "branch": [["sedge", "rill_done"], ["rill==calm", "rill_calm2"], ["rill==told", "rill_told2"], ["rill==left", "rill_left2"], ["rill_plan", "rill_decide"], ["", "rill_1"]] }
+	n["e_rill"] = { "branch": [["sedge", "rill_done"], ["named_rill & !rl_named", "rill_named"], ["rill==calm", "rill_calm2"], ["rill==told", "rill_told2"], ["rill==left", "rill_left2"], ["rill_plan", "rill_decide"], ["", "rill_1"]] }
+	n["rill_named"] = { "who": "rill", "set": ["rl_named"], "t": [
+		"You gave their keeper my name. Don't say you didn't. He sent a note down on the ferry. I thought, that's it, that's me in their measures until I'm dead.",
+		"It says: 'What do you call the second knot?' That's all. That's the whole note. I've been angry with that man since the spring, and now I've got to write him a LETTER."], "to": "e_rill" }
 	n["rill_1"] = { "who": "rill", "set": ["met_rill", "j:p_rill"], "t": "Mind the hull. She's wet. ...You're the one from the sky. Come to tell us to be patient?", "ch": [
 		{ "t": "That's a beautiful boat.", "to": "rill_boat" },
 		{ "t": "Gate three. Reed rope and a hardwood wedge. Your knots?", "if": "saw_jam", "to": "rill_caught" },
