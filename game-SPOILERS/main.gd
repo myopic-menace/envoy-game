@@ -618,7 +618,7 @@ func _blocked(p: Vector2, ignore = null) -> bool:
 		if a == ignore:
 			continue
 		var k: String = a["e"]["kind"]
-		if (k == "npc" or k == "gate" or k == "prop") and _vis(a["e"]) and _zone(a).intersects(box):
+		if (k == "npc" or k == "gate" or (k == "prop" and not a["e"].has("sy"))) and _vis(a["e"]) and _zone(a).intersects(box):
 			return true
 	return false
 
@@ -2027,7 +2027,8 @@ func draw_world(c: CanvasItem) -> void:
 			list.append([z.end.y, "spr", gt, Rect2(z.position.x + z.size.x / 2 - 30, z.end.y - 53, 60, 53)])
 		elif e["kind"] == "prop":
 			var zp := _zone(a)
-			list.append([zp.end.y, "spr", _img("spr/%s.png" % e["img"]), Rect2(zp.position.x + zp.size.x / 2 - float(e["sw"]) / 2, zp.end.y - float(e["sh"]), float(e["sw"]), float(e["sh"]))])
+			# "sy" (tiles) is for a thing that is on the wall: it is behind anybody standing there.
+			list.append([float(e.get("sy", zp.end.y / TS)) * TS, "spr", _img("spr/%s.png" % e["img"]), Rect2(zp.position.x + zp.size.x / 2 - float(e["sw"]) / 2, zp.end.y - float(e["sh"]), float(e["sw"]), float(e["sh"]))])
 		elif e.get("gfx", "") == "page":
 			var z2 := _zone(a)
 			c.draw_set_transform(z2.get_center(), 0.3, Vector2.ONE)
@@ -2769,7 +2770,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.14.0"
+const VERSION := "1.15.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]

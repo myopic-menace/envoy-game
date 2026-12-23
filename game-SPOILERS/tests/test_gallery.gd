@@ -42,4 +42,5 @@ func _ready() -> void:
 			_gal_seen_now(r)
 	ok(not _gal_any_new(), "and then none of them is")
 	print("DONE fails=", fails)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit(fails)

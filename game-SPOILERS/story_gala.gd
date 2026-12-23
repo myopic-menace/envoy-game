@@ -185,7 +185,7 @@ static func nodes() -> Dictionary:
 	n["g_ti_d_lost"] = { "who": "tik", "t": "We are still here. They are the same doors. Only the name over them has changed. We have outlasted names before.", "to": "" }
 	n["g_ti_d_lease"] = { "who": "tik", "t": "Ninety-nine years. I have started the tally. Somebody will finish it.", "to": "" }
 	n["g_ti_d_ok"] = { "who": "tik", "t": "Sit, tall one. Mind the ceiling. No, too late. You've earned the bruise.", "to": "" }
-	n["eg_tally"] = { "who": "sys", "t": "The back wall is tally marks: thirty strokes, one for each Fair the burrow has run. Thirty Fairs; nine hundred years. The first stroke is cut deeper than the others, the way you would sign something.", "to": "" }
+	n["eg_tally"] = { "who": "sys", "t": "Under the jars, all along the wall, there are tally marks: thirty strokes, one for each Fair the burrow has run. Thirty Fairs; nine hundred years. The first stroke is cut deeper than the others, the way you would sign something.", "to": "" }
 	n["eg_jars"] = { "who": "sys", "t": "Glow-jars in the wall niches: amber, teal, rose. The Nim breed the glow themselves. Every lantern over the fairground is one of these, with a bigger shade and nobody's name on it.", "to": "" }
 	n["eg_nim_1"] = { "who": "nim", "t": "We rehearsed 'welcome' at your height. Did it carry? We stood on each other.", "to": "" }
 	n["eg_nim_2"] = { "who": "nim2", "t": "I run the east lanterns, the queue ropes and the big top's left guy-line. During the parade I also carry a banner. It's a full day.", "to": "" }

@@ -368,7 +368,7 @@ static func nodes() -> Dictionary:
 	n["emr_bunks"] = { "branch": [["mr_rescued", "mr_bk_b"], ["", "mr_bk_a"]] }
 	n["mr_bk_a"] = { "who": "sys", "t": "The bunks. Two made-up bunks in here, blankets turned down. Nobody is in them. There are four more ready in the next room. Somebody did this in the last hour, for something to do with their hands.", "to": "" }
 	n["mr_bk_b"] = { "who": "sys", "t": "The bunks. Two people asleep with their boots on. The other four are resting in the next room. Out there, the cat is washing with the air of having planned the whole thing.", "to": "" }
-	n["emr_stall"] = { "who": "sys", "t": "A market stall of instruments: a brass orrery, jars of bolts sorted by thread, a telescope with one lens. A sign: 'ALL GENUINE. ALL MENDED. SOME TWICE.'", "to": "" }
+	n["emr_stall"] = { "who": "sys", "t": "A market stall of instruments: spanners laid out in order of size, a brass ring that fits nothing, a telescope with one lens. A sign: 'ALL GENUINE. ALL MENDED. SOME TWICE.'", "to": "" }
 	n["emr_stage"] = { "who": "sys", "t": "A small stage with a red curtain and one microphone. A chalkboard: 'TONIGHT: whoever turns up.' Under it, in another hand: 'Last night: nobody. It was very good.'", "to": "" }
 	n["emr_crates"] = { "branch": [["mr_rescued", "mr_cr_after"], ["", "mr_cr_wait"]] }
 	n["mr_cr_wait"] = { "who": "sys", "t": "The dock's own cargo: crates and trunks, no two alike, each re-labelled so many times the labels are the thickest part.", "to": "" }

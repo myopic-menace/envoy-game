@@ -529,9 +529,15 @@ static func nodes() -> Dictionary:
 	n["dagh_wrong2"] = { "who": "dagh", "t": "The second keeper's coming. A month. Don't touch the wheels.", "to": "" }
 	n["dagh_after"] = { "who": "dagh", "t": "Gate three's sound. First quiet night I've had in a month. Don't tell anyone I said thank you.", "to": "" }
 	n["e_wheel1"] = { "who": "sys", "t": "Wheel one works gate one. Gauge: 2. Turns freely. Its pipe runs along the wall into gate one's own header, and nowhere else.", "to": "" }
-	n["e_wheel2"] = { "who": "sys", "set": ["w24"], "t": "Wheel two works gate two. Gauge: 7. A thick header pipe runs from its housing straight into the housing of wheel three.", "to": "" }
-	n["e_wheel3"] = { "who": "sys", "set": ["w3", "saw_jam"], "t": "Wheel three works gate three. Gauge: 9, the needle trembling. Forty turns of reed rope bind the spokes, and a hardwood wedge is driven into the gear. The knots are beautiful. The wedge is the only thing holding the gate.", "to": "" }
-	n["e_wheel4"] = { "who": "sys", "set": ["w24"], "t": "Wheel four works gate four. Gauge: 7. Like wheel two, a header pipe joins it directly to the housing of wheel three.", "to": "" }
+	n["e_wheel2"] = { "branch": [["sluice==fixed", "e_wheel2_ok"], ["", "e_wheel2_1"]] }
+	n["e_wheel2_ok"] = { "who": "sys", "t": "Wheel two works gate two. Gauge: 5. It's been eased a quarter turn, and somebody has chalked the hour on the spoke.", "to": "" }
+	n["e_wheel2_1"] = { "who": "sys", "set": ["w24"], "t": "Wheel two works gate two. Gauge: 7. A thick header pipe runs from its housing straight into the housing of wheel three.", "to": "" }
+	n["e_wheel3"] = { "branch": [["sluice==fixed", "e_wheel3_ok"], ["", "e_wheel3_1"]] }
+	n["e_wheel3_ok"] = { "who": "sys", "t": "Wheel three works gate three. Gauge: 4, and steady. The rope is off the spokes. It hasn't been thrown away. It's hanging by the bench, coiled, with one of the knots left in it.", "to": "" }
+	n["e_wheel3_1"] = { "who": "sys", "set": ["w3", "saw_jam"], "t": "Wheel three works gate three. Gauge: 9, the needle trembling. Forty turns of reed rope bind the spokes, and a hardwood wedge is driven into the gear. The knots are beautiful. The wedge is the only thing holding the gate.", "to": "" }
+	n["e_wheel4"] = { "branch": [["sluice==fixed", "e_wheel4_ok"], ["", "e_wheel4_1"]] }
+	n["e_wheel4_ok"] = { "who": "sys", "t": "Wheel four works gate four. Gauge: 5. Your quarter turn is still on it. Dagh has checked it since. He'd check it whoever had done it.", "to": "" }
+	n["e_wheel4_1"] = { "who": "sys", "set": ["w24"], "t": "Wheel four works gate four. Gauge: 7. Like wheel two, a header pipe joins it directly to the housing of wheel three.", "to": "" }
 	n["e_wheel5"] = { "who": "sys", "t": "Wheel five works gate five. Gauge: 2. Turns freely. Its pipe runs into gate five's own header, and nowhere else.", "to": "" }
 	n["e_wlog"] = { "who": "sys", "set": ["wlog"], "t": [
 		"The keeper's log. Forty years of entries, all short. Inside the cover, in an older hand: 'RULE OF THE GATE. Never free a gate under load. A gate is unloaded through the wheels that share its header.'",
@@ -558,7 +564,7 @@ static func nodes() -> Dictionary:
 		"I hear myself say that. 'We were very careful.' I have had five years to hear myself say it. It does not improve."], "to": "" }
 	n["hesk_after"] = { "who": "hesk", "t": "We kept every word. I should like, before I die, to keep something better than words. I have a hundred years. It may be enough.", "to": "" }
 	n["e_pond"] = { "who": "sys", "t": "An indoor pond, moss, a boulder brought down from the snowline. In the water, one small reed boat, the kind Ilu children make. It has been repaired many times by very large, very careful hands.", "to": "" }
-	n["e_cup"] = { "who": "sys", "t": "One cup on a stone table. The table has room for eighteen.", "to": "" }
+	n["e_cup"] = { "who": "sys", "t": "One cup on a stone table. The stone is marked with the rings of seven others.", "to": "" }
 	n["e_halcove"] = { "who": "sys", "t": "A sleeping alcove cut into the rock. Korr sleep a season at a time. The blanket is Ilu weaving, faded almost white.", "to": "" }
 
 
@@ -601,7 +607,7 @@ static func nodes() -> Dictionary:
 	n["e_cairn3"] = { "who": "sys", "t": "A third cairn. 'COUNT: 412. CORRECT. The glass above us sings in the cold. It is not our business.'", "to": "" }
 	n["e_cairn4"] = { "who": "sys", "t": "The last cairn, within sight of the doorway. 'Here the count is perfect. We need not know why.' Below it, scratched lightly by a different hand, long after: 'COWARD.'", "to": "" }
 	n["e_spire"] = { "who": "sys", "t": "A spire of dark glass, taller than you, growing out of the snow like a frozen flame. Its surface carries a carved line: a short arc of spiral, cut off at both ends. You have seen that line before. It's in your pocket.", "to": "" }
-	n["e_stream"] = { "who": "sys", "t": "The river, an arm's width across, coming out from under the building. It is perfectly clear. Every few seconds it gives a small, even pulse, like something breathing in its sleep.", "to": "" }
+	n["e_stream"] = { "who": "sys", "t": "The river, four strides across, coming out from under the building. It is perfectly clear. Every few seconds it gives a small, even pulse, like something breathing in its sleep.", "to": "" }
 	n["src_door"] = { "who": "sys", "t": [
 		"A doorway of pale stone and dark glass, sealed. No handle, no seam. Snow has drifted against it for centuries.",
 		"The fragment in your pocket is hot. Not warm: hot. Through the cloth you can see it glowing."], "ch": [

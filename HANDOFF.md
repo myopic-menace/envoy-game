@@ -13,10 +13,15 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (what it says it is, 1.15.0)
+- Changed: part eight of the overnight effort. Every examinable thing was compared with its text, and about twenty mismatches were fixed in the words, the room paintings or with new small objects. Quill was redrawn in three scene pictures. Sources are in `art/results/one-ship-SPOILERS/src/`. In `maps.json`, a prop can now have `sy`: it hangs on the wall behind the player and doesn't block.
+- Tests: 29 suites, one of them new (`test_looks`: everything you can look at or talk to can be walked to).
+- Next: more polish, if the night allows.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (the same ship, 1.14.0)
 - Changed: part seven of the overnight effort. The player's ship was a different ship in eleven scene pictures; it's now the same one everywhere, title screen included. Every scene picture was checked against its text, and the ones that disagreed were repainted or moved. The gallery has names, notes and empty frames (`game-SPOILERS/story_gallery.gd`). How the pictures were made is in `art/results/one-ship-SPOILERS/`.
 - Tests: 28 suites, one of them new (`test_gallery`: a label for every picture and tune).
-- For ChatGPT, if images are being made again: `art/results/one-ship-SPOILERS/NOTES.md` lists one known mismatch that needs new paintings.
 - Next: more polish, if the night allows.
 - Questions for Everett: none.
 

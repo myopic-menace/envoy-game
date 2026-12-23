@@ -137,7 +137,7 @@ static func nodes() -> Dictionary:
 	n["vd_ok_done"] = { "who": "okafor", "t": "I've backed everything up three times and sent a copy to the Service. Whatever anybody says later, the files say what they say.", "to": "" }
 	n["evd_screen"] = { "who": "sys", "t": "A wall screen: a grid of blinking lights, row on row. Each row is one Lumen, one evening. Looked at for long enough, it stops being data and becomes a crowd of people all talking at once in the next room.", "to": "" }
 	n["evd_fridge"] = { "who": "sys", "t": "Sample fridges: leaves, soil, flowers, each bagged and numbered. One shelf holds seeds from the ringed garden. They are sorted by colour. Nobody at Camp Fern sorted them.", "to": "" }
-	n["evd_notes"] = { "who": "sys", "t": "The lab table: field notebooks and two mugs. Two hands in the margins. One writes 'Subject 008 observed at ring 3.' The other has crossed out '008' every time and written 'Grey'.", "to": "" }
+	n["evd_notes"] = { "who": "sys", "t": "The lab table: field notebooks and one mug, shared. Two hands in the margins. One writes 'Subject 008 observed at ring 3.' The other has crossed out '008' every time and written 'Grey'.", "to": "" }
 
 
 	n["evd_lindholm"] = { "branch": [["verdance", "vd_li_done"], ["vd_met_lind", "vd_li_hub"], ["", "vd_li_1"]] }

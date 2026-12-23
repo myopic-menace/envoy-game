@@ -11,4 +11,4 @@ flight activity and the hull pictures: cream hull, gold ribs, teal glass.
 Also changed: `far_pool` (the lamps are out, as the text says), `silence` (twelve buoys, not seventeen), and
 `silence_asked` (new: the same view with no buoys, for the outcome where there are none).
 
-Known and left alone: seven of the Fair paintings show Jubb with two arms. The portraits show all four.
+- `src/quill.py` puts Quill in its alcove as its portrait has it (it was another robot). Quill is also redrawn in `sedge_source` and `old_shore`.
