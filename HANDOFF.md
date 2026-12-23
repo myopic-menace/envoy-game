@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (going back again, 1.10.0)
+- Changed: part three of the overnight effort. The seven older small places can be gone back to as well, with letters, second chances and three new activities. The writing is in `game-SPOILERS/story_round.gd`; the activities are at the end of `game-SPOILERS/minigames.gd`; the sound script is `snd5.py` in `art/results/return-trips-SPOILERS/src`.
+- Tests: 24 suites pass, one of them new (`test_round`: every one of these visits, in every state, with every line reached). 32 extra random players finished the whole game by the arrow.
+- Next: more polish, if the night allows.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (going back, 1.9.0)
 - Changed: part two of the overnight effort. The four newest small places can be gone back to, with new activities, a puzzle, letters, suppers, and a mention on the last page. The writing is in `game-SPOILERS/story_again.gd`; the activities are at the end of `game-SPOILERS/minigames.gd`; the sound script is in `art/results/return-trips-SPOILERS/src`.
 - Tests: 23 suites pass, one of them new (`test_again`: every return visit, in every state, with every line reached). 32 extra random players finished the whole game by the arrow.

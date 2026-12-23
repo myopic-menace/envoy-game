@@ -200,6 +200,8 @@ func _ready() -> void:
 		sfx_pool.append(p2)
 	tune = AudioStreamPlayer.new()
 	add_child(tune)
+	under = AudioStreamPlayer.new()
+	add_child(under)
 	sim_build = OS.has_feature("sim") or OS.get_environment("ENVOY_SIM") != ""
 	for i in SLOTS:
 		_recover_chapters(i)
@@ -458,15 +460,35 @@ func tune_sync(n: String, at: float, d: float) -> float:
 		return at
 	return at + clampf(gap * 0.15, -d * 0.6, d * 0.6)
 
+# Two sounds that go round and round, one behind the other, each as loud as it is
+# told to be from 0 to 1. For an activity that is about finding one in the other.
+var under: AudioStreamPlayer
+
+func tune_pair(behind: String, lo: float, front: String, hi: float) -> void:
+	var loud := maxi(vol_music, vol_sound)
+	for q in [[under, behind, lo], [tune, front, hi]]:
+		var p: AudioStreamPlayer = q[0]
+		var ss = _stream(q[1], "ogg")
+		if ss == null:
+			continue
+		p.volume_db = -80.0 if loud == 0 else _vol_db(loud) - 3.0 + linear_to_db(clampf(q[2], 0.0001, 1.0))
+		if p.stream != ss:
+			ss.loop = true
+			p.stream = ss
+			p.stream_paused = false
+			p.play()
+
 func _tune_care() -> void:
-	if tune.stream == null:
+	if tune.stream == null and under.stream == null:
 		return
 	var there := st == St.MINI or (st in [St.PAUSE, St.OPTIONS, St.INFO] and pause_back == St.MINI)
 	if not there or mini.done or mini.phase == "intro":
-		tune.stop()
-		tune.stream = null
+		for p in [tune, under]:
+			p.stop()
+			p.stream = null
 	else:
 		tune.stream_paused = st != St.MINI
+		under.stream_paused = st != St.MINI
 
 func _idle_player() -> AudioStreamPlayer:
 
@@ -2645,7 +2667,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.9.0"
+const VERSION := "1.10.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -3604,7 +3626,7 @@ func _watchdog() -> void:
 func _stop_audio() -> void:
 	if music_fade != null and music_fade.is_valid():
 		music_fade.kill()
-	for player in mus + sfx_pool + [amb, tune]:
+	for player in mus + sfx_pool + [amb, tune, under]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null
@@ -4201,7 +4223,8 @@ func _mission_world() -> String:
 const QUILL_TALK := { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill",
 	"tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "went": "wn_qs", "reach": "rc_qs", "weekend": "wd_qs", "clinker": "ck_qs",
 	"r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs",
-	"r_weekend": "rv_qs", "r_clinker": "rv_qs", "r_went": "rv_qs", "r_reach": "rv_qs" }
+	"r_weekend": "rv_qs", "r_clinker": "rv_qs", "r_went": "rv_qs", "r_reach": "rv_qs",
+	"r_tycho": "rv_qs", "r_brink": "rv_qs", "r_ember": "rv_qs", "r_quiet": "rv_qs", "r_mags": "rv_qs", "r_exchange": "rv_qs", "r_concord": "rv_qs" }
 
 func _quill_node() -> String:
 	return str(QUILL_TALK.get(str(S.get("loc", "")), "_hint"))
