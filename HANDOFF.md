@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (evenings aboard, 1.11.0)
+- Changed: part four of the overnight effort. More to do aboard the ship, with records to beat, mementos, and the plainest activities repainted. The writing is in `game-SPOILERS/story_den.gd`; the painting is in `game-SPOILERS/minigames.gd`; the new objects and their scripts are in `art/results/evenings-aboard-SPOILERS/`. This is polish on the current look, not a new look.
+- Tests: 25 suites pass, one of them new (`test_den`). 32 extra random players finished the whole game by the arrow.
+- Next: another read for loose ends.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (going back again, 1.10.0)
 - Changed: part three of the overnight effort. The seven older small places can be gone back to as well, with letters, second chances and three new activities. The writing is in `game-SPOILERS/story_round.gd`; the activities are at the end of `game-SPOILERS/minigames.gd`; the sound script is `snd5.py` in `art/results/return-trips-SPOILERS/src`.
 - Tests: 24 suites pass, one of them new (`test_round`: every one of these visits, in every state, with every line reached). 32 extra random players finished the whole game by the arrow.
