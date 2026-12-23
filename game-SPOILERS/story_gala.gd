@@ -453,7 +453,7 @@ static func ending(s: Dictionary) -> Dictionary:
 	if s.get("g_odo", false) and o != "lost":
 		c.append(["sys", "Odo has repainted his menu. 'Canyon-root stew, nine hours. Recipe: Bix's grandmother.' The letters are as tall as Bix.", "the_cook_off"])
 	if o == "rules":
-		c.append(["vesh", "I do not sulk, Ambassador; it is unprofitable. I arrived with the only complete reading of the Rulebook on this world. I'm leaving it behind, as a gift. They will want it. They can reach it now.", "gala_arrival"])
+		c.append(["vesh", "I do not sulk, Ambassador; it is unprofitable. I arrived with the only complete reading of the Rulebook on this world. Complete but for one rule, as it proved. I'm leaving it behind, as a gift. They will want it. They can reach it now.", "gala_arrival"])
 	c.append(["quill", "Course laid in. They gave me a rosette, Ambassador. BEST ROBOT. There was one entrant. I have decided that it still counts.", "space_transit"])
 	var lines := []
 	lines.append("Gala: " + title)

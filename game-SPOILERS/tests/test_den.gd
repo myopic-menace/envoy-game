@@ -77,7 +77,7 @@ func _t() -> void:
 	wander("den_hub", rng)
 
 	# the sideboard, however each place was left
-	for a in [{ "went": "secret", "reach": "coil", "clinker": "made", "wd_quill": "freed", "ro_unless": true, "ro_mitten": true }, { "went": "swap", "reach": "tow", "clinker": "left", "wd_quill": "kept" }, { "none": true }]:
+	for a in [{ "went": "secret", "reach": "coil", "clinker": "made", "wd_quill": "freed", "ro_unless": true, "ro_mitten": true }, { "went": "swap", "reach": "tow", "clinker": "left", "wd_quill": "kept" }, { "clinker": "waited" }, { "clinker": "waited", "rw_drop": true }, { "none": true }]:
 		_new_state()
 		if not a.has("none"):
 			for w in ["quiet", "mags", "exchange", "weekend", "clinker", "went", "reach", "tycho"]:

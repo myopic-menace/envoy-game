@@ -326,7 +326,7 @@ static func nodes() -> Dictionary:
 		"So all we have is the start. 'WHEN THEY ASK YOU TO GO'. I can guess the next word. So can you. So could anyone, in two hundred years, if they had wanted to."], "to": "" }
 	n["ea_rel_done"] = { "branch": [["ea_lvl>=1", "ea_rel_d1"], ["", "ea_rel_d0"]] }
 	n["ea_rel_d1"] = { "who": "sys", "t": "The relic, with the bell off. Where your pieces went in, the rim is lit, steady as a pilot light. The rest of the gaps are still dark. There are a great many.", "to": "" }
-	n["ea_rel_d0"] = { "who": "sys", "t": "The relic, with the bell off. Its rim is dark except for the first four words. The gaps go all the way round.", "to": "" }
+	n["ea_rel_d0"] = { "who": "sys", "t": "The relic, with the bell off. Its rim is dark except for the few words it always had. The gaps go all the way round.", "to": "" }
 	n["eea_shelves"] = { "who": "sys", "t": "The Archive's sealed shelves, behind glass. Two hundred years of ambassadors' reports. The newest box has your name on it, and room left in it.", "to": "" }
 
 

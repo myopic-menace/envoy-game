@@ -124,7 +124,7 @@ static func nodes() -> Dictionary:
 	n["eck_almost2"] = { "who": "quill", "t": "Copper, Ambassador. It wants a piece of copper, just there, and the next strike would carry straight through. There's none on this plain; it was all used up long ago. I have some. I have rather a good piece. ...I thought that I had better say so to you, first.", "to": "" }
 	n["eck_stones"] = { "who": "sys", "t": "Four hundred little heaps of rust, in rows. Each has a pebble on top of it. All the pebbles are different, and someone has chosen them very carefully.", "to": "" }
 
-	n["ck_we_way"] = { "who": "wellk", "t": "You've seen it. The storm's coming round again tonight, and it won't be back for nine years. It hasn't GOT nine years. ...You've both gone quiet. Tell me what you think. Please.", "ch": [
+	n["ck_we_way"] = { "who": "wellk", "t": "You've seen it. The thick of the storm's coming round tonight, and it won't be over this Field again for nine years. It hasn't GOT nine years. ...You've both gone quiet. Tell me what you think. Please.", "ch": [
 		{ "t": "Quill has the piece that it needs. We could put it in.", "to": "ck_wm_1" },
 		{ "t": "Leave the copper on the ground, close by. See if it reaches.", "if": "ck_same | ck_meant", "to": "ck_wr_1" },
 		{ "t": "Let it happen, or not. We'll sit with you.", "to": "ck_ww_1" },
@@ -161,7 +161,7 @@ static func nodes() -> Dictionary:
 		"The storm goes over. It strikes the plain nine hundred times. It strikes to the left, and it strikes to the right. Towards morning the humming gets quiet, and then it stops."], "to": "ck_ow_2" }
 	n["ck_ow_2"] = { "who": "onlyjust", "bg": "clinker_field", "t": "...What was this one called?", "to": "ck_ow_3" }
 	n["ck_ow_3"] = { "who": "wellk", "bg": "clinker_field", "t": "Nearly Morning. ...I've never said one out loud before. Would you like to choose the pebble?", "to": "ck_ow_4" }
-	n["ck_ow_4"] = { "who": "quill", "bg": "clinker_field", "t": "I still have the copper, Ambassador. I had it in my hand all night. They never asked me for it. I'd like you to know that it's extremely heavy, for its size.", "to": "ck_end" }
+	n["ck_ow_4"] = { "who": "quill", "bg": "clinker_field", "t": "I still have the copper, Ambassador. I had the little door open all night. They never asked me for it. I'd like you to know that it's extremely heavy, for its size.", "to": "ck_end" }
 	n["ck_o_left"] = { "who": "sys", "bg": "clinker_storm", "t": "You say goodbye on the plain. Luckily makes another short speech; it's over almost at once. Behind them, off to the right, a single light is sitting very still beside a small dark heap, and it doesn't look round. The storm is just beginning to turn.", "to": "ck_o_left2" }
 	n["ck_o_left2"] = { "who": "quill", "t": "It was their Field, Ambassador. We did the correct thing. I should only like to know how it came out. I expect that I'll go on wanting to.", "to": "ck_end" }
 	n["ck_end"] = { "branch": [["ck_pet==yes", "ck_end_w"], ["", "ck_end_n"]] }

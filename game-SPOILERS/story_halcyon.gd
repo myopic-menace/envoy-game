@@ -413,7 +413,7 @@ static func ending(s: Dictionary) -> Dictionary:
 				c = [
 					["sys", "The buoys go out at dawn: twelve grey shapes in a ring. Factor Orlo switches them on himself and stands a long time at his rail afterwards, not selling anything.", scene],
 					["sys", "At dusk the light comes up out of the water. Nothing comes with it. The decks do not hum. The old harps hang still. Parents ring their bells, and for the first time in a season every child comes straight home.", scene],
-					["sys", "Below the ring, the song goes on for eleven more nights, asking. Then it stops asking. Halcyon drifts on its loop. The second, fainter loop on the harbourmaster's chart is no longer exactly in step.", scene],
+					["sys", ("Below the ring there is no song left to stop. It had been asked for quiet already, and had already given it. Nobody thought to tell the council. " if s.get("h_asked_quiet", false) else "Below the ring, the song goes on for eleven more nights, asking. Then it stops asking. ") + "Halcyon drifts on its loop. The second, fainter loop on the harbourmaster's chart is no longer exactly in step.", scene],
 				]
 				if s.get("h_fail", false):
 					c.append(["quill", "We had the translation. We did not have their trust, and we asked them for something that needed it. I've filed that under my own name as well as yours.", scene])
