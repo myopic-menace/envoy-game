@@ -379,7 +379,8 @@ static func _went(n: Dictionary) -> void:
 	n["rv_arr_went"] = { "branch": [["wn_lit", "ra_a_wn1"], ["", "ra_a_wn2"]] }
 	n["ra_a_wn1"] = { "who": "sys", "bg": "lamp_passing", "set": at, "t": "Nothing; and then, a long way off, one small lamp in one window. The other thirty-nine ships are dark. They've drawn up just a little closer to the one with the light in it. Nobody will say so.", "to": "" }
 	n["ra_a_wn2"] = { "who": "sys", "bg": "string", "set": at, "t": "Nothing; and then not nothing. Forty dark ships, nose to tail. You only see them by the stars they cover. As the Wren comes up, the last one puts out a line, and waits.", "to": "" }
-	n["ra_kn"] = { "branch": [["rw_kn", "ra_kn_hub"], ["", "ra_kn_1"]] }
+	n["ra_kn"] = { "branch": [["rw_kn", "ra_kn_hub"], ["wn_greet", "ra_kn_g"], ["", "ra_kn_1"]] }
+	n["ra_kn_g"] = { "who": "knocked", "t": "This is the one I told you about. Held a hand out, and took it back. The very first time! I didn't say how. I've been telling people that I didn't say how.", "to": "ra_kn_1" }
 	n["ra_kn_1"] = { "who": "sys", "set": ["rw_kn"], "t": "Knocked holds out a hand to you, palm up. You hold out yours. Neither of you moves. It goes on for rather longer than is polite. Then you both take them back, at exactly the same moment, and she looks extremely pleased.", "to": "ra_kn_hub" }
 	n["ra_kn_hub"] = { "who": "knocked", "t": "You came back, and nobody asked you to. Good. I'd have hated it if somebody had.", "ch": [
 		{ "t": "How has it been?", "to": "ra_kn_how" },

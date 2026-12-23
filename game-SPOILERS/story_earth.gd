@@ -243,7 +243,10 @@ static func nodes() -> Dictionary:
 	n["eea_table"] = { "who": "sys", "t": "The refreshment table. Lemon water, fruit, small cakes. Every delegate who passes takes one cake and looks at you while eating it.", "to": "" }
 
 
-	n["eea_board"] = { "branch": [["ea_heard", "ea_hear_done"], ["", "ea_hear_1"]] }
+	n["eea_board"] = { "branch": [["ea_creed==guest", "ea_hear_d_g"], ["ea_creed==guardian", "ea_hear_d_h"], ["ea_creed==bridge", "ea_hear_d_b"], ["ea_heard", "ea_hear_done"], ["", "ea_hear_1"]] }
+	n["ea_hear_d_g"] = { "who": "sys", "t": "The Director is humming. The Proctor has asked twice, politely, whether she could hum somewhere else.", "to": "ea_hear_done" }
+	n["ea_hear_d_h"] = { "who": "sys", "t": "The Proctor and the Director are still arguing, in low voices, about a dam. Neither of them looks as though they'd like it to stop.", "to": "ea_hear_done" }
+	n["ea_hear_d_b"] = { "who": "sys", "t": "The Proctor has found a pen. The Director is holding a chair steady for him, and they're both looking at the wall.", "to": "ea_hear_done" }
 	n["ea_hear_done"] = { "who": "lind", "t": "We have what we need, Ambassador. The Speaker will call you. Go and eat something that isn't a small cake.", "to": "" }
 	n["ea_hear_1"] = { "who": "lind", "t": [
 		"Ambassador {name}. The Review Board of the Outreach Service. You know all three of us. This is not a trial. I say that at every one of these, and nobody has yet believed me.",
@@ -341,7 +344,7 @@ static func nodes() -> Dictionary:
 	n["ea_sa_fix"] = { "who": "sato", "t": "I watched. He got as far as the irrigation. A useful thing, irrigation. So is asking before you dig.", "to": "" }
 	n["ea_sa_book"] = { "who": "sato", "t": "I watched. Full credit. He did exactly as the book says. We still don't know what they wanted.", "to": "" }
 	n["ea_sa_neutral"] = { "who": "sato", "t": "I watched. The second time through is always the one I learn something from.", "to": "" }
-	n["eea_sefa"] = { "branch": [["ea_sefa_done", "ea_se_after"], ["ea_met_sato", "ea_se_1"], ["", "ea_se_early"]] }
+	n["eea_sefa"] = { "branch": [["ea_for==people", "ea_se_a_p"], ["ea_for==unknown", "ea_se_a_u"], ["ea_for==next", "ea_se_a_n"], ["ea_sefa_done", "ea_se_after"], ["ea_met_sato", "ea_se_1"], ["", "ea_se_early"]] }
 	n["ea_se_early"] = { "who": "sefa", "t": "Oh! Ambassador. I'm not supposed to talk during... she's looking. She's looking at both of us. Please speak to Dame Sato first. Please.", "to": "" }
 	n["ea_se_1"] = { "who": "sefa", "set": ["j:ea_p_sefa"], "t": [
 		"Ambassador! Sefa Tuilagi. Candidate. I've read all your reports. I mean all of them. I made flash cards.",
@@ -358,16 +361,21 @@ static func nodes() -> Dictionary:
 		{ "t": "I don't know yet. Ask me in ten years.", "set": ["ea_sefa_done", "ea_for=unknown"], "to": "ea_se_end" },
 		{ "t": "So that you would do it better.", "set": ["ea_sefa_done", "ea_for=next"], "to": "ea_se_end" }] }
 	n["ea_se_end"] = { "who": "sefa", "t": "...I'm writing that down. Not on a flash card. On something I'll keep.", "to": "" }
+	n["ea_se_a_p"] = { "who": "sefa", "t": "'That already happened.' I've read it back about nine times. I came in here to learn how to make things turn out. I think I've been studying for the wrong exam.", "to": "ea_se_after" }
+	n["ea_se_a_u"] = { "who": "sefa", "t": "I've put it in my diary. Ten years from today. 'Ask the Ambassador.' I had to buy a longer diary.", "to": "ea_se_after" }
+	n["ea_se_a_n"] = { "who": "sefa", "t": "Better than you. Right. I've made a list. It's quite a short list, and most of it is 'sit down'.", "to": "ea_se_after" }
 	n["ea_se_after"] = { "who": "sefa", "t": "I'll be in the gallery tonight. Back row. I'm told I block the view.", "to": "" }
 	n["eea_globe"] = { "who": "sys", "t": "The teaching globe: Earth, turning in blue light. A paper flag is stuck in it for each world that has written to the Service. One of the flags is in your handwriting. You don't remember doing that.", "to": "" }
 	n["eea_photos"] = { "who": "sys", "t": "Class photographs, two hundred years of them. Yours is the newest. Twelve candidates; one of them is looking at the sky instead of the camera.", "to": "" }
 
 
-	n["eea_mum"] = { "branch": [["ea_dinner", "ea_mu_after"], ["ea_met_mum", "ea_mu_again"], ["", "ea_mu_1"]] }
+	n["eea_mum"] = { "branch": [["home==stay", "ea_mu_stay"], ["home==go", "ea_mu_go"], ["ea_dinner", "ea_mu_after"], ["ea_met_mum", "ea_mu_again"], ["", "ea_mu_1"]] }
 	n["ea_mu_1"] = { "who": "mum", "set": ["ea_met_mum"], "t": [
 		"There you are. Let me look at you. You're thin. Your father said you'd be thin. I said taller. Somehow we were both right.",
 		"We took the house for the week. Your father has brought half of {home} with him; I counted the boxes. There's soup. There is always soup. I have decided."], "to": "" }
 	n["ea_mu_again"] = { "who": "mum", "t": "The table's laid. It has been laid since Tuesday. Sit down when you're ready, and not before; I can tell the difference.", "to": "" }
+	n["ea_mu_stay"] = { "who": "mum", "t": "I've moved my sewing out of your room. I haven't moved it far. You're allowed to change your mind, and I'm allowed to be ready.", "to": "ea_mu_after" }
+	n["ea_mu_go"] = { "who": "mum", "t": "There are four jars of soup in your bag. Lift it from underneath. I've labelled them for the robot, since it's the one who'll read the labels.", "to": "ea_mu_after" }
 	n["ea_mu_after"] = { "who": "mum", "t": "Go on up the hill. We'll be in the gallery. Your father has a clean shirt on. I mention it because it won't last.", "to": "" }
 	n["eea_dad"] = { "branch": [["ea_met_dad", "ea_da_again"], ["", "ea_da_1"]] }
 	n["ea_da_1"] = { "who": "dad", "set": ["ea_met_dad"], "t": [

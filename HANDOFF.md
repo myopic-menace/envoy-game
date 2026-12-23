@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (they remember, 1.16.0)
+- Changed: part nine of the overnight effort. Walking figures were recolored to match their portraits (`art/results/one-ship-SPOILERS/src/skin.py`), one duplicate character sheet was removed, and eight earlier answers now come back in later conversations. The 1.14.0 release run stopped on a test that didn't shut its sound down cleanly, so 1.15.0 was released with both.
+- Tests: 29 suites, 32 extra random players, and a new tool, `tests/old_saves.tscn`, that loads a folder of saves from an older version and plays each to the end (146 saves from 1.4 and 1.7 all finished).
+- Next: more polish, if the night allows.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (what it says it is, 1.15.0)
 - Changed: part eight of the overnight effort. Every examinable thing was compared with its text, and about twenty mismatches were fixed in the words, the room paintings or with new small objects. Quill was redrawn in three scene pictures. Sources are in `art/results/one-ship-SPOILERS/src/`. In `maps.json`, a prop can now have `sy`: it hangs on the wall behind the player and doesn't block.
 - Tests: 29 suites, one of them new (`test_looks`: everything you can look at or talk to can be walked to).

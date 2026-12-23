@@ -32,7 +32,7 @@ const WHO := {
 	"halima": ["Halima Diallo", "relay_keeper", 0.78, "h"], "tobias": ["Tobias Kell", "brink_founder", 0.64, "h"], "astrid": ["Astrid Kell", "brink_daughter", 1.1, "h"], "ravi": ["Dr Menon", "brink_medic", 0.9, "h"], "sol": ["Sol", "brink_child", 1.6, "h"],
 	"dolores": ["Dolores Reyes", "ember_foreman", 0.86, "h"], "lune": ["Factor Lune", "ember_clerk", 1.02, "v"], "kwame": ["Kwame", "ember_miner", 0.95, "h"], "miner": ["Miner", "ember_miner", 0.8, "h"],
 	"osei": ["Chief Osei", "station_chief", 0.9, "h"], "petrov": ["Dock Officer Petrov", "dock_officer", 0.74, "h"], "anouk": ["Anouk", "c_botanist", 1.2, "h"], "thessaly": ["Envoy Thessaly", "varr_envoy", 0.8, "v"],
-	"maris": ["Auctioneer Maris", "varr_auctioneer", 0.7, "v"], "ilve": ["Clerk Ilve", "varr_clerk", 1.24, "v"], "kesh2": ["Factor Kesh", "kesh_again", 1.04, "v"],
+	"maris": ["Auctioneer Maris", "varr_auctioneer", 0.7, "v"], "ilve": ["Clerk Ilve", "varr_clerk", 1.24, "v"], "kesh2": ["Factor Kesh", "kesh", 1.04, "v"],
 	"mags": ["Old Mags", "drifter_boss", 0.7, "h"], "tumm": ["Tumm", "drifter_mechanic", 1.3, "j"], "otti": ["Otti", "drifter_cook", 0.84, "h"], "flea": ["Flea", "drifter_kid", 1.6, "h"], "wynn": ["Wynn", "smuggler", 0.92, "h"],
 	"speaker": ["Speaker Adeyemi", "speaker_adeyemi", 0.82, "h"], "voss": ["Delegate Voss", "delegate_voss", 0.8, "h"], "tanaka": ["Delegate Tanaka", "delegate_tanaka", 1.1, "h"], "ruiz": ["Delegate Ruiz", "delegate_ruiz", 1.0, "h"],
 	"clerk": ["Clerk of the Assembly", "clerk_of_assembly", 1.3, "h"], "press": ["Imogen Reyes", "journalist", 1.14, "h"], "vguard": ["Vault Guard", "vault_guard", 0.72, "h"], "sato": ["Bronagh Sato", "old_ambassador", 0.98, "h"],
