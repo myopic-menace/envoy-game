@@ -157,17 +157,29 @@ func _intro_text() -> String:
 	var brake: String = "X" if main.kb_mode else main._gl("B")
 	return main._gtxt(str(INTRO[_intro_id()][1]).replace("{steer}", steer).replace("{brake}", brake))
 
+# With Large Text on, the biggest size up to three more than usual at which the
+# words still fit in the room there is for them.
+func _size(s: String, w: float, h: float, base: int) -> int:
+	if main._c("tsize") == 0:
+		return base
+	for up in [3, 2, 1]:
+		if main.font.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, base + up).y <= h:
+			return base + up
+	return base
+
 func draw(c: CanvasItem) -> void:
 	call("_d_" + kind, c)
 	if phase == "intro":
 		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.08, 0.16, 0.72))
 		var words := _intro_text()
-		var tall: float = main.font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, 372, 14).y
+		var wide := 372.0 if main._c("tsize") == 0 else 480.0
+		var sz := _size(words, wide, 268.0, 14)
+		var tall: float = main.font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, wide, sz).y
 		var ph := maxf(250.0, tall + 116.0)
 		var top := 195.0 - ph / 2.0
-		main._panel(c, Rect2(110, top, 420, ph))
+		main._panel(c, Rect2(296.0 - wide / 2.0, top, wide + 48.0, ph))
 		main._ctxt(c, top + 34, INTRO[_intro_id()][0], 20, C_AQUA)
-		main._wrap(c, Vector2(134, top + 66), 372, words, 14, C_TEXT)
+		main._wrap(c, Vector2(320.0 - wide / 2.0, top + 66), wide, words, sz, C_TEXT)
 		var x := 240.0
 		x += main._btn(c, Vector2(x, top + ph - 22), "A", "Start")
 		main._btn(c, Vector2(x, top + ph - 22), "B", "Cancel")
@@ -834,7 +846,7 @@ func _d_debate(c: CanvasItem) -> void:
 	main._panel(c, Rect2(164, 84, 436, 110))
 	main._txt(c, Vector2(178, 104), str(rd[2]) if fd else ("Factor Vesh" if gd else "Instructor Odile"), 13, C_AQUA)
 	var line: String = d_reply if d_reply != "" else dr[d_round][0]
-	main._wrap(c, Vector2(178, 124), 410, line, 14, C_TEXT)
+	main._wrap(c, Vector2(178, 124), 410, line, _size(line, 410.0, 78.0, 14), C_TEXT)
 	if d_reply != "":
 		var verdict := "Strong point" if d_last >= 2 else ("Fair point" if d_last == 1 else ("Conceded honestly" if d_last == 0 else "Dodged"))
 		main._ctxt(c, 226, verdict, 15, C_GOOD if d_last > 0 else (C_LAV if d_last == 0 else C_BAD))
@@ -842,12 +854,15 @@ func _d_debate(c: CanvasItem) -> void:
 	else:
 		var opts: Array = d_opts[d_round]
 		main._panel(c, Rect2(40, 206, 560, opts.size() * 40 + 12))
+		var osz := 16
+		for o in opts:
+			osz = mini(osz, _size(str(o[0]), 530.0, 40.0, 13))
 		for i in opts.size():
 			var y := 212.0 + i * 40
 			if i == d_sel:
 				c.draw_rect(Rect2(44, y, 552, 38), Color(C_AQUA, 0.16))
-			var one: bool = main.font.get_string_size(str(opts[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= 530.0
-			main._wrap(c, Vector2(58, y + (24 if one else 16)), 530, opts[i][0], 13, C_TEXT if i == d_sel else C_DIM)
+			var one: bool = main.font.get_string_size(str(opts[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, osz).x <= 530.0
+			main._wrap(c, Vector2(58, y + (24 if one else 16)), 530, opts[i][0], osz, C_TEXT if i == d_sel else C_DIM)
 		main._ctxt(c, 392, "Round %d of %d" % [d_round + 1, dr.size()], 12, C_DIM)
 
 
@@ -1019,23 +1034,24 @@ func _d_translate(c: CanvasItem) -> void:
 	main._panel(c, Rect2(40, 42, 560, 34 * pz["ex"].size() + 16))
 	var y := 52.0
 	# The meanings start in the middle, or sooner if one of them is long.
+	var tz := 14 if main._c("tsize") == 0 else 17
 	var mx := 250.0
 	for ex in pz["ex"]:
-		mx = minf(mx, 584.0 - main.font.get_string_size(str(ex[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+		mx = minf(mx, 584.0 - main.font.get_string_size(str(ex[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, tz).x)
 	for ex in pz["ex"]:
 		_sentence(c, ex[0], Vector2(58, y), 22.0, C_AQUA)
-		main._txt(c, Vector2(mx, y + 17), ex[1], 14, C_TEXT)
+		main._txt(c, Vector2(mx, y + 17), ex[1], tz, C_TEXT)
 		y += 34.0
 	y += 22.0
 	main._txt(c, Vector2(58, y + 20), "What does this say?", 13, C_DIM)
-	_sentence(c, pz["q"], Vector2(mx, y), 28.0, C_LAV)
+	_sentence(c, pz["q"], Vector2(maxf(mx, 200.0), y), 28.0, C_LAV)
 	y += 44.0
 	main._panel(c, Rect2(40, y, 560, 4 * 26 + 12))
 	for i in 4:
 		var oy := y + 6 + i * 26
 		if i == q_sel:
 			c.draw_rect(Rect2(44, oy, 552, 26), Color(C_AQUA, 0.16))
-		main._txt(c, Vector2(60, oy + 18), pz["opts"][q_order[i]], 14, C_TEXT if i == q_sel else C_DIM)
+		main._txt(c, Vector2(60, oy + 18), pz["opts"][q_order[i]], tz, C_TEXT if i == q_sel else C_DIM)
 	y += 4 * 26 + 22
 	if q_state == "wrong":
 		main._ctxt(c, y + 8, "Not that one. Look at the examples again.", 13, C_BAD)
@@ -1913,7 +1929,7 @@ func _d_darts(c: CanvasItem) -> void:
 	if q_ha > 0.0:
 		main._txt(c, Vector2(476, 336), "HA!", 22, C_AMB)
 	elif q_say_t > 0.0:
-		main._wrap(c, Vector2(474, 316), 158, q_say, 13, C_TEXT)
+		main._wrap(c, Vector2(474, 316), 158, q_say, _size(q_say, 158.0, 56.0, 13), C_TEXT)
 	else:
 		main._txt(c, Vector2(474, 326), "Your throw" if _q_yours() else "Her throw", 13, C_DIM)
 	_hud(c, "Darts", "Round %d of 3" % clampi(int(q_turn / 6) + 1, 1, 3))
@@ -2144,7 +2160,7 @@ func _d_radio(c: CanvasItem) -> void:
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	main._panel(c, Rect2(28, 306, 592, 62))
 	main._portrait(c, "sol", Rect2(34, 312, 50, 50))
-	main._wrap(c, Vector2(96, 332), 512, _w_says(), 14, C_TEXT)
+	main._wrap(c, Vector2(96, 332), 512, _w_says(), _size(_w_says(), 512.0, 44.0, 14), C_TEXT)
 	_hud(c, "Sol's radio", "%d s   Found %d of 3" % [int(clock), w_got.size()])
 	main._txt(c, Vector2(34, 391), _steer_word() + ": left and right to tune, up and down to turn the aerial", 13, C_DIM)
 
@@ -2268,7 +2284,7 @@ func _d_tray(c: CanvasItem) -> void:
 	var says := y_word
 	if y_state == "sort" and says == "":
 		says = "You touch %s. %s" % [set_[y_at][1], set_[y_at][4]]
-	main._wrap(c, Vector2(98, 56), 420, says, 14, C_TEXT)
+	main._wrap(c, Vector2(98, 56), 420, says, _size(says, 420.0, 40.0, 14), C_TEXT)
 	_y_cup(c, Vector2(574, 72), int(set_[y_at][3]) if y_state == "sort" else 0)
 	# two cloths, and the tray between them
 	var rows := { 1: 118.0, 0: 198.0, 2: 278.0 }
