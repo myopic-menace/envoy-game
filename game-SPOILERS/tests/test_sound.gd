@@ -64,6 +64,10 @@ func _ready() -> void:
 		map_id = m
 		_map_mood()
 		ok(amb_want != "" and _stream(amb_want, "ogg") != null, "%s sounds like somewhere" % m)
+	for k in sounds.FLOOR:
+		ok(_stream(k, "wav") != null, "%s can be heard" % k)
+		for n in sounds.FLOOR[k]:
+			ok(ResourceLoader.exists("res://hd/room/%s.jpg" % n), "%s is a room" % n)
 	for m in sounds.BED:
 		ok(maps.has(m), "%s is a place with a sound" % m)
 	for m in sounds.FAR:

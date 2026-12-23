@@ -909,6 +909,11 @@ func _load() -> bool:
 	S.merge({"j": [], "m": {}})
 	Story.Den.remember(S)
 	_settle_missions()
+	# Anybody already spoken to, in a save from before they had a page.
+	for who in Story.KNOWN:
+		if S.get("ppl", { }).has(who) and not S["j"].has(Story.KNOWN[who]):
+			S[Story.KNOWN[who]] = true
+			S["j"].append(Story.KNOWN[who])
 	pname = str(d.get("name", S.get("name", "Ev")))
 	S["name"] = pname
 	var lk = d.get("look", { })
@@ -2844,7 +2849,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.17.0"
+const VERSION := "1.18.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -4313,7 +4318,7 @@ func _map_weather() -> void:
 
 func _step_sfx() -> String:
 	if M.has("bg"):
-		return "step"
+		return sounds.floor_of(str(M["bg"]))
 	var ch := _gch(int(ppos.x / TS), int((ppos.y - 2.0) / TS))
 	if ch in "wrcSHXe0":
 		return "step_wet"
@@ -5032,6 +5037,8 @@ func _page_start() -> void:
 		rec[1] = txt.left(150)
 		pp[who] = rec
 		S["ppl"] = pp
+		if Story.KNOWN.has(who) and not S["j"].has(Story.KNOWN[who]):
+			_apply(["j:" + Story.KNOWN[who]])
 	_find_terms(txt)
 
 func _find_terms(txt: String) -> void:

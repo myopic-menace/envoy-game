@@ -105,6 +105,14 @@ func _t() -> void:
 	ok(not _quill_along(), "unless it's at the table already")
 	_set_map("ship", 12.0, 12.0, "u")
 	ok(not _quill_along(), "or at its post")
+	# Somebody who speaks gets a page in the Codex, once.
+	for who in Story.KNOWN:
+		ok(Story.WHO.has(who) and jdata.has(Story.KNOWN[who]), "%s has a page" % who)
+	_new_state()
+	start_dialog("cs_an_1")
+	ok(S["j"].count("cs_p_anouk") == 1, "and gets it by speaking")
+	start_dialog("cs_an_1")
+	ok(S["j"].count("cs_p_anouk") == 1, "only the once")
 	print("DONE fails=%d" % fails)
 	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit()

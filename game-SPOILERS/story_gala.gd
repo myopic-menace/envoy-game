@@ -32,6 +32,7 @@ static func journal() -> Dictionary:
 		"g_p_tik": { "cat": "People", "world": "Gala", "title": "Speaker Tik", "text": "Eldest of the burrow at Nim Canyon: a hundred and four, grey-muzzled, a staff taller than she is. Wrote the request herself, short, 'because the tall do not read long letters from the short'." },
 		"g_p_fenn": { "cat": "People", "world": "Gala", "title": "Fenn", "text": "Nim engineer. Keeps the Fair's pumps and horn valves running. Has built a sand-skiff one-third the regulation size and never been allowed to enter it. Signs every drawing 'F.' in the corner; every one is filed under 'Fair, misc.'" },
 		"g_p_bix": { "cat": "People", "world": "Gala", "title": "Bix", "text": "Carries thirty bowls a trip for Chef Odo, on a tray she cannot see over. The canyon-root stew that has won the Great Pot three times is her grandmother's: nine hours, salt at the very end." },
+		"g_p_dot": { "cat": "People", "world": "Gala", "title": "Dot", "text": "A very small Nim with a ticket for the ring-toss, and a window a long way up. Will tell you that she'll still be this size tomorrow. Isn't complaining; only letting you know." },
 		"g_p_vesh": { "cat": "People", "world": "Varr Meridian", "title": "Factor Vesh", "text": "A Meridian trader who read the whole Rulebook, which nobody on Gala had done in three centuries. Courteous, exact, and entirely within the law. Wants the canyon for its spring. 'I merely noticed which way the floor tilts, and stood at the bottom.'" },
 	}
 
