@@ -362,14 +362,39 @@ func _stream(n: String, ext: String):
 		streams[n] = s
 	return streams[n]
 
+# The recordings weren't all made equally loud. This is what each is turned up or
+# down by, in decibels, so that going through a door doesn't change the volume.
+const MUSIC_TRIM := { "anvil": -2.5, "brink": -1.0, "burrow": -2.0, "choir": -2.0, "clinker": 3.0, "concord": -1.5, "deep": 1.0, "earth": -2.0, "ember": -1.0, "fern": -1.5, "gala": -1.0, "halcyon": -2.0,
+	"hall": -2.5, "hathe": -1.5, "home": 1.5, "lowtide": -1.0, "lume": -1.0, "mags": -3.0, "reach": 3.0, "refuge": 4.5, "ship": -2.0,
+	"source": -2.5, "tessera": -1.0, "title": -2.0, "tycho": -1.5, "vault": -1.5, "weekend": 3.5, "went": 4.5, "wild": -2.5 }
+# How long a tune plays before it takes a rest, how long the rest is, and how much
+# the place itself is turned up while it lasts.
+const REST_AFTER := 210.0
+const REST_FOR := 34.0
+const REST_AMB := 7.0
+# A tune come back to within this many seconds picks up where it was left.
+const PICK_UP := 240.0
+
+var music_at := { }
+var music_t := 0.0
+var resting := 0.0
+
+func _music_db(n: String) -> float:
+	return -9.0 + float(MUSIC_TRIM.get(n, 0.0))
+
 func _music(n: String) -> void:
 	if n == cur_music:
 		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var old: AudioStreamPlayer = mus[mus_i]
+	if old.playing and cur_music != "" and resting <= 0.0:
+		music_at[cur_music] = [old.get_playback_position(), now]
 	cur_music = n
+	music_t = 0.0
+	resting = 0.0
 	_gal_add("music", n)
 	if music_fade != null and music_fade.is_valid():
 		music_fade.kill()
-	var old: AudioStreamPlayer = mus[mus_i]
 	mus_i = 1 - mus_i
 	var nw: AudioStreamPlayer = mus[mus_i]
 	var ms = _stream(n, "ogg")
@@ -378,11 +403,47 @@ func _music(n: String) -> void:
 	nw.stream = ms
 	nw.volume_db = -30
 	if ms != null:
-		nw.play()
+		var from := 0.0
+		if ingame and music_at.has(n) and now - float(music_at[n][1]) < PICK_UP:
+			from = fmod(float(music_at[n][0]), ms.get_length())
+		nw.play(from)
 	music_fade = create_tween().set_parallel(true)
-	music_fade.tween_property(nw, "volume_db", -9.0, 2.0)
+	music_fade.tween_property(nw, "volume_db", _music_db(n), 2.0)
 	music_fade.tween_property(old, "volume_db", -80.0, 2.2)
 	music_fade.chain().tween_callback(old.stop)
+
+# Now and then, while walking about, the tune fades and leaves the place to be
+# heard. It starts again from the top, or at once if somebody is spoken to.
+func _u_music_rest(d: float) -> void:
+	var p: AudioStreamPlayer = mus[mus_i]
+	if p.stream == null:
+		return
+	if resting > 0.0:
+		resting -= d
+		if resting <= 0.0 or st != St.PLAY or _c("rests") == 0:
+			resting = 0.0
+			music_t = 0.0
+			_fade_music(_music_db(cur_music), 2.5, true)
+		return
+	if not ingame or _c("rests") == 0:
+		return
+	music_t += d
+	if music_t > REST_AFTER and st == St.PLAY and fx_phase == 0 and cur_amb != "" and _c("amb") > 0:
+		resting = REST_FOR
+		_fade_music(-60.0, 6.0, false)
+
+func _fade_music(db: float, secs: float, again: bool) -> void:
+	if music_fade != null and music_fade.is_valid():
+		music_fade.kill()
+	var p: AudioStreamPlayer = mus[mus_i]
+	mus[1 - mus_i].stop()
+	if again:
+		p.volume_db = -30
+		p.play()
+	music_fade = create_tween()
+	music_fade.tween_property(p, "volume_db", db, secs)
+	if not again:
+		music_fade.tween_callback(p.stop)
 
 func _voice(who: String) -> void:
 	var w: Array = Story.WHO.get(who, ["", "", 0.0, ""])
@@ -970,6 +1031,8 @@ func _process(d: float) -> void:
 	var want := amb_want if (ingame and not (st in [St.CARDS, St.SUMMARY, St.ROLL, St.MINI, St.TITLE, St.CREATE])) else ""
 	if want != cur_amb:
 		_amb(want)
+	_u_amb(d)
+	_u_music_rest(d)
 	var bus := AudioServer.get_bus_index("Music")
 	if bus >= 0:
 		_tune_care()
@@ -1210,14 +1273,16 @@ func _u_options() -> void:
 func _d_options(c: CanvasItem) -> void:
 	_scene(c, "space_transit", 0.5)
 	_ctxt(c, 46, "Settings", 22, C_TEXT)
-	var x := 150.0
+	var x := 324.0
+	for p in SET_PAGES:
+		x -= (font.get_string_size(p, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 30.0) / 2.0
+	c.draw_string(font, Vector2(x - 46, 77), _gl("L1"), HORIZONTAL_ALIGNMENT_RIGHT, 32, 12, C_DIM)
 	for i in SET_PAGES.size():
 		var w: float = font.get_string_size(SET_PAGES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
 		if i == set_page:
 			c.draw_rect(Rect2(x, 60, w, 24), C_AMBER)
 		_txt(c, Vector2(x + 11, 77), SET_PAGES[i], 14, C_INK if i == set_page else C_DIM)
 		x += w + 8
-	_txt(c, Vector2(96, 77), _gl("L1"), 12, C_DIM)
 	_txt(c, Vector2(x + 6, 77), _gl("R1"), 12, C_DIM)
 	var rows := _set_rows()
 	var step := minf(28.0, 266.0 / rows.size())
@@ -2224,9 +2289,16 @@ func _fit_lines(f: Font, s: String, w: float, size: int) -> PackedStringArray:
 func _wrap(c: CanvasItem, pos: Vector2, w: float, s: String, size: int = 15, col: Color = C_TEXT) -> void:
 	c.draw_multiline_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, size, -1, col)
 
+# Light from above, fading out by the foot of the panel.
+func _sheen(c: CanvasItem, r: Rect2, a: float) -> void:
+	var top := Color(0.14, 0.21, 0.29, a)
+	var foot := Color(top, 0.0)
+	c.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
+		PackedColorArray([top, top, foot, foot]))
+
 func _panel(c: CanvasItem, r: Rect2) -> void:
 	c.draw_rect(r, C_BG)
-	c.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.5)), Color(0.14, 0.21, 0.29, 0.25))
+	_sheen(c, r, 0.32)
 	c.draw_rect(r, C_LINE, false, 2.0)
 	c.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1.5), Color(C_AMBER, 0.55))
 
@@ -2774,7 +2846,7 @@ const VERSION := "1.16.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
-const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1, "asides": 1,
+const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1, "asides": 1, "rests": 1,
 	"tsize": 0, "font": 0, "boxa": 2, "bright": 5, "flash": 1, "cb": 0, "fps": 0, "swap": 0, "glyph": 0, "dz": 1, "rumble": 1, "hudhint": 0 }
 const SET_PAGES := ["Game", "Display", "Sound", "Controls"]
 const SET_ROWS := {
@@ -2783,7 +2855,7 @@ const SET_ROWS := {
 		["asides", "Remarks and chatter", ["Off", "On"]]],
 	"Display": [["tsize", "Text size", ["Normal", "Large"]], ["font", "Reading font", ["Standard", "Dyslexia-friendly"]], ["boxa", "Dialogue box", ["Light", "Medium", "Solid", "Opaque"]],
 		["bright", "Brightness", 11], ["flash", "Flashes and shake", ["Off", "On"]], ["cb", "Colour-blind cues", ["Off", "On"]], ["fps", "Battery saver (40 fps)", ["Off", "On"]]],
-	"Sound": [["music", "Music", 11], ["sound", "Effects", 11], ["voice", "Voices", 11], ["amb", "Ambience", 11]],
+	"Sound": [["music", "Music", 11], ["sound", "Effects", 11], ["voice", "Voices", 11], ["amb", "Ambience", 11], ["rests", "Music takes rests", ["Off", "On"]]],
 	"Controls": [["swap", "Swap confirm and back", ["Off", "On"]], ["glyph", "Button labels", ["Xbox", "PlayStation", "Nintendo"]], ["dz", "Stick deadzone", ["Small", "Normal", "Large"]],
 		["rumble", "Rumble", ["Off", "On"]], ["hudhint", "Button hints", ["Fade", "Always", "Off"]], ["@controls", "Controls list", 0], ["@howto", "How to play", 0]],
 }
@@ -3015,8 +3087,6 @@ func _apply_cfg() -> void:
 		InputMap.action_set_deadzone(a, dz)
 	_bind_ab()
 	_apply_volume()
-	if amb != null:
-		amb.volume_db = (-24.0 + _vol_db(_c("amb"))) if _c("amb") > 0 else -80.0
 
 func _bind_ab() -> void:
 	var sw: bool = _c("swap") == 1
@@ -3060,7 +3130,7 @@ func _gtxt(s: String) -> String:
 
 func _controls() -> Array:
 	if kb_mode:
-		return ["Arrow keys or W A S D      Move, choose", "Enter or Space      Talk, look, confirm, next line", "Shift (hold)      Run", "Esc      Pause while playing; back in menus",
+		return ["Arrows or W A S D      Move, choose", "Enter or Space      Talk, look, confirm, next line", "Shift (hold)      Run", "Esc      Pause while playing; back in menus",
 			"C or Tab      Codex and missions", "H      Hint; in a conversation, look up a term", "M      Map and travel", "L      Conversation log", "Q and E      Turn pages and tabs; hold E to fast-forward",
 			"Mouse      Click menus, choices and text; right-click goes back", "Typing      Names can be typed straight from the keyboard"]
 	return ["Left stick / D-pad      Move, choose", _gl("A") + "      Talk, look, confirm, next line", _gl("B") + " (hold)      Run", _gl("B") + "      Back; also next line",
@@ -4167,6 +4237,7 @@ func _amb(n: String) -> void:
 	if n == cur_amb or amb == null:
 		return
 	cur_amb = n
+	amb_in = 0.0
 	if amb.playing:
 		amb.stop()
 	if n == "":
@@ -4175,8 +4246,20 @@ func _amb(n: String) -> void:
 	if s == null:
 		return
 	amb.stream = s
-	amb.volume_db = (-24.0 + _vol_db(_c("amb"))) if _c("amb") > 0 else -80.0
+	amb.volume_db = -80.0
 	amb.play()
+
+# How loud the place itself is: it comes up over a second, and further when the
+# music is taking a rest.
+var amb_in := 0.0
+var amb_up := 0.0
+
+func _u_amb(d: float) -> void:
+	if amb == null or not amb.playing:
+		return
+	amb_in = minf(1.0, amb_in + d)
+	amb_up = move_toward(amb_up, REST_AMB if resting > 0.0 else 0.0, d * 2.0)
+	amb.volume_db = -24.0 + _vol_db(_c("amb")) + amb_up + linear_to_db(maxf(amb_in, 0.02)) if _c("amb") > 0 else -80.0
 
 func _gshare(chars: String) -> float:
 	var g: String = M.get("ground", "")
@@ -5731,7 +5814,7 @@ func _rsize(base: int) -> int:
 
 func _panel_a(c: CanvasItem, r: Rect2, a: float) -> void:
 	c.draw_rect(r, Color(C_BG, a))
-	c.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y * 0.5)), Color(0.14, 0.21, 0.29, 0.25 * a))
+	_sheen(c, r, 0.32 * a)
 	c.draw_rect(r, C_LINE, false, 2.0)
 	c.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1.5), Color(C_AMBER, 0.55))
 

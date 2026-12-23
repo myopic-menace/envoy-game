@@ -1310,7 +1310,7 @@ func _u_waltz(d: float) -> void:
 	var at: Array = BAND[kind][2]
 	var win := 0.21 if _relaxed() else 0.15
 	if main._just("ok"):
-		main._sfx("tri", -7)
+		main._sfx("tri", -12)
 		var best := -1
 		var gap := 9.0
 		for i in at.size():
@@ -1437,7 +1437,7 @@ func _h_listen() -> void:
 func _h_ring(k: String) -> void:
 	h_lit = k
 	h_glow = 1.0
-	main._pitched("crystal", int(H_NOTE[k]), -5.0)
+	main._pitched("crystal", int(H_NOTE[k]), -9.0)
 
 func _u_hum(d: float) -> void:
 	h_glow = maxf(0.0, h_glow - d * 1.7)
@@ -1812,7 +1812,7 @@ func _q_throw(p: Vector2) -> void:
 func _q_land() -> void:
 	var yours := _q_yours()
 	var got := _q_score(q_to)
-	main._sfx("dart" if int(got[0]) > 0 else "clatter", -4)
+	main._sfx("dart" if int(got[0]) > 0 else "clatter", -8)
 	main._rumble(0.0, 0.3, 0.06)
 	q_darts.append([q_to, yours])
 	(q_mine if yours else q_hers).append(got[0])
@@ -2240,7 +2240,7 @@ func _u_tray(d: float) -> void:
 		y_took = 0 if hers == 0 else (1 if _y_gap(3) > 0 else 2)
 		y_state = "shown"
 		y_wait = 0.0
-		main._sfx("tri" if hers == 0 and mine == 0 else "ok", -6)
+		main._sfx("tri" if hers == 0 and mine == 0 else "ok", -11 if hers == 0 and mine == 0 else -6)
 		if hers == 0 and mine == 0:
 			y_word = ["She reaches out. She stops. She reaches for the other one. She puts both hands in her lap.", "'One moment,' she says. It's a good deal longer than one moment.", "She looks from the one to the other. She laughs. You don't think that either of you was expecting it."][y_round]
 		elif hers == 0:
