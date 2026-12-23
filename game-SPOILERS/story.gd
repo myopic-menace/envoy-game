@@ -70,6 +70,7 @@ const Clinker = preload("res://story_clinker.gd")
 const Again = preload("res://story_again.gd")
 const Round = preload("res://story_round.gd")
 const Den = preload("res://story_den.gd")
+const Supper = preload("res://story_supper.gd")
 const Wren = preload("res://story_wren.gd")
 
 static func world_ending(w: String, s: Dictionary) -> Dictionary:
@@ -91,9 +92,9 @@ static func world_ending(w: String, s: Dictionary) -> Dictionary:
 		return Earth.ending(w, s)
 	if w in Tessera.PLACES:
 		var e: Dictionary = Tessera.ending(w, s)
-		# The newest small places, just before the last two cards.
+		# The small places, just before the last two cards.
 		var cards: Array = e["cards"]
-		for bit in Again.echo(s):
+		for bit in Supper.echo(s) + Again.echo(s):
 			cards.insert(cards.size() - 2, bit)
 		return e
 	if w in Went.PLACES:
@@ -742,6 +743,7 @@ static func nodes() -> Dictionary:
 	n.merge(Again.nodes())
 	n.merge(Round.nodes())
 	n.merge(Den.nodes())
+	n.merge(Supper.nodes())
 	for qid in n.keys():
 		if (str(qid).ends_with("_qs") or qid == "qs_sedge" or qid == "qs_hub") and n[qid].has("ch"):
 			var qch: Array = n[qid]["ch"]
@@ -749,6 +751,7 @@ static func nodes() -> Dictionary:
 			qch.insert(qch.size() - 1, { "t": "Messages and small jobs.", "if": "launched", "to": "ms_hub" })
 	n.merge(Wren.nodes(), true)
 	Again.weave(n)
+	Supper.weave(n)
 	Round.weave(n)
 	Den.weave(n)
 	var hub: Array = n["qs_hub"]["ch"]

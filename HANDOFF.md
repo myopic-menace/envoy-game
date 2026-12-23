@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (loose ends, 1.12.0)
+- Changed: part five of the overnight effort. Every story file was read again in full and about twenty small slips were fixed. The seven older small places now have suppers, and a mention on the last page. The writing is in `game-SPOILERS/story_supper.gd`, which also builds the supper menu for all the small places.
+- Tests: 26 suites pass, one of them new (`test_supper`). 32 extra random players finished the whole game by the arrow.
+- Next: more polish, if the night allows.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (evenings aboard, 1.11.0)
 - Changed: part four of the overnight effort. More to do aboard the ship, with records to beat, mementos, and the plainest activities repainted. The writing is in `game-SPOILERS/story_den.gd`; the painting is in `game-SPOILERS/minigames.gd`; the new objects and their scripts are in `art/results/evenings-aboard-SPOILERS/`. This is polish on the current look, not a new look.
 - Tests: 25 suites pass, one of them new (`test_den`). 32 extra random players finished the whole game by the arrow.
