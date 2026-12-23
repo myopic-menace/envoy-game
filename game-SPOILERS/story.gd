@@ -770,7 +770,7 @@ static func nodes() -> Dictionary:
 static func ending(s: Dictionary) -> Dictionary:
 	var c: Array = [
 		["sys", "The Wren lifts. The Cradle Campus becomes a garden, then a green thumbprint on the Rift, then weather.", "launch"],
-		["sys", "Somewhere below, a letter from " + HOME.get(str(s.get("origin", "earth")), "home") + " is being read again by someone who will pretend they weren't crying.", "launch"],
+		["sys", "Somewhere below, a letter from " + HOME.get(str(s.get("origin", "earth")), "home") + ("," if str(s.get("origin", "")) in ["mars", "luna"] else "") + " is being read again by someone who will pretend they weren't crying.", "launch"],
 		["quill", ("Five worlds" if s.get("saw_map", false) else "Four worlds") + " waiting, Ambassador. Nineteen days from anyone who can tell you what to do. I have always thought that was the best thing about this work, and the worst.", "space_transit"],
 		["sys", "In its cradle aft, a piece of dark glass glows a little brighter as Earth falls behind. Neither of you notices. Not yet.", "space_transit"],
 	]

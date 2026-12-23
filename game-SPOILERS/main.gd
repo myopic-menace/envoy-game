@@ -1500,8 +1500,9 @@ func _u_actors(d: float) -> void:
 		if a["pos"].distance_to(to) > 0.5:
 			var step: Vector2 = (to - a["pos"]).normalized() * 30.0 * d
 			var np: Vector2 = a["pos"] + step
-			var pbox := Rect2(ppos.x - 12, ppos.y - 14, 24, 18)
-			if _blocked(np, a) or pbox.has_point(np):
+			# Nobody walks into the player, but anybody may walk away.
+			var bump: bool = Rect2(np.x - 10, np.y - 12, 20, 14).intersects(Rect2(ppos.x - 6, ppos.y - 6, 12, 6)) and np.distance_to(ppos) < a["pos"].distance_to(ppos)
+			if _blocked(np, a) or bump:
 				a["target"] = a["pos"]
 			else:
 				a["pos"] = np
@@ -1533,10 +1534,8 @@ func _u_play(d: float) -> void:
 		var running: bool = (_held("back") or _held("run")) != (_c("run") == 1)
 		var step := v * SPEED * (1.5 if running else 1.0) * d
 		var prev := ppos
-		if not _blocked(ppos + Vector2(step.x, 0)):
-			ppos.x += step.x
-		if not _blocked(ppos + Vector2(0, step.y)):
-			ppos.y += step.y
+		_step_by(Vector2(step.x, 0))
+		_step_by(Vector2(0, step.y))
 		if ppos == prev:
 			_nudge(v, step.length())
 			push_t += d
@@ -1575,10 +1574,25 @@ func _u_play(d: float) -> void:
 	elif _just("tabr"):
 		_open_log(St.PLAY)
 
+# One step, or as much of it as there is room for, so that a wall is always
+# walked right up to, whatever the frame rate and however fast the player goes.
+func _step_by(s: Vector2) -> void:
+	if not _blocked(ppos + s):
+		ppos += s
+		return
+	var part := s * 0.5
+	while part.length() > 0.1:
+		if not _blocked(ppos + part):
+			ppos += part
+		part *= 0.5
+
 func _check_doors(v: Vector2) -> bool:
 	if door_cd > 0.0:
 		return false
 	var box := Rect2(ppos.x - 6, ppos.y - 7, 12, 8)
+	# A door is reached for a little ahead of the feet: some of them are set so
+	# deep in the wall that only the last pixel of floor touches them.
+	box = box.expand(box.get_center() + Vector2(signf(v.x) * 9.0 if absf(v.x) > 0.4 else 0.0, signf(v.y) * 7.0 if absf(v.y) > 0.4 else 0.0))
 	for a in actors:
 		var e: Dictionary = a["e"]
 		if e["kind"] == "door" and _zone(a).intersects(box):
@@ -1737,6 +1751,10 @@ func _goto(id) -> void:
 		if str(id).begins_with("!"):
 			_do(str(id).substr(1))
 			return
+		if str(id) == "_hint":
+			# "Where should I look next?" is asked of Quill in passing as well as
+			# from the hint button, so the answer is worked out when it's given.
+			nodes["_hint"] = { "who": "quill" if _flag("has_quill") else "sys", "t": Story.hint(S), "to": "" }
 		var n = nodes.get(id)
 		if n == null:
 			push_error("Missing dialogue node: " + str(id))
@@ -2488,7 +2506,7 @@ func _d_cards(c: CanvasItem) -> void:
 		tx = 180.0
 	_rich(c, Vector2(tx, box.position.y + (34.0 if who != "sys" else 16.0)), tw, txt, int(card_chars), size, C_TEXT)
 	if card_chars >= card[1].length():
-		_btn(c, Vector2(548, 392), "A", "Next")
+		_btn(c, Vector2(548, 388), "A", "Next")
 	if card_in < 0.45 and not fx_off:
 		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.02, 0.02, 0.06, 1.0 - clampf(card_in / 0.45, 0.0, 1.0)))
 
@@ -2849,7 +2867,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.19.0"
+const VERSION := "1.19.1"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -4344,7 +4362,7 @@ func _nudge(v: Vector2, amt: float) -> void:
 
 	var horiz := absf(v.x) > absf(v.y)
 	var fwd := Vector2(signf(v.x) * 10.0, 0) if horiz else Vector2(0, signf(v.y) * 10.0)
-	for k in [3.0, 6.0, 9.0]:
+	for k in [3.0, 6.0, 9.0, 12.0]:
 		for sg in [-1.0, 1.0]:
 			var side := Vector2(0, sg * k) if horiz else Vector2(sg * k, 0)
 			var stepv := side.normalized() * minf(amt, k)
@@ -4378,9 +4396,7 @@ func _hint_menu() -> void:
 	start_dialog("_hm")
 
 func _hint(level: int) -> void:
-	var who := "quill" if _flag("has_quill") else "sys"
 	if level == 1:
-		nodes["_hint"] = { "who": who, "t": Story.hint(S), "to": "" }
 		start_dialog(_quill_node())
 		return
 	var p := _serving()
@@ -4392,8 +4408,8 @@ func _hint(level: int) -> void:
 		# When the next thing to do is to use a hatch, a ferry or a lift, say only
 		# that: the wider advice starts on the far side of it.
 		t = wh if wh != "" and obj.has("by") else Story.hint(S) + ((" " + wh) if wh != "" else "")
-	nodes["_hint"] = { "who": who, "t": t, "to": "" }
-	start_dialog("_hint")
+	nodes["_hint_now"] = { "who": "quill" if _flag("has_quill") else "sys", "t": t, "to": "" }
+	start_dialog("_hint_now")
 
 # ---------------------------------------------------------------- guidance --
 # One mechanism serves the HUD arrow, "Just tell me where to go" and the map's
@@ -6525,7 +6541,10 @@ func _d_codex(c: CanvasItem) -> void:
 			elif bool(it.get("done", false)):
 				c.draw_polyline(PackedVector2Array([Vector2(ix - 11, y - 3), Vector2(ix - 8, y), Vector2(ix - 3, y - 7)]), Color(C_DIM, 0.8), 1.5)
 			var col := C_TEXT if sel else (Color(C_DIM, 0.75) if bool(it.get("done", false)) or bool(it.get("aside", false)) else C_DIM)
-			c.draw_string(font, Vector2(ix, y + 2), str(it["title"]), HORIZONTAL_ALIGNMENT_LEFT, 254 - ix, 14, col)
+			var tz := 14 # a long title is written smaller, not cut off
+			while tz > 9 and font.get_string_size(str(it["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, tz).x > 253.0 - ix:
+				tz -= 1
+			c.draw_string(font, Vector2(ix, y + 2), str(it["title"]), HORIZONTAL_ALIGNMENT_LEFT, 254 - ix, tz, col)
 		y += CX_RH
 	if rows.size() > CX_ROWS:
 		var th := 290.0
@@ -6964,10 +6983,10 @@ func _d_summary(c: CanvasItem) -> void:
 	var learned := _summary_learned()
 	if learned != "":
 		_ctxt(c, 338, learned, 12, C_DIM)
-	_ctxt(c, 378, "Your choices travel with you. The game is saved; this is a good place to stop.", 12, C_DIM)
+	_ctxt(c, 372, "Your choices travel with you. The game is saved; this is a good place to stop.", 12, C_DIM)
 	var sbx := 300.0
-	sbx += _btn(c, Vector2(sbx, 392), "B", "Save and quit to title")
-	_btn(c, Vector2(sbx + 8, 392), "A", "Continue")
+	sbx += _btn(c, Vector2(sbx, 388), "B", "Save and quit to title")
+	_btn(c, Vector2(sbx + 8, 388), "A", "Continue")
 
 func _u_summary() -> void:
 	if _just("back"):

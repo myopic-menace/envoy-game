@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (doors that open, 1.19.1)
+- Changed: whole games played with real controller input found nine doors that rarely opened, doorways that caught the player's shoulder, strollers who pushed the player, and a stale answer when Quill was asked for a hint in conversation (the answer is now made in `_goto` in `main.gd`; the hint button uses `_hint_now`). A few story lines now depend on what has been done.
+- Tests: 31 suites, one of them new (`test_doors`: every door, walked into from the middle and from the side). New tool `tests/hands.tscn`: plays the whole game with only the stick and buttons, saves and reloads as it goes, and can write the script it met and take pictures (settings are at the top of `hands.gd`).
+- Next: more full playthroughs and a look at every screen.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (large text everywhere, 1.19.0)
 - Changed: part twelve of the overnight effort. The Text size setting now reaches puzzles and activities (`_size` in `game-SPOILERS/minigames.gd` picks the largest size that fits).
 - Tests: 30 suites.

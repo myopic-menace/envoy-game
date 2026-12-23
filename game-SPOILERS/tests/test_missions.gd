@@ -443,13 +443,22 @@ func c_idle() -> void:
 	var main_row: Dictionary = list[codex_index(list, "rankings")]
 	ok(bool(side_row["pin"]) and not bool(main_row["pin"]), "the Codex still shows the player's choice as the tracked one")
 	_hint(0)
-	ok(str(nodes["_hint"]["t"]).contains(title("rankings")), "a nudge is about the mission being served: %s" % str(nodes["_hint"]["t"]).substr(0, 60))
+	ok(str(nodes["_hint_now"]["t"]).contains(title("rankings")), "a nudge is about the mission being served: %s" % str(nodes["_hint_now"]["t"]).substr(0, 60))
 	_end_dialog()
 	st = St.PLAY
 	_hint(2)
-	ok(not str(nodes["_hint"]["t"]).contains("not sure"), "the way is told plainly")
+	ok(not str(nodes["_hint_now"]["t"]).contains("not sure"), "the way is told plainly")
 	_end_dialog()
 	st = St.PLAY
+	# Asked in passing, Quill gives the advice of the moment, wherever that is.
+	var loc_was = S.get("loc", "")
+	for l in QUILL_TALK:
+		S["loc"] = l
+		start_dialog("_hint")
+		ok(dpages.size() == 1 and dpages[0] == Story.fmt(Story.hint(S), S) and str(dpages[0]).length() > 20, "Quill has something to say on %s: %s" % [l, str(dpages)])
+		_end_dialog()
+		st = St.PLAY
+	S["loc"] = loc_was
 	# Now something can be done for it.
 	var k := find_flag(true, _goal_wants("rankings"))
 	ok(k != "", "something within reach can be done right now (%s)" % k)

@@ -36,6 +36,15 @@ static func journal() -> Dictionary:
 		"em_r_clause": { "cat": "Records", "world": "Ember Dock", "title": "Clause 14", "text": "'Surface plant is the charge of the Meridian. Shaft plant is the charge of the Coalition.' The lift is both. Six months of letters, nineteen days each way. The cable costs four-tenths of one per cent of what the mine makes in a year." },
 	}
 
+# How many leaves of dark glass are aboard, besides this one.
+const ORDER := ["A", "A second", "A third", "A fourth"]
+static func leaves(s: Dictionary, but: String) -> int:
+	var n := 0 if s.get("frag_gone", false) else 1
+	for k in ["frag_oum", "frag_quiet", "frag_lot"]:
+		if k != but and s.get(k, false):
+			n += 1
+	return n
+
 static func hint(s: Dictionary) -> String:
 	var loc := str(s.get("loc", ""))
 	if loc == "tycho":
@@ -397,7 +406,7 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 		var o := str(s.get("quiet", "shut"))
 		if o == "took":
 			title = "The Seventh"
-			c.append(["sys", "A second leaf of dark glass, wrapped in a sock, in the locker beside the first. They are warm when they are near each other. You find you keep them a little apart.", "vault_opens"])
+			c.append(["sys", ORDER[leaves(s, "frag_quiet")] + " leaf of dark glass, wrapped in a sock, in the locker. " + ("They are warm when they are near each other. You find you keep them a little apart." if leaves(s, "frag_quiet") > 0 else "It is warm some mornings, and not others. You find you look."), "vault_opens"])
 			c.append(["quill", "A plain circle with nothing in it. I've wondered all day where you'll put it, Ambassador. And who will come along afterwards, and look at the place, and say: someone tended this.", "space_transit"])
 		elif o == "left":
 			title = "Now We Listen"
