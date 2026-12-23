@@ -59,6 +59,17 @@ func _ready() -> void:
 		ok(ResourceLoader.exists("res://audio/%s.ogg" % k), "%s is a tune" % k)
 	for m in maps:
 		ok(_stream(str(maps[m]["music"]), "ogg") != null, "%s has music" % m)
+	for m in maps:
+		M = maps[m]
+		map_id = m
+		_map_mood()
+		ok(amb_want != "" and _stream(amb_want, "ogg") != null, "%s sounds like somewhere" % m)
+	for m in sounds.BED:
+		ok(maps.has(m), "%s is a place with a sound" % m)
+	for m in sounds.FAR:
+		ok(maps.has(m), "%s is a place with things in it" % m)
+		for s in sounds.FAR[m]:
+			ok(_stream("far_" + s, "wav") != null, "%s: %s can be heard" % [m, s])
 
 	set_process(false)
 	ingame = true
@@ -86,6 +97,15 @@ func _ready() -> void:
 	_spin(REST_AFTER * 2.0)
 	ok(resting == 0.0, "it can be told not to")
 	cfg["rests"] = 1
+
+	_set_map("campus", 20, 20, "d")
+	sounds.tick(0.1, true, -20.0)
+	ok(not sounds.out.playing, "nothing chirps the moment you arrive")
+	sounds.tick(30.0, true, -20.0)
+	ok(sounds.out.playing, "but something does before long")
+	_set_map("dorm", 5.2, 9.0, "d")
+	sounds.tick(0.1, true, -20.0)
+	ok(not sounds.out.playing, "and it stays outside")
 
 	# Out through a door and straight back in.
 	var here := cur_music

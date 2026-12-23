@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (how it sounds, 1.17.0)
+- Changed: part ten of the overnight effort. Every place has its own background sound and small noises (`game-SPOILERS/sounds.gd`; how they were made is in `art/results/place-sounds-SPOILERS/`). Voices and tunes were evened out, and music now rests and resumes (`_u_music_rest` in `main.gd`, with a switch in Settings). A few cramped screens were tidied.
+- Tests: 30 suites, one of them new (`test_sound`).
+- Next: more polish, if the night allows.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (they remember, 1.16.0)
 - Changed: part nine of the overnight effort. Walking figures were recolored to match their portraits (`art/results/one-ship-SPOILERS/src/skin.py`), one duplicate character sheet was removed, and eight earlier answers now come back in later conversations. The 1.14.0 release run stopped on a test that didn't shut its sound down cleanly, so 1.15.0 was released with both.
 - Tests: 29 suites, 32 extra random players, and a new tool, `tests/old_saves.tscn`, that loads a folder of saves from an older version and plays each to the end (146 saves from 1.4 and 1.7 all finished).

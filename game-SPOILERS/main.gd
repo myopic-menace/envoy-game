@@ -84,6 +84,7 @@ var world: WorldNode
 var ground: Polygon2D
 var ground_mat: ShaderMaterial
 var life = preload("res://life.gd").new()
+var sounds = preload("res://sounds.gd").new()
 var ui: UINode
 var time := 0.0
 var virt := []
@@ -180,6 +181,7 @@ func _ready() -> void:
 	ground.show_behind_parent = true
 	world.add_child(ground)
 	life.setup(self)
+	sounds.setup(self)
 	add_child(world)
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -2842,7 +2844,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.16.0"
+const VERSION := "1.17.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -3130,7 +3132,7 @@ func _gtxt(s: String) -> String:
 
 func _controls() -> Array:
 	if kb_mode:
-		return ["Arrows or W A S D      Move, choose", "Enter or Space      Talk, look, confirm, next line", "Shift (hold)      Run", "Esc      Pause while playing; back in menus",
+		return ["Arrow keys, WASD      Move, choose", "Enter or Space      Talk, look, confirm, next line", "Shift (hold)      Run", "Esc      Pause while playing; back in menus",
 			"C or Tab      Codex and missions", "H      Hint; in a conversation, look up a term", "M      Map and travel", "L      Conversation log", "Q and E      Turn pages and tabs; hold E to fast-forward",
 			"Mouse      Click menus, choices and text; right-click goes back", "Typing      Names can be typed straight from the keyboard"]
 	return ["Left stick / D-pad      Move, choose", _gl("A") + "      Talk, look, confirm, next line", _gl("B") + " (hold)      Run", _gl("B") + "      Back; also next line",
@@ -3800,7 +3802,7 @@ func _watchdog() -> void:
 func _stop_audio() -> void:
 	if music_fade != null and music_fade.is_valid():
 		music_fade.kill()
-	for player in mus + sfx_pool + [amb, tune, under]:
+	for player in mus + sfx_pool + [amb, tune, under, sounds.out if sounds != null else null]:
 		if is_instance_valid(player):
 			player.stop()
 			player.stream = null
@@ -4254,12 +4256,16 @@ func _amb(n: String) -> void:
 var amb_in := 0.0
 var amb_up := 0.0
 
+# The beds are recorded some way below the music, and this keeps them there.
+const AMB_DB := -18.0
+
 func _u_amb(d: float) -> void:
+	sounds.tick(d, st == St.PLAY and cur_amb != "" and _c("amb") > 0, AMB_DB + 3.0 + _vol_db(_c("amb")) + amb_up * 0.5)
 	if amb == null or not amb.playing:
 		return
 	amb_in = minf(1.0, amb_in + d)
 	amb_up = move_toward(amb_up, REST_AMB if resting > 0.0 else 0.0, d * 2.0)
-	amb.volume_db = -24.0 + _vol_db(_c("amb")) + amb_up + linear_to_db(maxf(amb_in, 0.02)) if _c("amb") > 0 else -80.0
+	amb.volume_db = AMB_DB + _vol_db(_c("amb")) + amb_up + linear_to_db(maxf(amb_in, 0.02)) if _c("amb") > 0 else -80.0
 
 func _gshare(chars: String) -> float:
 	var g: String = M.get("ground", "")
@@ -4271,6 +4277,10 @@ func _gshare(chars: String) -> float:
 	return float(n) / float(g.length())
 
 func _map_mood() -> void:
+	_map_weather()
+	amb_want = sounds.bed(map_id, amb_want)
+
+func _map_weather() -> void:
 
 	wx = ""
 	amb_want = ""
