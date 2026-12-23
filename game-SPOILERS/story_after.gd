@@ -6,14 +6,21 @@ extends RefCounted
 
 
 
+# The four newest small places are gone back to as well: see story_again.gd.
+const Again = preload("res://story_again.gd")
 const WORLDS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance"]
 
 static func journal() -> Dictionary:
-	return {
+	var j := {
 		"rv_r_outposts": { "cat": "Records", "world": "The Wren", "title": "Outposts", "text": "A prefab shell, a door, a plate beside it. An outpost goes only where a people have said yes to one, and it is theirs to send away. Some said yes. Some said: be kind from further off." },
 	}
+	j.merge(Again.journal())
+	return j
 
-static func hint(_s: Dictionary) -> String:
+static func hint(s: Dictionary) -> String:
+	var own := Again.hint(s)
+	if own != "":
+		return own
 	return "Nobody has asked us for anything here, Ambassador. I find that I don't know what to do with my hands. I would simply walk about, and listen."
 
 
@@ -79,7 +86,7 @@ static func rv_world(s: Dictionary, map_id: String) -> String:
 	if not loc.begins_with("r_"):
 		return ""
 	var w := loc.substr(2)
-	if RV_MAPS.get(w, []).has(map_id):
+	if RV_MAPS.get(w, Again.MAPS.get(w, [])).has(map_id):
 		return w
 	return ""
 
@@ -88,7 +95,7 @@ static func rv_ent(s: Dictionary, map_id: String, e: Dictionary) -> Dictionary:
 	if rv_world(s, map_id) == "":
 		return e
 	var key := map_id + ":" + str(e.get("id", ""))
-	var r: Array = RV_ENT.get(key, [])
+	var r: Array = RV_ENT.get(key, Again.ENT.get(key, []))
 	if r.is_empty() and not e.get("auto", false):
 		return e
 	var e2 := e.duplicate()

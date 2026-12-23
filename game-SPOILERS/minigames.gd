@@ -20,6 +20,7 @@ const C_DIM := Color("97a5bc")
 const C_INK := Color("17263e")
 const C_GOOD := Color("86dccb")
 const C_BAD := Color("efa8c8")
+const C_AMB := Color("ffd27a")
 
 const INTRO := {
 	"pilot": ["Flight: docking", "Bring the ship to rest inside each docking ring.\n\n{steer}: thrust. There is no air, so you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Hitting rock costs time."],
@@ -39,6 +40,11 @@ const INTRO := {
 	"push": ["A Push", "The tug is stronger than she looks, and slow to stop. Three legs: out through the ice, in close beside the ship to take the line, and away with her behind you.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
 	"shoals": ["The Shoals", "Ice and rock, all of it drifting. Three legs: out, in close beside the tug, and home with her on the line.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
 	"fdebate": ["The Floor", "The question: what becomes of the Outreach Service.\nDelegate Voss and Delegate Tanaka will each put two questions.\n\nAnswer what they actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
+	"waltz": ["The Weekend Waltz", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. They land on the beat, so you can go by ear or by eye.\n\nIf you miss one, somebody will cover for you. Nobody will mention it."],
+	"march": ["The Weekend March", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. They land on the beat, so you can go by ear or by eye.\n\nMostly you're on the first and third. In the middle you're on the second and fourth. It's a march; people will be walking on it."],
+	"slowair": ["Slow Air for Lift and Loader", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. There aren't many, and they're a long way apart.\n\nIt goes up, and it waits, and it comes down again."],
+	"hum": ["The humming game", "Four big crystals. Only Just hums a tune on them, and then you hum it back.\n\n{steer}: touch the crystal on that side.\nHold off until the tune is finished.\n\nIf you go wrong you'll hear it again. Three tunes. The last one is from the Field."],
+	"carry": ["The carrying game", "Forty ships, and a jar full to the brim. It's somebody else's.\n\n{steer} left and right: lean against the sway, and keep the water level.\nHold {A}: stand still until it settles.\n\nThere's no hurry. Everyone is looking at the ceiling."],
 	"translate": ["Translation", "You'll see a few sentences in an unknown script with their meanings, then a new sentence.\n\nWork out what it says from the pattern. Four puzzles, getting harder."],
 }
 
@@ -118,6 +124,8 @@ func _skip() -> void:
 			result = 3
 		"debate", "fdebate":
 			result = maxi(result, 3)
+		"waltz", "march", "slowair", "carry":
+			result = 60
 		_:
 			result = maxi(result, 2)
 	summary = "You let this one go. It has been counted as done."
@@ -1013,3 +1021,440 @@ func _d_tumble(c: CanvasItem) -> void:
 		main._btn(c, Vector2(292, 366), "A", "Take")
 	elif n_turn == 1:
 		main._ctxt(c, 346, "%s is thinking." % _n_name(), 14, C_DIM)
+
+
+# ---------------------------------------------------------------- The Weekend Band
+# One triangle against a recorded band. Each tune: beats a minute, beats a bar,
+# the beats the triangle falls on, and the beat it ends on.
+const BAND := {
+	"waltz": [126.0, 3, [3, 6, 9, 12, 14, 15, 18, 21, 22, 23, 24, 27, 29, 30, 32, 33, 35, 36, 37, 38, 39, 42, 43, 44, 45, 48], 51],
+	"march": [108.0, 4, [4, 6, 8, 10, 12, 14, 16, 17, 18, 20, 22, 24, 26, 28, 29, 30, 31, 32, 37, 39, 41, 43, 45, 47, 48, 49, 50, 51, 52, 53, 54], 56],
+	"slowair": [63.0, 3, [3, 6, 8, 9, 12, 15, 18, 20, 21, 24, 27, 30, 32, 33, 36, 38], 39],
+}
+const BAND_LANE := Vector2(150, 334)
+var b_hit := [] # for each note: 0 to come, 1 near enough, 2 right on it, -1 missed
+var b_stray := 0
+var b_word := ""
+var b_word_t := 0.0
+var b_ring := 0.0
+
+func musical() -> bool:
+	return kind in ["waltz", "march", "slowair", "hum"] and phase == "play"
+
+func _s_waltz() -> void:
+	clock = 0.0
+	b_hit = []
+	for _i in BAND[kind][2]:
+		b_hit.append(0)
+	b_stray = 0
+	b_word = ""
+	b_word_t = 0.0
+	b_ring = 0.0
+func _s_march() -> void:
+	_s_waltz()
+func _s_slowair() -> void:
+	_s_waltz()
+func _u_march(d: float) -> void:
+	_u_waltz(d)
+func _u_slowair(d: float) -> void:
+	_u_waltz(d)
+func _d_march(c: CanvasItem) -> void:
+	_d_waltz(c)
+func _d_slowair(c: CanvasItem) -> void:
+	_d_waltz(c)
+
+func _u_waltz(d: float) -> void:
+	# The recording is the truth when there is one; without sound, the clock is.
+	clock = main.tune_sync("band_" + kind, clock + d, d)
+	b_word_t = maxf(0.0, b_word_t - d)
+	b_ring = maxf(0.0, b_ring - d * 2.5)
+	var spb: float = 60.0 / float(BAND[kind][0])
+	var at: Array = BAND[kind][2]
+	var win := 0.21 if _relaxed() else 0.15
+	if main._just("ok"):
+		main._sfx("tri", -7)
+		var best := -1
+		var gap := 9.0
+		for i in at.size():
+			var g := absf(float(at[i]) * spb - clock)
+			if b_hit[i] == 0 and g < gap:
+				gap = g
+				best = i
+		if best >= 0 and gap <= win:
+			b_hit[best] = 2 if gap <= win * 0.45 else 1
+			b_ring = 1.0
+			_b_say("Right on it" if b_hit[best] == 2 else ("A shade early" if float(at[best]) * spb > clock else "A shade late"))
+			main._rumble(0.0, 0.25, 0.05)
+		else:
+			b_stray += 1
+	for i in at.size():
+		if b_hit[i] == 0 and clock > float(at[i]) * spb + win:
+			b_hit[i] = -1
+			struggle = maxi(struggle, int(b_hit.count(-1) / 4))
+			_b_say(["Lunch covers for you", "Doris hums that one", "Derek stirs, and settles", "Gerald nods encouragingly"][i % 4])
+	if clock >= float(BAND[kind][3]) * spb + 1.2:
+		var n := at.size()
+		var got := n - b_hit.count(-1) - b_hit.count(0)
+		result = clampi(int(round(100.0 * got / n)) - maxi(0, b_stray - 2) * 3, 1, 100)
+		summary = "%s: %d of %d, and %d of those right on the beat." % [str(INTRO[kind][0]), got, n, b_hit.count(2)]
+		done = true
+
+func _b_say(s: String) -> void:
+	b_word = s
+	b_word_t = 1.1
+
+func _b_tri(c: CanvasItem, p: Vector2, r: float, col: Color, w: float) -> void:
+	var a := p + Vector2(0, -r)
+	var b := p + Vector2(r * 0.92, r * 0.62)
+	var e := p + Vector2(-r * 0.92, r * 0.62)
+	# open at one corner, as a triangle is
+	c.draw_polyline(PackedVector2Array([b.lerp(e, 0.18), b, a, e, e.lerp(b, 0.62)]), col, w, true)
+
+func _d_waltz(c: CanvasItem) -> void:
+	main._scene(c, "weekend_dusk" if kind == "slowair" else "weekend_band", 0.12)
+	var spb: float = 60.0 / float(BAND[kind][0])
+	var beat := clock / spb
+	var bar: int = BAND[kind][1]
+	var pulse := 0.0 if main.fx_off else pow(1.0 - fposmod(beat, 1.0), 3.0)
+	# lamps along the front of the bandstand, one lit for each beat of the bar
+	for i in bar:
+		var lp := Vector2(320.0 + (i - (bar - 1) / 2.0) * 26.0, 282)
+		var lit := int(floor(beat)) % bar == i and phase == "play"
+		c.draw_circle(lp, 7.0, Color(0.05, 0.04, 0.10, 0.6))
+		c.draw_circle(lp, 5.0, Color("ffd27a") if lit else Color(1, 0.85, 0.6, 0.22))
+		if lit:
+			c.draw_circle(lp, 9.0 + 3.0 * pulse, Color(1.0, 0.8, 0.45, 0.22))
+	c.draw_rect(Rect2(0, 300, 640, 68), Color(0.06, 0.05, 0.13, 0.82))
+	c.draw_line(Vector2(0, 300), Vector2(640, 300), Color("d8b877"), 1.5)
+	c.draw_line(Vector2(0, 368), Vector2(640, 368), Color("d8b877"), 1.5)
+	c.draw_line(Vector2(0, BAND_LANE.y), Vector2(640, BAND_LANE.y), Color(1, 1, 1, 0.12), 1.0)
+	var speed := 86.0 / spb if kind != "slowair" else 74.0 / spb
+	for k in range(int(floor(beat)) - 4, int(floor(beat)) + 9):
+		var x: float = BAND_LANE.x + (k * spb - clock) * speed
+		if k >= 0 and k <= int(BAND[kind][3]):
+			c.draw_line(Vector2(x, 304 if k % bar == 0 else 324), Vector2(x, 364 if k % bar == 0 else 344), Color(1, 1, 1, 0.22 if k % bar == 0 else 0.10), 1.0)
+	c.draw_circle(BAND_LANE, 19.0, Color(C_AQUA, 0.10 + 0.10 * pulse + 0.35 * b_ring))
+	c.draw_arc(BAND_LANE, 19.0 + 2.0 * pulse, 0, TAU, 40, C_AQUA, 2.0, true)
+	if b_ring > 0.0 and not main.fx_off:
+		c.draw_arc(BAND_LANE, 19.0 + 26.0 * (1.0 - b_ring), 0, TAU, 40, Color(C_AMB, b_ring), 2.0, true)
+	var at: Array = BAND[kind][2]
+	for i in at.size():
+		var nx: float = BAND_LANE.x + (float(at[i]) * spb - clock) * speed
+		if nx < -20 or nx > 660 or b_hit.size() <= i:
+			continue
+		if b_hit[i] > 0:
+			continue
+		var col := C_AMB if b_hit[i] == 0 else Color(C_DIM, 0.45)
+		_b_tri(c, Vector2(nx, BAND_LANE.y + 1.0), 12.0, Color(0.05, 0.04, 0.1, 0.8), 6.0)
+		_b_tri(c, Vector2(nx, BAND_LANE.y + 1.0), 12.0, col, 3.0)
+	if b_word_t > 0.0:
+		main._ctxt(c, 391, b_word, 13, Color(C_TEXT, minf(1.0, b_word_t * 2.0)), 400, 230)
+	var got := b_hit.count(1) + b_hit.count(2)
+	_hud(c, str(INTRO[kind][0]), "%d of %d" % [got, at.size()])
+	main._btn(c, Vector2(BAND_LANE.x - 24, 386), "A", "Ting")
+
+
+# ---------------------------------------------------------------- The humming game
+# Four crystals, one to each side. Colour, shape and note all say which is which.
+const H_NOTE := { "left": 0, "up": 5, "right": 9, "down": 2 } # half-steps above the lowest
+const H_AT := { "left": Vector2(196, 196), "up": Vector2(320, 118), "right": Vector2(444, 196), "down": Vector2(320, 268) }
+const H_COL := { "left": Color("7fd8e8"), "up": Color("b9a2ff"), "right": Color("ffc46b"), "down": Color("f59ac0") }
+const H_FIELD := ["left", "up", "right", "left", "up", "right"]
+var h_tune := []
+var h_round := 0
+var h_first := 0
+var h_slips := 0
+var h_i := 0
+var h_t := 0.0
+var h_state := "" # listen, try, good, slip
+var h_lit := ""
+var h_glow := 0.0
+
+func _s_hum() -> void:
+	h_round = 0
+	h_first = 0
+	h_slips = 0
+	_h_new()
+
+func _h_new() -> void:
+	if h_round == 2:
+		h_tune = H_FIELD.duplicate()
+	else:
+		var keys := H_NOTE.keys()
+		h_tune = []
+		for i in ((3 if _relaxed() else 4) if h_round == 0 else (4 if _relaxed() else 5)):
+			var k: String = keys[randi() % 4]
+			while i > 0 and k == h_tune[i - 1]:
+				k = keys[randi() % 4]
+			h_tune.append(k)
+	h_slips = 0
+	_h_listen()
+
+func _h_listen() -> void:
+	h_state = "listen"
+	h_i = 0
+	h_t = 0.9
+	h_lit = ""
+
+func _h_ring(k: String) -> void:
+	h_lit = k
+	h_glow = 1.0
+	main._pitched("crystal", int(H_NOTE[k]), -5.0)
+
+func _u_hum(d: float) -> void:
+	h_glow = maxf(0.0, h_glow - d * 1.7)
+	h_t -= d
+	match h_state:
+		"listen":
+			if h_t <= 0.0:
+				if h_i < h_tune.size():
+					_h_ring(h_tune[h_i])
+					h_i += 1
+					h_t = 0.78 if _relaxed() else 0.62
+					# the tune from the Field has a breath in the middle
+					if h_round == 2 and h_i == 3:
+						h_t += 0.45
+				else:
+					h_state = "try"
+					h_i = 0
+		"try":
+			for k in H_NOTE:
+				if main._just(k):
+					_h_ring(k)
+					if k == h_tune[h_i]:
+						h_i += 1
+						if h_i >= h_tune.size():
+							h_state = "good"
+							h_t = 1.3
+							if h_slips == 0:
+								h_first += 1
+							main._sfx("mission", -12)
+					else:
+						h_slips += 1
+						struggle += 1
+						h_state = "slip"
+						h_t = 1.1
+					break
+		"good":
+			if h_t <= 0.0:
+				h_round += 1
+				if h_round >= 3:
+					result = h_first
+					summary = "The humming game: three tunes, and %s." % ["every one of them took a second go", "one of them right first time", "two of them right first time", "all of them right first time"][h_first]
+					h_round = 2
+					done = true
+				else:
+					_h_new()
+		"slip":
+			if h_t <= 0.0:
+				_h_listen()
+
+func _h_shape(k: String, p: Vector2, r: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	match k:
+		"left": # six-sided
+			for i in 6:
+				pts.append(p + Vector2.from_angle(TAU * i / 6.0 + PI / 6.0) * r * Vector2(0.88, 1.12))
+		"up": # a tall splinter
+			pts = PackedVector2Array([p + Vector2(0, -r * 1.5), p + Vector2(r * 0.62, -r * 0.35), p + Vector2(r * 0.42, r * 0.95), p + Vector2(-r * 0.42, r * 0.95), p + Vector2(-r * 0.62, -r * 0.35)])
+		"right": # three-sided
+			pts = PackedVector2Array([p + Vector2(0, -r * 1.2), p + Vector2(r * 1.1, r * 0.85), p + Vector2(-r * 1.1, r * 0.85)])
+		_: # a square block, standing in steps
+			pts = PackedVector2Array([p + Vector2(-r * 0.95, -r * 0.3), p + Vector2(-r * 0.3, -r * 0.3), p + Vector2(-r * 0.3, -r * 0.95), p + Vector2(r * 0.95, -r * 0.95), p + Vector2(r * 0.95, r * 0.9), p + Vector2(-r * 0.95, r * 0.9)])
+	return pts
+
+func _d_hum(c: CanvasItem) -> void:
+	c.draw_texture_rect(main._img("room/clinker_hollow.jpg"), Rect2(0, -14, 640, 427), false)
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.05, 0.14, 0.55))
+	for k in H_NOTE:
+		var p: Vector2 = H_AT[k]
+		var col: Color = H_COL[k]
+		var on: float = h_glow if h_lit == k else 0.0
+		var bob := 0.0 if main.fx_off else sin(t * 1.3 + p.x) * 2.0
+		p.y += bob
+		if on > 0.0:
+			for g in 4:
+				c.draw_circle(p, 44.0 + g * 11.0 * (1.4 - on), Color(col, 0.10 * on))
+		c.draw_set_transform(p + Vector2(0, 38 - bob), 0.0, Vector2(1, 0.3))
+		c.draw_circle(Vector2.ZERO, 30.0, Color(0, 0, 0.05, 0.35))
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var pts := _h_shape(k, p, 30.0)
+		c.draw_colored_polygon(pts, col.darkened(0.45).lerp(col.lightened(0.35), on))
+		# facets: light from the upper left on every one
+		for i in pts.size():
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[(i + 1) % pts.size()]
+			var mid := (a + b) * 0.5 - p
+			var lum := clampf(0.5 - (mid.x + mid.y) / 70.0, 0.0, 1.0)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-4, -6), a, b]), Color(col.lightened(0.5 * lum), 0.18 + 0.5 * lum * (0.6 + 0.4 * on)))
+		var edge := pts.duplicate()
+		edge.append(pts[0])
+		c.draw_polyline(edge, Color(col.lightened(0.6), 0.55 + 0.45 * on), 1.6, true)
+	var mid_s := Vector2(320, 196)
+	var dirs := { "left": Vector2(-1, 0), "right": Vector2(1, 0), "up": Vector2(0, -1), "down": Vector2(0, 1) }
+	for k in dirs:
+		var dv: Vector2 = dirs[k]
+		var tip := mid_s + dv * 26.0
+		var sd := Vector2(-dv.y, dv.x) * 7.0
+		c.draw_colored_polygon(PackedVector2Array([tip, tip - dv * 12.0 + sd, tip - dv * 12.0 - sd]), Color(H_COL[k], 0.95 if h_state == "try" else 0.3))
+	# how much of the tune there is, and how far along
+	for i in h_tune.size():
+		var dp := Vector2(320.0 + (i - (h_tune.size() - 1) / 2.0) * 20.0, 338)
+		c.draw_circle(dp, 6.0, Color(0, 0, 0.05, 0.5))
+		var lit: bool = i < h_i or h_state == "good"
+		c.draw_circle(dp, 4.0, (C_GOOD if h_state in ["try", "good"] else C_LAV) if lit else Color(1, 1, 1, 0.25))
+	var say: String = str({ "listen": "Listen.", "try": "Now you.", "good": "YES! That's it!", "slip": "Ooh, nearly. I'll do it again." }.get(h_state, ""))
+	if h_round == 2 and h_state == "listen" and h_slips == 0:
+		say = "This one's from the Field."
+	c.draw_rect(Rect2(170, 352, 300, 24), Color(0.05, 0.05, 0.13, 0.7))
+	main._ctxt(c, 369, say, 14, C_BAD if h_state == "slip" else (C_GOOD if h_state == "good" else C_TEXT))
+	_hud(c, "The humming game", "Tune %d of 3" % (h_round + 1))
+	if h_state == "try":
+		main._ctxt(c, 392, _steer_word() + ": touch a crystal", 12, C_DIM)
+
+
+# ---------------------------------------------------------------- The carrying game
+# A full jar, forty ships, and a floor that will not keep still.
+const J_SHIPS := 40.0
+const J_LIP := 0.30
+var j_at := 0.0
+var j_tilt := 0.0
+var j_spin := 0.0
+var j_water := 100.0
+var j_lean := 0.0
+var j_walk := 0.0
+var j_over := 0.0
+var j_drops := []
+
+func _s_carry() -> void:
+	j_at = 0.0
+	j_tilt = 0.0
+	j_spin = 0.0
+	j_water = 100.0
+	j_lean = 0.0
+	j_walk = 0.0
+	j_over = 0.0
+	j_drops = []
+
+func _j_sway(x: float) -> float:
+	return sin(x * 1.7) * 0.55 + sin(x * 2.9 + 1.3) * 0.35 + sin(x * 0.63 + 0.4) * 0.5
+
+func _u_carry(d: float) -> void:
+	var stand: bool = Input.is_action_pressed("ok")
+	j_lean = Input.get_axis("left", "right")
+	var easy := 0.65 if _relaxed() else 1.0
+	j_walk = move_toward(j_walk, 0.0 if stand else 1.0, d * 3.0)
+	j_at += j_walk * 0.95 * d
+	# the further back along the line, the more it swings
+	var far := j_at / J_SHIPS
+	j_spin += (_j_sway(j_at * 1.15) * (0.9 + 1.0 * far) * j_walk * easy + j_tilt * 1.2 + j_lean * 2.6) * d
+	j_spin *= exp(-d * (5.0 if stand else 1.5))
+	if stand:
+		j_tilt = lerpf(j_tilt, 0.0, 1.0 - exp(-d * 3.0))
+	j_tilt = clampf(j_tilt + j_spin * d, -0.8, 0.8)
+	if absf(j_tilt) >= 0.8:
+		j_spin = 0.0
+	# a fuller jar spills sooner
+	var lip := J_LIP + (100.0 - j_water) / 100.0 * 0.34
+	if absf(j_tilt) > lip:
+		if j_over <= 0.0:
+			struggle += 1 if randi() % 3 == 0 else 0
+			main._sfx("spill", -10)
+		j_over = 0.5
+		j_water = maxf(9.0, j_water - (absf(j_tilt) - lip) * 46.0 * easy * d)
+		if j_drops.size() < 26:
+			j_drops.append([Vector2(signf(j_tilt) * 34.0, -34.0), Vector2(signf(j_tilt) * randf_range(20, 60), randf_range(-40, 0)), 0.8])
+	j_over = maxf(0.0, j_over - d)
+	for q in j_drops:
+		q[1].y += 260.0 * d
+		q[0] += q[1] * d
+		q[2] -= d
+	j_drops = j_drops.filter(func(q): return q[2] > 0.0)
+	if j_at >= J_SHIPS:
+		result = clampi(int(round(j_water)), 1, 100)
+		summary = "The carrying game: forty ships, and %d%% of the water. %s" % [result, "Showing off." if result >= 85 else ("Perfectly respectable." if result >= 50 else "The floor is grateful.")]
+		done = true
+
+func _j_fig(c: CanvasItem, sheet: String, p: Vector2, face: int, step: bool, h: float, tint := Color.WHITE) -> void:
+	var tex: Texture2D = main._char(sheet)
+	var cell: float = main._walk_sheet_cell(tex)
+	var row := (int(j_at * 6.0) % 2) if step else 0
+	c.draw_set_transform(p, 0.0, Vector2(1, 0.32))
+	c.draw_circle(Vector2.ZERO, h * 0.24, Color(0.05, 0.04, 0.1, 0.35))
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var hh := h * cell / 96.0
+	c.draw_texture_rect_region(tex, Rect2(p.x - h / 2.0, p.y - hh + h * 0.05, h, hh), Rect2(face * 96, row * cell, 96, cell), tint)
+
+func _d_carry(c: CanvasItem) -> void:
+	const FLOOR := 232.0
+	const STEP := 210.0
+	c.draw_rect(Rect2(0, 0, 640, 400), Color("120d1c"))
+	var x0 := j_at * STEP
+	var first := int(floor((x0 - 320.0) / STEP)) - 1
+	var woods := [Color("6b4a3a"), Color("5a5140"), Color("4d4a5e"), Color("6a5134"), Color("4a5650"), Color("654050")]
+	for i in range(first, first + 6):
+		var x := i * STEP - x0 + 200.0
+		var wood: Color = woods[posmod(i * 5 + 2, woods.size())]
+		var sway := 0.0 if main.fx_off else _j_sway(j_at * 1.15 + i) * 3.0
+		# one ship's length of passage: wall, dado, lamp-shelf, doorway
+		c.draw_texture_rect_region(main._img("ground/deck_planks.jpg"), Rect2(x, 44 + sway, STEP, FLOOR - 74), Rect2(0, 0, 420, 300), wood.lightened(0.35))
+		c.draw_rect(Rect2(x, 44 + sway, STEP, 26), Color(0, 0, 0, 0.34))
+		c.draw_rect(Rect2(x, FLOOR - 62 + sway, STEP, 4), wood.lightened(0.25))
+		c.draw_texture_rect_region(main._img("ground/ship_deck.jpg"), Rect2(x, FLOOR - 32, STEP, 60), Rect2(0, 0, 420, 120), wood.lightened(0.15))
+		c.draw_rect(Rect2(x, FLOOR - 32, STEP, 8), Color(0, 0, 0, 0.30))
+		var dx := x + 118.0
+		c.draw_rect(Rect2(dx - 31, 76 + sway, 62, FLOOR - 108), wood.darkened(0.5))
+		c.draw_rect(Rect2(dx - 26, 81 + sway, 52, FLOOR - 113), Color("2a1d22"))
+		for g in 5:
+			c.draw_circle(Vector2(dx, 128 + sway), 40.0 - g * 7.0, Color(1.0, 0.72, 0.4, 0.05))
+		if i >= 0 and i < int(J_SHIPS):
+			var who: String = ["went_knocked", "went_swept", "went_mended", "went_notyet"][posmod(i * 7 + 1, 4)]
+			_j_fig(c, who, Vector2(dx, FLOOR - 34 + sway), 0 if i % 3 != 1 else 3, false, 84.0 if who != "went_notyet" else 70.0, Color(0.78, 0.72, 0.8))
+		# where one ship is roped to the next
+		c.draw_rect(Rect2(x - 9, 44, 18, FLOOR - 16), Color("1a1422"))
+		c.draw_rect(Rect2(x - 5, 44, 10, FLOOR - 16), wood.darkened(0.35))
+		c.draw_line(Vector2(x, 44), Vector2(x, FLOOR + 28), Color(1, 0.9, 0.7, 0.16), 1.0)
+	c.draw_rect(Rect2(0, 24, 640, 20), Color("0d0915"))
+	c.draw_rect(Rect2(0, FLOOR + 28, 640, 400), Color("0d0915"))
+	var moving := j_walk > 0.2
+	_j_fig(c, "went_notyet", Vector2(402, FLOOR + 14), 2, moving, 88.0)
+	c.draw_rect(Rect2(404, FLOOR - 42, 15, 24), Color("aeb9c9"))
+	c.draw_rect(Rect2(406, FLOOR - 42, 4, 24), Color("e8eef6"))
+	c.draw_rect(Rect2(406, FLOOR - 46, 11, 5), Color("7c8798"))
+	_j_fig(c, main._outfit_sheet(), Vector2(292, FLOOR + 16), 2, moving, 104.0)
+	c.draw_circle(Vector2(312, FLOOR - 33), 9.0, Color("8a5238"))
+	c.draw_circle(Vector2(310, FLOOR - 35), 5.5, Color("bb7a54"))
+	# the jar, close to
+	var o := Vector2(320, 322)
+	main._panel(c, Rect2(214, 266, 212, 108))
+	c.draw_set_transform(o, j_tilt * 0.75, Vector2.ONE)
+	var body := PackedVector2Array([Vector2(-26, -36), Vector2(-24, -28), Vector2(-40, -8), Vector2(-38, 14), Vector2(-24, 28), Vector2(24, 28), Vector2(38, 14), Vector2(40, -8), Vector2(24, -28), Vector2(26, -36)])
+	c.draw_colored_polygon(body, Color("8a5238"))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(-22, -28), Vector2(-34, -8), Vector2(-32, 12), Vector2(-20, 24), Vector2(-8, 24), Vector2(-14, -8), Vector2(-10, -28)]), Color("b57350"))
+	c.draw_line(Vector2(-39, -4), Vector2(39, -4), Color("5c3323"), 2.0)
+	c.draw_line(Vector2(-38, 2), Vector2(38, 2), Color("d59a6d"), 1.0)
+	c.draw_circle(Vector2(14, -30), 2.5, Color("5c3323")) # the maker's thumb
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# the water keeps its own level, whatever the jar is doing
+	var a1 := o + Vector2(-25, -35).rotated(j_tilt * 0.75)
+	var a2 := o + Vector2(25, -35).rotated(j_tilt * 0.75)
+	c.draw_line(a1, a2, Color("3a2019"), 6.0)
+	var hot := absf(j_tilt) > J_LIP * 0.8
+	c.draw_line(a1.lerp(a2, 0.08), a1.lerp(a2, 0.92), C_AQUA if not hot else C_BAD, 3.0)
+	for q in j_drops:
+		c.draw_circle(o + q[0], 2.2, Color(0.7, 0.9, 1.0, minf(1.0, q[2] * 2.0)))
+	# a level: keep the bubble between the lines
+	var lv := Rect2(232, 358, 176, 10)
+	c.draw_rect(lv, Color(1, 1, 1, 0.10))
+	var lip := (J_LIP + (100.0 - j_water) / 100.0 * 0.34) / 0.8 * 88.0
+	c.draw_rect(Rect2(320 - lip, 358, lip * 2.0, 10), Color(C_GOOD, 0.35))
+	c.draw_circle(Vector2(320 + j_tilt / 0.8 * 84.0, 363), 6.0, C_BAD if j_over > 0.0 else C_TEXT)
+	c.draw_line(Vector2(320, 356), Vector2(320, 370), C_DIM, 1.0)
+	if j_over > 0.0 and main._c("cb") == 1:
+		main._txt(c, Vector2(434, 362), "spilling", 12, C_TEXT)
+	_hud(c, "Ship %d of 40" % mini(40, int(j_at) + 1), "Water %d%%" % int(round(j_water)))
+	c.draw_rect(Rect2(250, 8, 80, 8), Color(1, 1, 1, 0.15))
+	c.draw_rect(Rect2(250, 8, j_water / 100.0 * 80, 8), C_AQUA)
+	var bx := 214.0
+	bx += main._btn(c, Vector2(bx, 386), "A", "Stand still")
+	main._txt(c, Vector2(bx, 391), _steer_word() + ": lean", 13, C_DIM)
