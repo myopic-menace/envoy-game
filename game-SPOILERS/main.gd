@@ -2545,6 +2545,11 @@ func _d_hud(c: CanvasItem) -> void:
 			var dir := (sp - ctr).normalized()
 			var kk := minf(286.0 / maxf(absf(dir.x), 0.001), 150.0 / maxf(absf(dir.y), 0.001))
 			var ap := ctr + dir * kk
+			if near != null and ap.y > 320.0:
+				# beside what the A button would do here, not on top of it
+				var clear := font.get_string_size(near["e"].get("label", "Look"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x * 0.5 + (52.0 if kb_mode else 38.0)
+				if absf(ap.x - 320.0) < clear:
+					ap.x = 320.0 + (clear if dir.x >= 0.0 else -clear)
 			var sd := Vector2(-dir.y, dir.x)
 			var pts := PackedVector2Array([ap + dir * 14.0, ap - dir * 8.0 + sd * 7.0, ap - dir * 3.0, ap - dir * 8.0 - sd * 7.0])
 			c.draw_colored_polygon(pts, Color(C_TEAL, 0.6 + 0.35 * pulse))
@@ -2772,7 +2777,7 @@ func _d_dialog(c: CanvasItem) -> void:
 		var hint := lk + " log"
 		if dterm_id != "" and dmode == "text":
 			hint = "%s: %s    %s log" % [_gl("Y"), str(jdata[dterm_id]["title"]), lk]
-		c.draw_string(font, Vector2(box.end.x - 310, box.position.y + 16), hint, HORIZONTAL_ALIGNMENT_RIGHT, 300, 11, Color(C_DIM, 0.75))
+		c.draw_string(font, Vector2(box.end.x - 310, box.position.y + 13), hint, HORIZONTAL_ALIGNMENT_RIGHT, 300, 11, Color(C_DIM, 0.75))
 	if dmode == "choice":
 		var n := dchoices.size()
 		var rh := float(size + 9)

@@ -517,7 +517,7 @@ func activity() -> void:
 # ---- stopping for the night --------------------------------------------------
 func memory() -> Dictionary:
 	var d: Dictionary = S.duplicate(true)
-	for k in ["pt", "lg", "snaps", "nw"]:
+	for k in ["pt", "lg", "snaps", "nw", "qa"]: # "qa" is remarks made in passing: one can come at any moment
 		d.erase(k)
 	return d
 
