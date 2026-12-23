@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (going back, 1.9.0)
+- Changed: part two of the overnight effort. The four newest small places can be gone back to, with new activities, a puzzle, letters, suppers, and a mention on the last page. The writing is in `game-SPOILERS/story_again.gd`; the activities are at the end of `game-SPOILERS/minigames.gd`; the sound script is in `art/results/return-trips-SPOILERS/src`.
+- Tests: 23 suites pass, one of them new (`test_again`: every return visit, in every state, with every line reached). 32 extra random players finished the whole game by the arrow.
+- Next: the same for the older small places.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (a living world, 1.8.0)
 - Changed: Everett asked for a lot of effort on Envoy overnight. This release brings the places to life with light, shadow, water, weather, small creatures and footprints, and rebuilds the eleven plainest places. It is all in `life.gd`, `room.gdshader`, `air.gdshader` and `life.json` in `game-SPOILERS/`; a new room painting needs an entry in `life.json` for its lights and water. The scripts that made the data are in `art/results/living-world-SPOILERS/src`. This is polish on the current look, not a new look.
 - Tests: 22 suites pass. 32 extra random players finished the whole game by the arrow.
