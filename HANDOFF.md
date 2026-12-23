@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (a living world, 1.8.0)
+- Changed: Everett asked for a lot of effort on Envoy overnight. This release brings the places to life with light, shadow, water, weather, small creatures and footprints, and rebuilds the eleven plainest places. It is all in `life.gd`, `room.gdshader`, `air.gdshader` and `life.json` in `game-SPOILERS/`; a new room painting needs an entry in `life.json` for its lights and water. The scripts that made the data are in `art/results/living-world-SPOILERS/src`. This is polish on the current look, not a new look.
+- Tests: 22 suites pass. 32 extra random players finished the whole game by the arrow.
+- Next: 1.9, more to do in the newest places, and choices that echo further.
+- Questions for Everett: none.
+
 ## 2026-12-22 · Claude (the species nobody built, 1.7.0)
 - Changed: the last of the three robot ideas Everett liked. One new stop with three rooms, four new characters, a mission, a new voice and new music; the story is in one new file in `game-SPOILERS/`. It opens after three worlds.
 - Tests: 22 suites pass. 32 extra random players finished the whole game by the arrow.

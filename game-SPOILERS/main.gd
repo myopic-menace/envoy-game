@@ -83,6 +83,7 @@ var ptex := { }
 var world: WorldNode
 var ground: Polygon2D
 var ground_mat: ShaderMaterial
+var life = preload("res://life.gd").new()
 var ui: UINode
 var time := 0.0
 var virt := []
@@ -178,6 +179,7 @@ func _ready() -> void:
 	ground.material = ground_mat
 	ground.show_behind_parent = true
 	world.add_child(ground)
+	life.setup(self)
 	add_child(world)
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -467,6 +469,7 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 		S["vis"] = vd
 	_map_mood()
 	_lay_ground()
+	life.enter()
 	if str(M["name"]) != banner_s:
 		banner_s = str(M["name"])
 		banner_t = 3.2
@@ -870,6 +873,7 @@ func _process(d: float) -> void:
 		S["pt"] = float(S.get("pt", 0.0)) + d
 	if st == St.PLAY or st == St.DIALOG:
 		_u_actors(d)
+		life.tick(d)
 	if st == St.PLAY:
 		mark_t -= d
 		if mark_t <= 0.0:
@@ -903,6 +907,8 @@ func _process(d: float) -> void:
 	world.visible = st in [St.PLAY, St.DIALOG, St.CODEX, St.PAUSE, St.WARP, St.PHOTO]
 	world.position = -_cam()
 	world.queue_redraw()
+	if world.visible:
+		life.lights.queue_redraw()
 	hits = []
 	ui.queue_redraw()
 	if tap_frame >= 0 and Engine.get_process_frames() > tap_frame + 2:
@@ -1819,7 +1825,13 @@ func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int
 	c.draw_set_transform(pos + Vector2(0, bob), 0.0, Vector2(-k if flip else k, k * breathe) * size)
 	var cell := _walk_sheet_cell(t)
 	var hh: float = CH * cell / 96.0
-	c.draw_texture_rect_region(t, Rect2(-CH / 2, -hh + 2, CH, hh), Rect2(col * 96, row * cell, 96, cell))
+	var src := Rect2(col * 96, row * cell, 96, cell)
+	life.figure_shadow(c, t, pos, src, Rect2(-CH / 2 * k * size, (-hh + 2) * k * size, CH * k * size, hh * k * size), -1.0 if flip else 1.0)
+	c.draw_set_transform(pos + Vector2(0, bob), 0.0, Vector2(-k if flip else k, k * breathe) * size)
+	# A soft dark edge, so that nobody pale is lost against pale ground.
+	for off in [Vector2(-0.8, 0), Vector2(0.8, 0), Vector2(0, -0.8), Vector2(0, 0.6)]:
+		c.draw_texture_rect_region(t, Rect2(-CH / 2 + off.x, -hh + 2 + off.y, CH, hh), src, Color(0.04, 0.03, 0.10, 0.34))
+	c.draw_texture_rect_region(t, Rect2(-CH / 2, -hh + 2, CH, hh), src, life.tint(pos))
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _edge(c: CanvasItem, tx: int, ty: int, ch: String) -> void:
@@ -1865,7 +1877,6 @@ func draw_world(c: CanvasItem) -> void:
 	var cam := _cam()
 	var view := Rect2(cam, Vector2(640, 400)).grow(8)
 	if M.has("bg"):
-		c.draw_texture_rect(_img("room/%s.jpg" % M["bg"]), Rect2(0, 0, 576, 384), false)
 		_room_under(c)
 	else:
 		var w := int(M["w"])
@@ -1910,6 +1921,7 @@ func draw_world(c: CanvasItem) -> void:
 							if sd[0] == -1:
 								r2.position.x += wd - 1.0
 						c.draw_rect(r2, Color("c9a561"))
+	life.under(c)
 	var list := []
 	for sp in M["sprites"]:
 		var r3 := Rect2(sp["x"], sp["y"], sp["w"], sp["h"])
@@ -1918,7 +1930,7 @@ func draw_world(c: CanvasItem) -> void:
 		if int(sp["layer"]) == 0:
 			c.draw_texture_rect(_img("spr/%s.png" % sp["img"]), r3, false)
 		else:
-			list.append([float(sp["sy"]), "spr", _img("spr/%s.png" % sp["img"]), r3])
+			list.append([float(sp["sy"]), "spr", _img("spr/%s.png" % sp["img"]), r3, str(sp["img"])])
 	for a in actors:
 		var e: Dictionary = a["e"]
 		if not _vis(e):
@@ -1956,8 +1968,15 @@ func draw_world(c: CanvasItem) -> void:
 		list[li][0] = float(list[li][0]) + li * 0.0001
 	list.sort_custom(func (a, b): return a[0] < b[0])
 	for it in list:
+		if it[1] == "spr" and it.size() > 4:
+			life.shadow(c, it[2], it[3], it[4])
+	for it in list:
 		match it[1]:
-			"spr": c.draw_texture_rect(it[2], it[3], false)
+			"spr":
+				if it.size() > 4:
+					life.stand(c, it[2], it[3], it[4])
+				else:
+					c.draw_texture_rect(it[2], it[3], false)
 			"char": _draw_char(c, it[2], it[3], it[4], it[5])
 			"seated_panel":
 				# The hall painting includes a desk in front of the chairs. Use the
@@ -1966,6 +1985,7 @@ func draw_world(c: CanvasItem) -> void:
 				var seat: Vector2 = it[3]
 				c.draw_texture_rect_region(it[2], Rect2(seat.x - 48.0 * scale, seat.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
 			"quill": _draw_quill(c, it[2])
+	life.over(c)
 	if map_id == "campus":
 		if _flag("sworn"):
 			c.draw_rect(Rect2(cam, Vector2(640, 400)), Color(1.0, 0.5, 0.25, 0.15))
@@ -2573,7 +2593,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.7.0"
+const VERSION := "1.8.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]

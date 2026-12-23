@@ -143,6 +143,31 @@ static func nodes() -> Dictionary:
 		{ "t": "What should I do here?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
 	n["rv_plot"] = { "who": "sys", "t": "Open ground, a little apart. Nothing is built here. Nothing has been asked for.", "to": "" }
+	# Things to stop at on the landing grounds.
+	n["evr_sedge_1"] = { "who": "sys", "t": "River fish, split and drying. Somebody has hung them in two rows with a polite gap between. The gap is exactly one fish wide.", "to": "" }
+	n["evr_sedge_2"] = { "who": "sys", "t": "The rope starts with a knot from upriver and finishes with a knot from down. Either one would do. It seems nobody wanted to be the one to say so.", "to": "" }
+	n["evr_oum_1"] = { "branch": [["oum==wrong", "evr_oum_1b"], ["", "evr_oum_1a"]] }
+	n["evr_oum_1a"] = { "who": "sys", "t": "A tide pool, no deeper than a hand. When you lean over, it dims, the way a room goes quiet when someone comes in. Then it decides you are all right, and carries on.", "to": "" }
+	n["evr_oum_1b"] = { "who": "sys", "t": "A tide pool, clear to the bottom, and dim. Something small is moving down there. You watch it for longer than you meant to.", "to": "" }
+	n["evr_oum_2"] = { "who": "sys", "t": "A splinter of tideglass, stood on end in the rock by somebody careful. Round it, a ring of shells, laid by somebody with smaller hands.", "to": "" }
+	n["evr_kiln_1"] = { "who": "sys", "t": "The stone records the laying of the square, in full, with measurements. Under the last line there is a hand's width of blank basalt. It has been polished. Somebody is leaving room.", "to": "" }
+	n["evr_kiln_2"] = { "who": "sys", "t": "A public brazier. You can't feel it through the suit. The readout on your sleeve goes up two degrees, and so, a little, do you.", "to": "" }
+	n["evr_halcyon_1"] = { "branch": [["halcyon==silence", "evr_halcyon_1b"], ["", "evr_halcyon_1a"]] }
+	n["evr_halcyon_1a"] = { "who": "sys", "t": "One string of the wind harp is a shade flat. The breeze finds it about once a minute, and from somewhere along the raft, every time, somebody hums it the right note.", "to": "" }
+	n["evr_halcyon_1b"] = { "who": "sys", "t": "Each string of the wind harp has been wrapped in soft cloth, separately, and tied with a bow. The breeze leans on it. Nothing. It is very neatly done.", "to": "" }
+	n["evr_halcyon_2"] = { "who": "sys", "t": "Sea pinks, salt lettuce, and one seedling nobody planted. It has a tag of its own: 'Unknown. Do not eat. Doing very well.'", "to": "" }
+	n["evr_gala_1"] = { "who": "sys", "t": "A giant cooking pot, retired with honours. A notice on it says NOT A BATH. Under that, in different handwriting: 'Since when?'", "to": "" }
+	n["evr_gala_2"] = { "who": "sys", "t": "A stall selling rules, by weight. The small ones are cheapest. 'No Tuesdays.' 'Hats, But Only Just.' There is a mirror, so that you can try one on.", "to": "" }
+	n["evr_verdance_1"] = { "who": "sys", "t": "The solar petals open when the sun finds a gap in the leaves, and close when it loses it. Stand here a minute and you'd swear the camp was breathing.", "to": "" }
+	n["evr_verdance_2"] = { "who": "sys", "t": "The sample station. Every tray is labelled, dated and empty. The last entry reads: 'Put it back. It was using that.'", "to": "" }
+
+	# Every outpost has the same window. None of them has the same view.
+	n["evr_window"] = { "branch": [["loc==r_sedge", "evr_win_sedge"], ["loc==r_oum", "evr_win_oum"], ["loc==r_kiln", "evr_win_kiln"], ["loc==r_halcyon", "evr_win_halcyon"], ["", "evr_win_gala"]] }
+	n["evr_win_sedge"] = { "who": "sys", "t": "Reed roofs below, terraces above, and the river between them, going about its business. The keeper has angled the desk so as to see both cities. It can't have been easy.", "to": "" }
+	n["evr_win_oum"] = { "who": "sys", "t": "Violet flats, shell roofs, a long dusk. There are small nose-prints on the outside of the glass, low down, at two different heights.", "to": "" }
+	n["evr_win_kiln"] = { "who": "sys", "t": "Black terraces, and the slow red light between them. The glass is as thick as your arm. Even so, somebody has put a chair here.", "to": "" }
+	n["evr_win_halcyon"] = { "who": "sys", "t": "Open water, and the rafts strung across it like washing. It was a different view this morning. It will be a different one by supper.", "to": "" }
+	n["evr_win_gala"] = { "who": "sys", "t": "Tents, a stone arch, a balloon. Someone has stuck a paper ribbon to the outside of the glass: BEST WINDOW (SMALL).", "to": "" }
 	n["rv_found"] = { "who": "sys", "bg": "outpost_founded", "set": ["j:rv_r_outposts"], "t": "Four stakes, a string, a prefab shell lowered out of the Wren's hold. By evening there is a door, and a plate beside it. Somebody local has already knocked, to see what happens.", "to": "" }
 	n["eop_keeper"] = { "branch": [["loc==r_sedge", "op_k_sedge"], ["loc==r_oum", "op_k_oum"], ["loc==r_kiln", "op_k_kiln"], ["loc==r_halcyon", "op_k_halcyon"], ["", "op_k_gala"]] }
 	n["op_k_sedge"] = { "who": "opk", "t": "Posted here from Concord. Maren comes by every day to tell me what I'm doing wrong. She is always right. I've started writing it down.", "to": "" }
