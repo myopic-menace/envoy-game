@@ -138,12 +138,16 @@ static func missions() -> Dictionary:
 		"launch": { "steps": ["relic_set"], "title": "First light", "text": "Look around your ship. When you're ready, take the helm." },
 	}
 
+# People who are written up in the Codex the first time they speak, wherever that is.
+const KNOWN := { "lind": "p_lind", "anouk": "cs_p_anouk", "flea": "mr_p_flea", "otti": "mr_p_otti", "sol": "bk_p_sol", "nimkid": "g_p_dot" }
+
 static func journal() -> Dictionary:
 	return {
 		"w_earth": { "cat": "Worlds", "world": "Sol", "title": "Earth", "text": "Home. At peace for three hundred years. The Cradle Campus in the Rift Valley trains the Outreach Service's ambassadors: twelve candidates a year, and never as many ships as candidates." },
 		"p_pim": { "cat": "People", "world": "Earth", "title": "Pim", "text": "Your roommate for four years. Ranked ninth of twelve and entirely at peace with it. Plans to teach." },
 		"p_hale": { "cat": "People", "world": "Earth", "title": "Proctor Hale", "text": "Teaches field ethics. Served eleven years as an ambassador. Believes the Service's first duty is to people in danger, whoever governs them." },
 		"p_ok": { "cat": "People", "world": "Earth", "title": "Director Okonkwo", "text": "Director of the Outreach Service. Tends the flowers at the Quiet Wall herself. Believes an ambassador should arrive slowly, and say less than they know. Thinks better with her hands in a flowerbed." },
+		"p_lind": { "cat": "People", "world": "Earth", "title": "Assessor Lindqvist", "text": "The Assembly's assessor. Reads everything, including the footnotes, and asks what isn't in it. Hard to please, and harder to fool. Has been known to approve of people, off the record." },
 		"p_ines": { "cat": "People", "world": "Earth", "title": "Ines Varga", "text": "Ranked first of twelve. Brilliant, exacting, and certain the Service's public history of Asterion leaves something out." },
 		"p_tomas": { "cat": "People", "world": "Earth", "title": "Tomas Adeyemi", "text": "Ranked seventh. A xenobotanist who talks to his plants and apologises to them when they die." },
 		"p_quill": { "cat": "People", "world": "Wren", "title": "Quill", "text": "A survey unit, eighty-one years in service. Has flown with four ambassadors before you. Dry. Observant. Has opinions about topiary." },

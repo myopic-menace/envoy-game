@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (underfoot, 1.18.0)
+- Changed: part eleven of the overnight effort. Footsteps indoors match the painted floor (`FLOOR` in `game-SPOILERS/sounds.gd`), and six people who had no Codex page have one (`KNOWN` in `story.gd`; saves catch up on loading).
+- Tests: 30 suites.
+- Next: more polish, if the night allows.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (how it sounds, 1.17.0)
 - Changed: part ten of the overnight effort. Every place has its own background sound and small noises (`game-SPOILERS/sounds.gd`; how they were made is in `art/results/place-sounds-SPOILERS/`). Voices and tunes were evened out, and music now rests and resumes (`_u_music_rest` in `main.gd`, with a switch in Settings). A few cramped screens were tidied.
 - Tests: 30 suites, one of them new (`test_sound`).

@@ -8,14 +8,14 @@ const BED := {
 	"campus": "air", "dorm": "room", "refectory": "crowd", "library": "room", "greenhouse": "room", "hall": "room", "sim": "hum",
 	"ante": "room", "afloor": "crowd", "hearing": "room", "aclass": "room", "avault": "room", "home": "room",
 	"lume": "water", "r_sedge": "water", "tide": "water", "maren_home": "water", "boatshop": "water", "nursery": "water",
-	"measures": "room", "archive": "room", "weir": "water", "elder": "fire", "chamber": "water",
+	"measures": "room", "archive": "room", "weir": "water", "elder": "room", "chamber": "water",
 	"lowtide": "sea", "r_oum": "sea", "keeper": "room", "school": "room", "weaver": "room", "dabhome": "room", "saltshed": "sea", "oldshore": "sea",
 	"anvil": "lava", "r_kiln": "lava", "glass": "lava", "foundry": "lava", "refuge": "fire", "memhall": "room", "buried": "room",
 	"halcyon": "sea", "r_halcyon": "sea", "ahome": "sea", "hschool": "sea", "loft": "sea", "hoffice": "sea", "dome": "room",
 	"deep": "deep", "bell": "deep", "kelpcath": "deep", "choirhall": "deep",
-	"fair": "crowd", "r_gala": "crowd", "arena": "crowd", "parlour": "crowd", "kitchen": "fire", "burrows": "wind", "burrowhall": "crowd",
+	"fair": "crowd", "r_gala": "crowd", "arena": "crowd", "parlour": "crowd", "kitchen": "fire", "burrows": "wind", "burrowhall": "fire",
 	"fern": "night", "r_verdance": "night", "wild": "night", "hide": "night", "canopy": "night", "comms": "hum", "vtent": "night",
-	"brink": "wind", "bcommon": "fire", "binf": "wind", "ecanteen": "crowd", "quiet": "room", "vault1": "deep", "vault2": "deep",
+	"brink": "wind", "bcommon": "room", "binf": "wind", "ecanteen": "crowd", "quiet": "room", "vault1": "deep", "vault2": "deep",
 	"cmarket": "crowd", "vmarket": "crowd", "vauct": "crowd", "dmarket": "crowd", "dbar": "crowd", "cobs": "room", "wobs": "room",
 	"tessera": "air", "theart": "deep", "weekend_green": "air", "weekend_parlour": "room",
 	"clinker_plain": "wind", "clinker_hollow": "room", "clinker_field": "room",
@@ -39,6 +39,16 @@ const FAR := {
 	"went_lead": ["creak", "clank"], "went_table": ["crockery", "creak"], "went_tail": ["creak"], "reach_lock": ["steam"], "reach_round": ["blip"],
 	"clinker_plain": ["ice"], "clinker_hollow": ["chime", "ice"],
 }
+# What the painted floors are made of. Anything not named here is stone or tile.
+const FLOOR := {
+	"step_wood": ["auren_home", "canopy_platform", "council_dome_room", "harbour_office_room", "sail_loft_room", "schoolroom_raft", "observation_hide_room",
+		"weekend_parlour", "weekend_works", "went_lead", "went_table", "went_tail"],
+	"step_soft": ["contest_kitchen", "game_parlour", "judges_room", "nim_burrow_hall", "nim_workshop", "skiff_garage", "arena", "dab_home", "keeper_home", "kesh_tent",
+		"night_school_room", "salt_shed_room", "weaver_workshop", "lume_boat_workshop", "lume_maren_home", "lume_nursery", "lume_tide_house", "choir_hall", "kelp_cathedral", "weekend_green"],
+	"step_metal": ["ship_interior", "wren_galley", "wren_garden", "wren_gallery", "wren_observation", "c_corridor", "c_dock", "c_market", "c_observation", "c_office", "c_quarters",
+		"d_bar", "d_corridor", "d_dock", "d_market", "d_office", "d_quarters", "v_auction", "v_corridor", "v_dock", "v_market", "v_office", "v_quarters",
+		"comms_room", "lab_room", "mess_room", "quarters_room", "relay_station", "sim_study", "dive_bell_room", "varr_barge_cabin"],
+}
 # Seconds between one small sound and the next, at least and at most.
 const GAP := Vector2(9.0, 24.0)
 
@@ -59,6 +69,13 @@ func setup(m) -> void:
 
 func bed(map: String, otherwise: String) -> String:
 	return "amb_" + BED[map] if BED.has(map) else otherwise
+
+func floor_of(painting: String) -> String:
+	var n := painting.get_file().get_basename()
+	for k in FLOOR:
+		if n in FLOOR[k]:
+			return k
+	return "step"
 
 func tick(d: float, on: bool, db: float) -> void:
 	if here != main.map_id:
