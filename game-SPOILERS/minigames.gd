@@ -180,12 +180,11 @@ func draw(c: CanvasItem) -> void:
 		main._panel(c, Rect2(296.0 - wide / 2.0, top, wide + 48.0, ph))
 		main._ctxt(c, top + 34, INTRO[_intro_id()][0], 20, C_AQUA)
 		main._wrap(c, Vector2(320.0 - wide / 2.0, top + 66), wide, words, sz, C_TEXT)
-		var x := 240.0
-		x += main._btn(c, Vector2(x, top + ph - 22), "A", "Start")
-		main._btn(c, Vector2(x, top + ph - 22), "B", "Cancel")
+		main._btns(c, top + ph - 22, [["A", "Start"], ["B", "Cancel"]])
 	elif _can_skip():
-		c.draw_rect(Rect2(452, 30, 180, 26), Color(0.07, 0.06, 0.14, 0.85))
-		main._btn(c, Vector2(468, 43), "Y", "Skip this one")
+		var wide: float = main._btns_w([["Y", "Skip this one"]]) + 26.0
+		main._hud_pill(c, Rect2(632.0 - wide, 30, wide, 26))
+		main._btns(c, 43, [["Y", "Skip this one"]], "", 632.0 - wide / 2.0)
 
 func _hud(c: CanvasItem, left: String, right: String) -> void:
 	c.draw_rect(Rect2(0, 0, 640, 24), Color(0.09, 0.13, 0.21, 0.75))
@@ -323,14 +322,14 @@ func _stars(c: CanvasItem, sd: int, n: int) -> void:
 		var p := Vector2(fposmod(i * 137.5 + sd * 71.0, 640.0), 26.0 + fposmod(i * 89.3 + sd * 37.0, 370.0))
 		var b := 0.55 if main.fx_off else 0.4 + 0.3 * sin(t * (0.6 + (i % 5) * 0.23) + i * 1.7)
 		var r := 0.7 + (i % 4) * 0.25
-		c.draw_circle(p, r, Color([Color("dfe8ff"), Color("ffe9c4"), Color("cfe6ff")][i % 3], b))
+		c.draw_circle(p, r, Color([Color("dfe8ff"), Color("ffe9c4"), Color("cfe6ff")][i % 3], b), true, -1.0, true)
 		if i % 9 == 0:
-			c.draw_line(p - Vector2(r * 3.0, 0), p + Vector2(r * 3.0, 0), Color(1, 1, 1, b * 0.35), 0.7)
-			c.draw_line(p - Vector2(0, r * 3.0), p + Vector2(0, r * 3.0), Color(1, 1, 1, b * 0.35), 0.7)
+			c.draw_line(p - Vector2(r * 3.0, 0), p + Vector2(r * 3.0, 0), Color(1, 1, 1, b * 0.35), 0.7, true)
+			c.draw_line(p - Vector2(0, r * 3.0), p + Vector2(0, r * 3.0), Color(1, 1, 1, b * 0.35), 0.7, true)
 
 func _planet(c: CanvasItem, n: String, at: Vector2, r: float, air: Color) -> void:
 	for i in 5:
-		c.draw_circle(at, r + 2.0 + i * r * 0.018, Color(air, 0.05))
+		c.draw_circle(at, r + 2.0 + i * r * 0.018, Color(air, 0.05), true, -1.0, true)
 	c.draw_texture_rect(main._img("spr/%s.png" % n), Rect2(at.x - r * 1.08, at.y - r * 1.08, r * 2.16, r * 2.16), false, Color(0.86, 0.86, 0.92))
 
 # The valley from above: heather, then scree, then snow, and the walls closing in.
@@ -351,10 +350,10 @@ func _valley(c: CanvasItem) -> void:
 	for i in 3:
 		var cx := fposmod(i * 260.0 + (0.0 if main.fx_off else t * 9.0), 900.0) - 130.0
 		for k in 4:
-			c.draw_circle(Vector2(cx + k * 34.0, 110.0 + i * 90.0 + (k % 2) * 16.0), 40.0, Color(0.10, 0.14, 0.26, 0.05))
+			c.draw_circle(Vector2(cx + k * 34.0, 110.0 + i * 90.0 + (k % 2) * 16.0), 40.0, Color(0.10, 0.14, 0.26, 0.05), true, -1.0, true)
 	for i in 8 + stage * 22:
 		var q := 0.0 if main.fx_off else t
-		c.draw_circle(Vector2(fposmod(i * i * 31.7 + i * 83.0 - q * (22.0 + i % 7 * 6.0), 660.0) - 10.0, fposmod(i * i * 17.3 + i * 47.0 + q * (14.0 + i % 5 * 5.0), 380.0) + 24.0), 0.9 + (i % 3) * 0.4, Color(1, 1, 1, 0.75))
+		c.draw_circle(Vector2(fposmod(i * i * 31.7 + i * 83.0 - q * (22.0 + i % 7 * 6.0), 660.0) - 10.0, fposmod(i * i * 17.3 + i * 47.0 + q * (14.0 + i % 5 * 5.0), 380.0) + 24.0), 0.9 + (i % 3) * 0.4, Color(1, 1, 1, 0.75), true, -1.0, true)
 
 func _d_pilot(c: CanvasItem) -> void:
 	var sk: bool = kind == "skiff"
@@ -362,11 +361,11 @@ func _d_pilot(c: CanvasItem) -> void:
 	if ld:
 		_valley(c)
 		# the marker: a ring of lamps that light one after another
-		c.draw_circle(target, 27.0, Color(0.08, 0.12, 0.22, 0.45))
+		c.draw_circle(target, 27.0, Color(0.08, 0.12, 0.22, 0.45), true, -1.0, true)
 		for i in 8:
 			var on := 1.0 if main.fx_off or int(t * 6.0) % 8 == i else 0.45
-			c.draw_circle(target + Vector2.from_angle(i * TAU / 8.0) * 27.0, 3.4, Color("5a4326"))
-			c.draw_circle(target + Vector2.from_angle(i * TAU / 8.0) * 27.0, 2.3, Color("ffc861", on))
+			c.draw_circle(target + Vector2.from_angle(i * TAU / 8.0) * 27.0, 3.4, Color("5a4326"), true, -1.0, true)
+			c.draw_circle(target + Vector2.from_angle(i * TAU / 8.0) * 27.0, 2.3, Color("ffc861", on), true, -1.0, true)
 	elif sk:
 		for gx in 3:
 			for gy in 2:
@@ -378,23 +377,23 @@ func _d_pilot(c: CanvasItem) -> void:
 				var kx := i * 80.0 + (36.0 if low else 0.0) - 10.0
 				var tx: Texture2D = main._img("spr/canyon_rock_%s.png" % ("a" if (i + low) % 2 else "b"))
 				var kh := kw * tx.get_height() / tx.get_width()
-				c.draw_circle(Vector2(kx + 4, 40.0 if low == 0 else 380.0), kw * 0.40, Color(0.32, 0.14, 0.08, 0.14))
+				c.draw_circle(Vector2(kx + 4, 40.0 if low == 0 else 380.0), kw * 0.40, Color(0.32, 0.14, 0.08, 0.14), true, -1.0, true)
 				c.draw_texture_rect(tx, Rect2(kx - kw / 2.0, (60.0 - kh) if low == 0 else 356.0, kw, kh), false, Color(0.92, 0.84, 0.86))
 		for i in 28:
 			var fx := i * 24.0
 			var dip := 6.0 * sin(fposmod(i / 7.0, 1.0) * PI)
 			var fl := 0.0 if main.fx_off else sin(t * 5.0 + i) * 1.6
-			c.draw_line(Vector2(fx - 12, 30.0 + 6.0 * sin(fposmod((i - 0.5) / 7.0, 1.0) * PI)), Vector2(fx + 12, 30.0 + 6.0 * sin(fposmod((i + 0.5) / 7.0, 1.0) * PI)), Color("5a2a1c"), 1.0)
+			c.draw_line(Vector2(fx - 12, 30.0 + 6.0 * sin(fposmod((i - 0.5) / 7.0, 1.0) * PI)), Vector2(fx + 12, 30.0 + 6.0 * sin(fposmod((i + 0.5) / 7.0, 1.0) * PI)), Color("5a2a1c"), 1.0, true)
 			c.draw_colored_polygon(PackedVector2Array([Vector2(fx - 5, 30.0 + dip), Vector2(fx + 5, 30.0 + dip), Vector2(fx + fl, 42.0 + dip)]), [Color("e2563b"), Color("f2c14e"), Color("3fb5a8"), Color("fff0d8")][i % 4])
 		# blown sand, and the gate with its bunting
 		for i in 10:
 			var sx := fposmod(i * 97.0 + (0.0 if main.fx_off else t * (30.0 + i * 5.0)), 760.0) - 60.0
 			var sy := 40.0 + fposmod(i * 61.0, 340.0)
-			c.draw_line(Vector2(sx, sy), Vector2(sx + 34.0 + i * 3.0, sy + 3.0), Color(1.0, 0.86, 0.62, 0.22), 1.5)
+			c.draw_line(Vector2(sx, sy), Vector2(sx + 34.0 + i * 3.0, sy + 3.0), Color(1.0, 0.86, 0.62, 0.22), 1.5, true)
 		for side in [-24.0, 24.0]:
-			c.draw_line(target + Vector2(side, 22), target + Vector2(side, -18), Color("7a3a22"), 5.0)
-			c.draw_line(target + Vector2(side - 1, 22), target + Vector2(side - 1, -18), Color("e8b26a"), 1.5)
-			c.draw_circle(target + Vector2(side, -20), 3.5, Color("f2c14e"))
+			c.draw_line(target + Vector2(side, 22), target + Vector2(side, -18), Color("7a3a22"), 5.0, true)
+			c.draw_line(target + Vector2(side - 1, 22), target + Vector2(side - 1, -18), Color("e8b26a"), 1.5, true)
+			c.draw_circle(target + Vector2(side, -20), 3.5, Color("f2c14e"), true, -1.0, true)
 		for k in 6:
 			var fx := -20.0 + k * 8.0
 			var fy := -18.0 + 5.0 * sin((k + 0.5) / 6.0 * PI)
@@ -417,16 +416,16 @@ func _d_pilot(c: CanvasItem) -> void:
 		else:
 			c.draw_texture_rect(main._img("spr/dock_ring_c.png"), Rect2(target.x - 30, target.y - 30, 60, 60), false)
 	var near := pos.distance_to(target) < 16.0
-	c.draw_arc(target, 22.0, 0, TAU, 40, C_GOOD if near else C_AQUA, 2.0)
-	c.draw_arc(target, 16.0 + sin(t * 3.0) * 2.0, 0, TAU, 40, Color(C_AQUA, 0.4), 1.0)
+	c.draw_arc(target, 22.0, 0, TAU, 40, C_GOOD if near else C_AQUA, 2.0, true)
+	c.draw_arc(target, 16.0 + sin(t * 3.0) * 2.0, 0, TAU, 40, Color(C_AQUA, 0.4), 1.0, true)
 	if hold > 0.0:
-		c.draw_arc(target, 26.0, -PI / 2, -PI / 2 + TAU * hold / 0.8, 40, C_GOOD, 3.0)
+		c.draw_arc(target, 26.0, -PI / 2, -PI / 2 + TAU * hold / 0.8, 40, C_GOOD, 3.0, true)
 	var ri := 0
 	for r in rocks:
 		ri += 1
 		if ld:
 			var lw: float = r[1] * 2.5
-			c.draw_circle(r[0] + Vector2(4, 5), r[1], Color(0.08, 0.12, 0.26, 0.35))
+			c.draw_circle(r[0] + Vector2(4, 5), r[1], Color(0.08, 0.12, 0.26, 0.35), true, -1.0, true)
 			c.draw_texture_rect(main._img("spr/snow_rock.png" if stage > 0 or ri % 2 else "spr/moon_rock_a.png"), Rect2(r[0].x - lw / 2.0, r[0].y - lw * 0.52, lw, lw * 0.93), false)
 			continue
 		if not sk:
@@ -435,12 +434,12 @@ func _d_pilot(c: CanvasItem) -> void:
 			c.draw_texture_rect(main._img("spr/%s.png" % names[ri % names.size()]), Rect2(r[0].x - rr, r[0].y - rr, rr * 2.0, rr * 2.0), false)
 			continue
 		# round shadow the size of what you would actually hit
-		c.draw_circle(r[0] + Vector2(3, 4), r[1], Color(0.32, 0.14, 0.08, 0.32))
+		c.draw_circle(r[0] + Vector2(3, 4), r[1], Color(0.32, 0.14, 0.08, 0.32), true, -1.0, true)
 		var rw: float = r[1] * 2.35
 		c.draw_texture_rect_region(main._img("spr/canyon_rock_a.png"), Rect2(r[0].x - rw / 2.0, r[0].y - rw * 0.36, rw, rw * 0.72), Rect2(0, 93, 240, 127))
 	if thrust.length() > 0.2:
 		for i in 3:
-			c.draw_circle(pos - thrust.normalized() * (14.0 + i * 5.0) + Vector2(randf() - 0.5, randf() - 0.5) * 3.0, 3.0 - i * 0.8, Color(1.0, 0.86, 0.62, 0.7 - i * 0.2) if sk else Color(0.6, 0.95, 1.0, 0.7 - i * 0.2))
+			c.draw_circle(pos - thrust.normalized() * (14.0 + i * 5.0) + Vector2(randf() - 0.5, randf() - 0.5) * 3.0, 3.0 - i * 0.8, Color(1.0, 0.86, 0.62, 0.7 - i * 0.2) if sk else Color(0.6, 0.95, 1.0, 0.7 - i * 0.2), true, -1.0, true)
 	var tex: Texture2D = main._img("spr/sand_skiff.png" if sk else ("spr/fly_courier.png" if ld else "spr/fly_wren.png"))
 	if ld or sk:
 		var far := 16.0 if ld else 5.0
@@ -450,7 +449,7 @@ func _d_pilot(c: CanvasItem) -> void:
 		for i in 9:
 			var u := fposmod(t * 1.4 + i / 9.0, 1.0)
 			var back := -vel * u * 0.55
-			c.draw_circle(pos + back + Vector2(sin(i * 2.3) * 7.0 * u, 12.0 + cos(i * 1.7) * 5.0 * u), 2.0 + u * 8.0, Color(1.0, 0.82, 0.58, 0.26 * (1.0 - u) * clampf(vel.length() / 60.0, 0.0, 1.0)))
+			c.draw_circle(pos + back + Vector2(sin(i * 2.3) * 7.0 * u, 12.0 + cos(i * 1.7) * 5.0 * u), 2.0 + u * 8.0, Color(1.0, 0.82, 0.58, 0.26 * (1.0 - u) * clampf(vel.length() / 60.0, 0.0, 1.0)), true, -1.0, true)
 	# she leans the way she's going
 	c.draw_set_transform(pos, 0.0 if main.fx_off else clampf(vel.x / 120.0, -1.0, 1.0) * 0.32, Vector2.ONE)
 	c.draw_texture_rect(tex, Rect2(-13, -20, 26, 35) if sk else Rect2(-15, -17, 30, 33), false, Color(1, 0.6, 0.6) if flash > 0 else Color.WHITE)
@@ -496,18 +495,18 @@ func _hull(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(53, 252, 534, 2), Color("d8b877"))
 	for i in 9:
 		var p := Vector2(88.0 + i * 58.0, 239.0)
-		c.draw_circle(p, 9.5, Color("d8b877"))
-		c.draw_circle(p, 7.5, Color("ffdc93"))
+		c.draw_circle(p, 9.5, Color("d8b877"), true, -1.0, true)
+		c.draw_circle(p, 7.5, Color("ffdc93"), true, -1.0, true)
 		var walker := fposmod(t * 22.0, 900.0) + 40.0
 		if not main.fx_off and absf(walker - p.x) < 9.0:
-			c.draw_circle(p + Vector2(clampf(walker - p.x, -3.5, 3.5), 2.0), 3.6, Color("6b4a35"))
-		c.draw_arc(p, 6.0, PI, PI * 1.5, 8, Color(1, 1, 1, 0.7), 1.2)
+			c.draw_circle(p + Vector2(clampf(walker - p.x, -3.5, 3.5), 2.0), 3.6, Color("6b4a35"), true, -1.0, true)
+		c.draw_arc(p, 6.0, PI, PI * 1.5, 8, Color(1, 1, 1, 0.7), 1.2, true)
 	c.draw_texture_rect(main._img("spr/hull_antenna.png"), Rect2(516, 268, 44, 66), false, Color(0.9, 0.9, 0.95))
 	c.draw_texture_rect(main._img("spr/hull_antenna.png"), Rect2(84, 270, 40, 60), false, Color(0.86, 0.86, 0.92))
 	for p in [Vector2(74, 90), Vector2(566, 90)]:
 		var lit := 0.8 if main.fx_off else maxf(0.15, sin(t * 2.4 + p.x))
-		c.draw_circle(p, 9.0, Color(1.0, 0.45, 0.35, 0.18 * lit))
-		c.draw_circle(p, 3.0, Color(1.0, 0.45, 0.35, 0.35 + 0.65 * lit))
+		c.draw_circle(p, 9.0, Color(1.0, 0.45, 0.35, 0.18 * lit), true, -1.0, true)
+		c.draw_circle(p, 3.0, Color(1.0, 0.45, 0.35, 0.35 + 0.65 * lit), true, -1.0, true)
 
 # Kelp and coral at the edges, and the bell hanging where the line begins.
 func _seabed(c: CanvasItem) -> void:
@@ -519,10 +518,10 @@ func _seabed(c: CanvasItem) -> void:
 		c.draw_set_transform(Vector2(w[1], 398), sway, Vector2.ONE)
 		c.draw_texture_rect(tex, Rect2(-h * tex.get_width() / tex.get_height() / 2.0, -h, h * tex.get_width() / tex.get_height(), h), false, Color(0.82, 0.9, 1.0))
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	c.draw_line(W_LOCK + Vector2(0, -44), Vector2(W_LOCK.x, 24), Color(0.10, 0.12, 0.18, 0.8), 3.0)
-	c.draw_line(W_LOCK + Vector2(0, -44), Vector2(W_LOCK.x, 24), Color("c39a55"), 1.2)
+	c.draw_line(W_LOCK + Vector2(0, -44), Vector2(W_LOCK.x, 24), Color(0.10, 0.12, 0.18, 0.8), 3.0, true)
+	c.draw_line(W_LOCK + Vector2(0, -44), Vector2(W_LOCK.x, 24), Color("c39a55"), 1.2, true)
 	for k in 5:
-		c.draw_circle(W_LOCK + Vector2(0, -4), 22.0 + k * 9.0, Color(1.0, 0.86, 0.5, 0.035))
+		c.draw_circle(W_LOCK + Vector2(0, -4), 22.0 + k * 9.0, Color(1.0, 0.86, 0.5, 0.035), true, -1.0, true)
 	c.draw_texture_rect_region(main._img("spr/dive_bell.png"), Rect2(W_LOCK.x - 28, W_LOCK.y - 60, 56, 92), Rect2(95, 72, 97, 160))
 
 const W_PANELS := [Vector2(140, 130), Vector2(490, 160), Vector2(310, 92)]
@@ -619,7 +618,7 @@ func _d_walk(c: CanvasItem) -> void:
 	else:
 		c.draw_texture_rect(main._img("spr/hull_hatch.png"), Rect2(W_LOCK.x - 24, W_LOCK.y - 22, 48, 48), false)
 	if fixed.count(true) == 3:
-		c.draw_arc(W_LOCK, 30.0 + (0.0 if main.fx_off else sin(t * 3.0) * 2.0), 0, TAU, 40, C_AQUA, 2.0)
+		c.draw_arc(W_LOCK, 30.0 + (0.0 if main.fx_off else sin(t * 3.0) * 2.0), 0, TAU, 40, C_AQUA, 2.0, true)
 	var tag := "BELL" if dv else "AIRLOCK"
 	var tw: float = main.font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
 	c.draw_rect(Rect2(W_LOCK.x - tw / 2.0, W_LOCK.y + 32, tw, 15), Color(0.07, 0.10, 0.18, 0.8))
@@ -632,9 +631,9 @@ func _d_walk(c: CanvasItem) -> void:
 			c.draw_rect(Rect2(p.x - 16, p.y - 12, 32, 22), Color("c39a55"))
 			c.draw_rect(Rect2(p.x - 13, p.y - 9, 26, 12), Color("16323c"))
 			for e in [-6.0, 6.0]:
-				c.draw_circle(p + Vector2(e, -3), 4.5, Color("e8d3a0"))
-				c.draw_line(p + Vector2(e, -3) + Vector2.from_angle(t * 2.0) * 4.0, p + Vector2(e, -3) - Vector2.from_angle(t * 2.0) * 4.0, Color("6d5230"), 1.0)
-			c.draw_circle(p + Vector2(0, 7), 2.2, C_GOOD if fixed[i] else Color(C_BAD, 0.5 + 0.5 * sin(t * 5.0)))
+				c.draw_circle(p + Vector2(e, -3), 4.5, Color("e8d3a0"), true, -1.0, true)
+				c.draw_line(p + Vector2(e, -3) + Vector2.from_angle(t * 2.0) * 4.0, p + Vector2(e, -3) - Vector2.from_angle(t * 2.0) * 4.0, Color("6d5230"), 1.0, true)
+			c.draw_circle(p + Vector2(0, 7), 2.2, C_GOOD if fixed[i] else Color(C_BAD, 0.5 + 0.5 * sin(t * 5.0)), true, -1.0, true)
 		else:
 			c.draw_texture_rect(main._img("spr/hull_panel_ok.png" if fixed[i] else "spr/hull_panel_damaged.png"), Rect2(p.x - 20, p.y - 20, 40, 40), false)
 		c.draw_rect(Rect2(p.x - 18, p.y - 14, 36, 28), C_GOOD if fixed[i] else C_BAD, false, 2.0)
@@ -643,7 +642,7 @@ func _d_walk(c: CanvasItem) -> void:
 		if not fixed[i]:
 			for k in 3:
 				var a := t * 7.0 + k * 2.1 + i
-				c.draw_circle(p + Vector2(cos(a) * 9.0, sin(a * 1.3) * 7.0), 1.5, Color(1, 0.8, 0.4, 0.5 + 0.5 * sin(a * 3.0)))
+				c.draw_circle(p + Vector2(cos(a) * 9.0, sin(a * 1.3) * 7.0), 1.5, Color(1, 0.8, 0.4, 0.5 + 0.5 * sin(a * 3.0)), true, -1.0, true)
 			if rep_i < 0 and pos.distance_to(p) < 24.0:
 				main._btn(c, p + Vector2(-20, -26), "A", ("Read" if dv else "Repair") if vel.length() < 38.0 else "Too fast")
 	# the line back: slack hangs in a curve, and a taut one runs straight
@@ -653,16 +652,16 @@ func _d_walk(c: CanvasItem) -> void:
 		var q := k / 20.0
 		line.append(W_LOCK.lerp(pos, q) + Vector2(sin(q * PI) * sag, sin(q * TAU) * sag * 0.25))
 	if not dv:
-		c.draw_circle(pos + Vector2(5, 7), 11.0, Color(0.16, 0.12, 0.16, 0.28))
+		c.draw_circle(pos + Vector2(5, 7), 11.0, Color(0.16, 0.12, 0.16, 0.28), true, -1.0, true)
 	c.draw_polyline(line, Color(0.12, 0.10, 0.12, 0.45), 3.0, true)
 	c.draw_polyline(line, Color("e9c66f"), 1.5, true)
 	if dv:
 		for k in 7:
 			var u := fposmod((0.5 if main.fx_off else t * 0.5) + k / 7.0, 1.0)
-			c.draw_arc(pos + Vector2(sin(u * 9.0 + k) * 5.0, -16.0 - u * 74.0), 1.4 + u * 2.6, 0, TAU, 12, Color(0.8, 0.96, 1.0, 0.7 * (1.0 - u)), 1.0)
+			c.draw_arc(pos + Vector2(sin(u * 9.0 + k) * 5.0, -16.0 - u * 74.0), 1.4 + u * 2.6, 0, TAU, 12, Color(0.8, 0.96, 1.0, 0.7 * (1.0 - u)), 1.0, true)
 	if rep_i < 0 and thrust.length() > 0.2 and prop > 0:
-		c.draw_circle(pos - thrust.normalized() * 14.0, 3.0, Color(0.8, 0.95, 1.0, 0.7))
-	c.draw_texture_rect_region(main._char(main._suit_sheet()), Rect2(pos.x - 20, pos.y - 28, 40, 40), Rect2(0, 0, 96, 96))
+		c.draw_circle(pos - thrust.normalized() * 14.0, 3.0, Color(0.8, 0.95, 1.0, 0.7), true, -1.0, true)
+	main._fig(c, main._char(main._suit_sheet()), Rect2(pos.x - 20, pos.y - 28, 40, 40), Rect2(0, 0, 96, 96))
 	_hud(c, ("Recorders read %d of 3      Speed %d" if dv else "Panels repaired %d of 3      Speed %d") % [fixed.count(true), int(vel.length())], ("Air %d%%" if dv else "Propellant %d%%") % int(maxf(prop, 0)))
 	c.draw_rect(Rect2(250, 8, 80, 8), Color(1, 1, 1, 0.15))
 	c.draw_rect(Rect2(250, 8, clampf(prop / 100.0, 0, 1) * 80, 8), C_GOOD if prop > 30 else C_BAD)
@@ -837,7 +836,7 @@ func _d_debate(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(bar.position.x + 180 - 1, bar.position.y - 3, 2, 16), C_DIM)
 	var gx := clampf(180.0 + d_ground * 18.0, 0, 360)
 	c.draw_rect(Rect2(bar.position.x + minf(180, gx), bar.position.y, absf(gx - 180), 10), C_GOOD if d_ground >= 0 else C_BAD)
-	c.draw_circle(Vector2(bar.position.x + gx, bar.position.y + 5), 6.0, C_TEXT)
+	c.draw_circle(Vector2(bar.position.x + gx, bar.position.y + 5), 6.0, C_TEXT, true, -1.0, true)
 	main._txt(c, Vector2(86, 54), str(rd[2]).split(" ")[1] if fd else ("Vesh" if gd else "Odile"), 12, C_DIM)
 	main._txt(c, Vector2(508, 54), "You", 12, C_DIM)
 	main._txt(c, Vector2(508, 72), "Credibility " + "+".repeat(d_cred), 12, C_LAV)
@@ -850,7 +849,7 @@ func _d_debate(c: CanvasItem) -> void:
 	if d_reply != "":
 		var verdict := "Strong point" if d_last >= 2 else ("Fair point" if d_last == 1 else ("Conceded honestly" if d_last == 0 else "Dodged"))
 		main._ctxt(c, 226, verdict, 15, C_GOOD if d_last > 0 else (C_LAV if d_last == 0 else C_BAD))
-		main._btn(c, Vector2(290, 260), "A", "Continue")
+		main._btns(c, 260, [["A", "Continue"]])
 	else:
 		var opts: Array = d_opts[d_round]
 		main._panel(c, Rect2(40, 206, 560, opts.size() * 40 + 12))
@@ -860,7 +859,7 @@ func _d_debate(c: CanvasItem) -> void:
 		for i in opts.size():
 			var y := 212.0 + i * 40
 			if i == d_sel:
-				c.draw_rect(Rect2(44, y, 552, 38), Color(C_AQUA, 0.16))
+				main._box(c, Rect2(44, y, 552, 38), Color(C_AQUA, 0.16))
 			var one: bool = main.font.get_string_size(str(opts[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, osz).x <= 530.0
 			main._wrap(c, Vector2(58, y + (24 if one else 16)), 530, opts[i][0], osz, C_TEXT if i == d_sel else C_DIM)
 		main._ctxt(c, 392, "Round %d of %d" % [d_round + 1, dr.size()], 12, C_DIM)
@@ -1013,12 +1012,12 @@ func _glyph(c: CanvasItem, id: int, p: Vector2, s: float, col: Color) -> void:
 		var a := Vector2(rng.randf(), rng.randf()) * s
 		var b := Vector2(rng.randf(), rng.randf()) * s
 		if kind_i == 0:
-			c.draw_line(p + a, p + b, col, 2.0)
+			c.draw_line(p + a, p + b, col, 2.0, true)
 		elif kind_i == 1:
-			c.draw_arc(p + Vector2(s, s) * 0.5, s * (0.25 + 0.2 * rng.randf()), rng.randf() * TAU, rng.randf() * TAU + PI, 12, col, 2.0)
+			c.draw_arc(p + Vector2(s, s) * 0.5, s * (0.25 + 0.2 * rng.randf()), rng.randf() * TAU, rng.randf() * TAU + PI, 12, col, 2.0, true)
 		else:
-			c.draw_circle(p + a, 2.2, col)
-			c.draw_line(p + a, p + Vector2(a.x, b.y), col, 2.0)
+			c.draw_circle(p + a, 2.2, col, true, -1.0, true)
+			c.draw_line(p + a, p + Vector2(a.x, b.y), col, 2.0, true)
 
 func _sentence(c: CanvasItem, ids: Array, p: Vector2, s: float, col: Color) -> float:
 	var x := p.x
@@ -1050,14 +1049,14 @@ func _d_translate(c: CanvasItem) -> void:
 	for i in 4:
 		var oy := y + 6 + i * 26
 		if i == q_sel:
-			c.draw_rect(Rect2(44, oy, 552, 26), Color(C_AQUA, 0.16))
+			main._box(c, Rect2(44, oy, 552, 26), Color(C_AQUA, 0.16))
 		main._txt(c, Vector2(60, oy + 18), pz["opts"][q_order[i]], tz, C_TEXT if i == q_sel else C_DIM)
 	y += 4 * 26 + 22
 	if q_state == "wrong":
 		main._ctxt(c, y + 8, "Not that one. Look at the examples again.", 13, C_BAD)
 	elif q_state == "right":
 		main._wrap(c, Vector2(60, y + 6), 520, "Correct. " + pz["why"], 13, C_GOOD)
-		main._btn(c, Vector2(290, 388), "A", "Next")
+		main._btns(c, 388, [["A", "Next"]])
 
 
 
@@ -1113,7 +1112,7 @@ func _cput(c: CanvasItem, n: String, at: Vector2, w: float, h: float, below: flo
 func _steam(c: CanvasItem, at: Vector2, n: int, col: Color) -> void:
 	for i in n:
 		var u := fposmod((0.37 if main.fx_off else t * 0.28) + i / float(n), 1.0)
-		c.draw_circle(at + Vector2(sin(u * 5.0 + i * 2.1) * 12.0 + (i % 5 - 2) * 26.0, -u * 90.0), 7.0 + u * 17.0, Color(col, 0.13 * sin(u * PI)))
+		c.draw_circle(at + Vector2(sin(u * 5.0 + i * 2.1) * 12.0 + (i % 5 - 2) * 26.0, -u * 90.0), 7.0 + u * 17.0, Color(col, 0.13 * sin(u * PI)), true, -1.0, true)
 
 func _d_cook(c: CanvasItem) -> void:
 	main._scene(c, "the_cook_off", 0.45)
@@ -1126,7 +1125,7 @@ func _d_cook(c: CanvasItem) -> void:
 	var at := Vector2(320, 262)
 	for k in 4:
 		c.draw_set_transform(Vector2(320, 318 if st > 1 else 290), 0.0, Vector2(1.0, 0.42))
-		c.draw_circle(Vector2.ZERO, 126.0 - k * 9.0, Color(0.06, 0.03, 0.06, 0.13))
+		c.draw_circle(Vector2.ZERO, 126.0 - k * 9.0, Color(0.06, 0.03, 0.06, 0.13), true, -1.0, true)
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var mv: float = _c_needle()
 	var still: bool = c_wait > 0.0
@@ -1140,7 +1139,7 @@ func _d_cook(c: CanvasItem) -> void:
 			_steam(c, at + Vector2(0, -10), 12, Color("fff0dc"))
 			for i in 9:
 				var u := fposmod(q * 1.7 + i * 0.37, 1.0)
-				c.draw_circle(at + Vector2((i - 4) * 17.0 + u * (i - 4) * 5.0, -4.0 - sin(u * PI) * (16.0 + i % 3 * 9.0)), 1.5, Color(1.0, 0.86, 0.5, 1.0 - u))
+				c.draw_circle(at + Vector2((i - 4) * 17.0 + u * (i - 4) * 5.0, -4.0 - sin(u * PI) * (16.0 + i % 3 * 9.0)), 1.5, Color(1.0, 0.86, 0.5, 1.0 - u), true, -1.0, true)
 		2:
 			_steam(c, at + Vector2(0, -20), 10, Color.WHITE)
 			_cput(c, "cook_spoon", at + Vector2(cos(q * 2.6) * 46.0, sin(q * 2.6) * 24.0 + 10.0), 1.7, 2.6, -0.354, cos(q * 2.6) * 0.10)
@@ -1154,7 +1153,7 @@ func _d_cook(c: CanvasItem) -> void:
 			_steam(c, at + Vector2(0, -20), 8, Color.WHITE)
 			for i in 16:
 				var u := fposmod(q * 1.5 + i * 0.29, 1.0)
-				c.draw_circle(at + Vector2(-4.0 + (i % 8) * 4.0 - u * 8.0, -66.0 + u * 64.0), 1.0, Color(1, 1, 1, 0.9))
+				c.draw_circle(at + Vector2(-4.0 + (i % 8) * 4.0 - u * 8.0, -66.0 + u * 64.0), 1.0, Color(1, 1, 1, 0.9), true, -1.0, true)
 			_cput(c, "cook_salt", at + Vector2(32, -84), 1.2, 1.0, -0.354, -0.75 + sin(q * 9.0) * 0.08)
 	_hud(c, "Step %d of %d" % [st + 1, C_STEPS.size()], "Done well: %d" % c_hits)
 	main._panel(c, Rect2(150, 34, 340, 92))
@@ -1265,19 +1264,19 @@ func _d_tumble(c: CanvasItem) -> void:
 				var body := Color("d8b877") if sel else Color("b5452f")
 				if sel:
 					p.y -= 2.0
-				c.draw_circle(p + Vector2(1.5, 4.0 if sel else 2.5), 12.5, Color(0, 0, 0, 0.35))
-				c.draw_circle(p, 12.0, body.darkened(0.35))
-				c.draw_circle(p + Vector2(-0.8, -1.0), 10.6, body)
-				c.draw_circle(p + Vector2(-2.4, -3.0), 6.8, body.lightened(0.14))
-				c.draw_circle(p + Vector2(-4.0, -5.0), 2.4, Color(1, 0.95, 0.85, 0.55))
+				c.draw_circle(p + Vector2(1.5, 4.0 if sel else 2.5), 12.5, Color(0, 0, 0, 0.35), true, -1.0, true)
+				c.draw_circle(p, 12.0, body.darkened(0.35), true, -1.0, true)
+				c.draw_circle(p + Vector2(-0.8, -1.0), 10.6, body, true, -1.0, true)
+				c.draw_circle(p + Vector2(-2.4, -3.0), 6.8, body.lightened(0.14), true, -1.0, true)
+				c.draw_circle(p + Vector2(-4.0, -5.0), 2.4, Color(1, 0.95, 0.85, 0.55), true, -1.0, true)
 			else:
-				c.draw_circle(p, 12.0, Color(0, 0, 0, 0.22))
-				c.draw_arc(p, 12.0, 0.3, 2.8, 16, Color(1, 1, 1, 0.10), 1.0)
+				c.draw_circle(p, 12.0, Color(0, 0, 0, 0.22), true, -1.0, true)
+				c.draw_arc(p, 12.0, 0.3, 2.8, 16, Color(1, 1, 1, 0.10), 1.0, true)
 			i += 1
 	main._ctxt(c, 320, n_log, 16, C_TEXT)
 	if n_turn == 0:
 		main._ctxt(c, 346, "Take:   <  %d  >" % n_take, 16, C_AQUA)
-		main._btn(c, Vector2(292, 366), "A", "Take")
+		main._btns(c, 366, [["A", "Take"]])
 	elif n_turn == 1:
 		main._ctxt(c, 346, "%s is thinking." % _n_name(), 14, C_DIM)
 
@@ -1379,20 +1378,20 @@ func _d_waltz(c: CanvasItem) -> void:
 	for i in bar:
 		var lp := Vector2(320.0 + (i - (bar - 1) / 2.0) * 26.0, 282)
 		var lit := int(floor(beat)) % bar == i and phase == "play"
-		c.draw_circle(lp, 7.0, Color(0.05, 0.04, 0.10, 0.6))
-		c.draw_circle(lp, 5.0, Color("ffd27a") if lit else Color(1, 0.85, 0.6, 0.22))
+		c.draw_circle(lp, 7.0, Color(0.05, 0.04, 0.10, 0.6), true, -1.0, true)
+		c.draw_circle(lp, 5.0, Color("ffd27a") if lit else Color(1, 0.85, 0.6, 0.22), true, -1.0, true)
 		if lit:
-			c.draw_circle(lp, 9.0 + 3.0 * pulse, Color(1.0, 0.8, 0.45, 0.22))
+			c.draw_circle(lp, 9.0 + 3.0 * pulse, Color(1.0, 0.8, 0.45, 0.22), true, -1.0, true)
 	c.draw_rect(Rect2(0, 300, 640, 68), Color(0.06, 0.05, 0.13, 0.82))
-	c.draw_line(Vector2(0, 300), Vector2(640, 300), Color("d8b877"), 1.5)
-	c.draw_line(Vector2(0, 368), Vector2(640, 368), Color("d8b877"), 1.5)
-	c.draw_line(Vector2(0, BAND_LANE.y), Vector2(640, BAND_LANE.y), Color(1, 1, 1, 0.12), 1.0)
+	c.draw_line(Vector2(0, 300), Vector2(640, 300), Color("d8b877"), 1.5, true)
+	c.draw_line(Vector2(0, 368), Vector2(640, 368), Color("d8b877"), 1.5, true)
+	c.draw_line(Vector2(0, BAND_LANE.y), Vector2(640, BAND_LANE.y), Color(1, 1, 1, 0.12), 1.0, true)
 	var speed := 86.0 / spb if kind != "slowair" else 74.0 / spb
 	for k in range(int(floor(beat)) - 4, int(floor(beat)) + 9):
 		var x: float = BAND_LANE.x + (k * spb - clock) * speed
 		if k >= 0 and k <= int(BAND[kind][3]):
-			c.draw_line(Vector2(x, 304 if k % bar == 0 else 324), Vector2(x, 364 if k % bar == 0 else 344), Color(1, 1, 1, 0.22 if k % bar == 0 else 0.10), 1.0)
-	c.draw_circle(BAND_LANE, 19.0, Color(C_AQUA, 0.10 + 0.10 * pulse + 0.35 * b_ring))
+			c.draw_line(Vector2(x, 304 if k % bar == 0 else 324), Vector2(x, 364 if k % bar == 0 else 344), Color(1, 1, 1, 0.22 if k % bar == 0 else 0.10), 1.0, true)
+	c.draw_circle(BAND_LANE, 19.0, Color(C_AQUA, 0.10 + 0.10 * pulse + 0.35 * b_ring), true, -1.0, true)
 	c.draw_arc(BAND_LANE, 19.0 + 2.0 * pulse, 0, TAU, 40, C_AQUA, 2.0, true)
 	if b_ring > 0.0 and not main.fx_off:
 		c.draw_arc(BAND_LANE, 19.0 + 26.0 * (1.0 - b_ring), 0, TAU, 40, Color(C_AMB, b_ring), 2.0, true)
@@ -1533,9 +1532,9 @@ func _d_hum(c: CanvasItem) -> void:
 		p.y += bob
 		if on > 0.0:
 			for g in 4:
-				c.draw_circle(p, 44.0 + g * 11.0 * (1.4 - on), Color(col, 0.10 * on))
+				c.draw_circle(p, 44.0 + g * 11.0 * (1.4 - on), Color(col, 0.10 * on), true, -1.0, true)
 		c.draw_set_transform(p + Vector2(0, 38 - bob), 0.0, Vector2(1, 0.3))
-		c.draw_circle(Vector2.ZERO, 30.0, Color(0, 0, 0.05, 0.35))
+		c.draw_circle(Vector2.ZERO, 30.0, Color(0, 0, 0.05, 0.35), true, -1.0, true)
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var pts := _h_shape(k, p, 30.0)
 		c.draw_colored_polygon(pts, col.darkened(0.45).lerp(col.lightened(0.35), on))
@@ -1559,9 +1558,9 @@ func _d_hum(c: CanvasItem) -> void:
 	# how much of the tune there is, and how far along
 	for i in h_tune.size():
 		var dp := Vector2(320.0 + (i - (h_tune.size() - 1) / 2.0) * 20.0, 338)
-		c.draw_circle(dp, 6.0, Color(0, 0, 0.05, 0.5))
+		c.draw_circle(dp, 6.0, Color(0, 0, 0.05, 0.5), true, -1.0, true)
 		var lit: bool = i < h_i or h_state == "good"
-		c.draw_circle(dp, 4.0, (C_GOOD if h_state in ["try", "good"] else C_LAV) if lit else Color(1, 1, 1, 0.25))
+		c.draw_circle(dp, 4.0, (C_GOOD if h_state in ["try", "good"] else C_LAV) if lit else Color(1, 1, 1, 0.25), true, -1.0, true)
 	var say: String = str({ "listen": "Listen.", "try": "Now you.", "good": "YES! That's it!", "slip": "Ooh, nearly. I'll do it again." }.get(h_state, ""))
 	if h_round == 2 and h_state == "listen" and h_slips == 0:
 		say = "This one's from the Field."
@@ -1639,10 +1638,10 @@ func _j_fig(c: CanvasItem, sheet: String, p: Vector2, face: int, step: bool, h: 
 	var cell: float = main._walk_sheet_cell(tex)
 	var row := (int(j_at * 6.0) % 2) if step else 0
 	c.draw_set_transform(p, 0.0, Vector2(1, 0.32))
-	c.draw_circle(Vector2.ZERO, h * 0.24, Color(0.05, 0.04, 0.1, 0.35))
+	c.draw_circle(Vector2.ZERO, h * 0.24, Color(0.05, 0.04, 0.1, 0.35), true, -1.0, true)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var hh := h * cell / 96.0
-	c.draw_texture_rect_region(tex, Rect2(p.x - h / 2.0, p.y - hh + h * 0.05, h, hh), Rect2(face * 96, row * cell, 96, cell), tint)
+	main._fig(c, tex, Rect2(p.x - h / 2.0, p.y - hh + h * 0.05, h, hh), Rect2(face * 96, row * cell, 96, cell), tint)
 
 func _d_carry(c: CanvasItem) -> void:
 	const FLOOR := 232.0
@@ -1665,14 +1664,14 @@ func _d_carry(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(dx - 31, 76 + sway, 62, FLOOR - 108), wood.darkened(0.5))
 		c.draw_rect(Rect2(dx - 26, 81 + sway, 52, FLOOR - 113), Color("2a1d22"))
 		for g in 5:
-			c.draw_circle(Vector2(dx, 128 + sway), 40.0 - g * 7.0, Color(1.0, 0.72, 0.4, 0.05))
+			c.draw_circle(Vector2(dx, 128 + sway), 40.0 - g * 7.0, Color(1.0, 0.72, 0.4, 0.05), true, -1.0, true)
 		if i >= 0 and i < int(J_SHIPS):
 			var who: String = ["went_knocked", "went_swept", "went_mended", "went_notyet"][posmod(i * 7 + 1, 4)]
 			_j_fig(c, who, Vector2(dx, FLOOR - 34 + sway), 0 if i % 3 != 1 else 3, false, 84.0 if who != "went_notyet" else 70.0, Color(0.78, 0.72, 0.8))
 		# where one ship is roped to the next
 		c.draw_rect(Rect2(x - 9, 44, 18, FLOOR - 16), Color("1a1422"))
 		c.draw_rect(Rect2(x - 5, 44, 10, FLOOR - 16), wood.darkened(0.35))
-		c.draw_line(Vector2(x, 44), Vector2(x, FLOOR + 28), Color(1, 0.9, 0.7, 0.16), 1.0)
+		c.draw_line(Vector2(x, 44), Vector2(x, FLOOR + 28), Color(1, 0.9, 0.7, 0.16), 1.0, true)
 	c.draw_rect(Rect2(0, 24, 640, 20), Color("0d0915"))
 	c.draw_rect(Rect2(0, FLOOR + 28, 640, 400), Color("0d0915"))
 	var moving := j_walk > 0.2
@@ -1681,8 +1680,8 @@ func _d_carry(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(406, FLOOR - 42, 4, 24), Color("e8eef6"))
 	c.draw_rect(Rect2(406, FLOOR - 46, 11, 5), Color("7c8798"))
 	_j_fig(c, main._outfit_sheet(), Vector2(292, FLOOR + 16), 2, moving, 104.0)
-	c.draw_circle(Vector2(312, FLOOR - 33), 9.0, Color("8a5238"))
-	c.draw_circle(Vector2(310, FLOOR - 35), 5.5, Color("bb7a54"))
+	c.draw_circle(Vector2(312, FLOOR - 33), 9.0, Color("8a5238"), true, -1.0, true)
+	c.draw_circle(Vector2(310, FLOOR - 35), 5.5, Color("bb7a54"), true, -1.0, true)
 	# the jar, close to
 	var o := Vector2(320, 322)
 	main._panel(c, Rect2(214, 266, 212, 108))
@@ -1690,25 +1689,25 @@ func _d_carry(c: CanvasItem) -> void:
 	var body := PackedVector2Array([Vector2(-26, -36), Vector2(-24, -28), Vector2(-40, -8), Vector2(-38, 14), Vector2(-24, 28), Vector2(24, 28), Vector2(38, 14), Vector2(40, -8), Vector2(24, -28), Vector2(26, -36)])
 	c.draw_colored_polygon(body, Color("8a5238"))
 	c.draw_colored_polygon(PackedVector2Array([Vector2(-22, -28), Vector2(-34, -8), Vector2(-32, 12), Vector2(-20, 24), Vector2(-8, 24), Vector2(-14, -8), Vector2(-10, -28)]), Color("b57350"))
-	c.draw_line(Vector2(-39, -4), Vector2(39, -4), Color("5c3323"), 2.0)
-	c.draw_line(Vector2(-38, 2), Vector2(38, 2), Color("d59a6d"), 1.0)
-	c.draw_circle(Vector2(14, -30), 2.5, Color("5c3323")) # the maker's thumb
+	c.draw_line(Vector2(-39, -4), Vector2(39, -4), Color("5c3323"), 2.0, true)
+	c.draw_line(Vector2(-38, 2), Vector2(38, 2), Color("d59a6d"), 1.0, true)
+	c.draw_circle(Vector2(14, -30), 2.5, Color("5c3323"), true, -1.0, true) # the maker's thumb
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# the water keeps its own level, whatever the jar is doing
 	var a1 := o + Vector2(-25, -35).rotated(j_tilt * 0.75)
 	var a2 := o + Vector2(25, -35).rotated(j_tilt * 0.75)
-	c.draw_line(a1, a2, Color("3a2019"), 6.0)
+	c.draw_line(a1, a2, Color("3a2019"), 6.0, true)
 	var hot := absf(j_tilt) > J_LIP * 0.8
-	c.draw_line(a1.lerp(a2, 0.08), a1.lerp(a2, 0.92), C_AQUA if not hot else C_BAD, 3.0)
+	c.draw_line(a1.lerp(a2, 0.08), a1.lerp(a2, 0.92), C_AQUA if not hot else C_BAD, 3.0, true)
 	for q in j_drops:
-		c.draw_circle(o + q[0], 2.2, Color(0.7, 0.9, 1.0, minf(1.0, q[2] * 2.0)))
+		c.draw_circle(o + q[0], 2.2, Color(0.7, 0.9, 1.0, minf(1.0, q[2] * 2.0)), true, -1.0, true)
 	# a level: keep the bubble between the lines
 	var lv := Rect2(232, 358, 176, 10)
 	c.draw_rect(lv, Color(1, 1, 1, 0.10))
 	var lip := (J_LIP + (100.0 - j_water) / 100.0 * 0.34) / 0.8 * 88.0
 	c.draw_rect(Rect2(320 - lip, 358, lip * 2.0, 10), Color(C_GOOD, 0.35))
-	c.draw_circle(Vector2(320 + j_tilt / 0.8 * 84.0, 363), 6.0, C_BAD if j_over > 0.0 else C_TEXT)
-	c.draw_line(Vector2(320, 356), Vector2(320, 370), C_DIM, 1.0)
+	c.draw_circle(Vector2(320 + j_tilt / 0.8 * 84.0, 363), 6.0, C_BAD if j_over > 0.0 else C_TEXT, true, -1.0, true)
+	c.draw_line(Vector2(320, 356), Vector2(320, 370), C_DIM, 1.0, true)
 	if j_over > 0.0 and main._c("cb") == 1:
 		main._txt(c, Vector2(434, 362), "spilling", 12, C_TEXT)
 	_hud(c, "Ship %d of 40" % mini(40, int(j_at) + 1), "Water %d%%" % int(round(j_water)))
@@ -1862,9 +1861,9 @@ func _d_darts(c: CanvasItem) -> void:
 	c.draw_rect(back, Color("2a1b16"), false, 4.0)
 	for i in 46:
 		var hp := Vector2.from_angle(i * 2.39996) * (Q_R * (1.12 + 0.16 * fposmod(i * 0.618, 1.0)))
-		c.draw_circle(Q_AT + hp, 1.5, Color(0.12, 0.07, 0.05, 0.9))
-	c.draw_circle(Q_AT + Vector2(4, 7), Q_R * 1.19, Color(0, 0, 0, 0.4))
-	c.draw_circle(Q_AT, Q_R * 1.18, Color("191514"))
+		c.draw_circle(Q_AT + hp, 1.5, Color(0.12, 0.07, 0.05, 0.9), true, -1.0, true)
+	c.draw_circle(Q_AT + Vector2(4, 7), Q_R * 1.19, Color(0, 0, 0, 0.4), true, -1.0, true)
+	c.draw_circle(Q_AT, Q_R * 1.18, Color("191514"), true, -1.0, true)
 	c.draw_arc(Q_AT, Q_R * 1.18, 0, TAU, 80, Color("5a4a40"), 1.5, true)
 	var step := TAU / 20.0
 	for i in 20:
@@ -1883,8 +1882,8 @@ func _d_darts(c: CanvasItem) -> void:
 		c.draw_line(Q_AT + w * Q_R * Q_OUTER, Q_AT + w * Q_R, Color(0.80, 0.80, 0.78, 0.55), 1.0, true)
 	for r in [Q_TRE[0], Q_TRE[1], Q_DBL[0], Q_DBL[1]]:
 		c.draw_arc(Q_AT, Q_R * r, 0, TAU, 80, Color(0.80, 0.80, 0.78, 0.55), 1.0, true)
-	c.draw_circle(Q_AT, Q_R * Q_OUTER, Color("2f7a55"))
-	c.draw_circle(Q_AT, Q_R * Q_BULL, Color("b5402f"))
+	c.draw_circle(Q_AT, Q_R * Q_OUTER, Color("2f7a55"), true, -1.0, true)
+	c.draw_circle(Q_AT, Q_R * Q_BULL, Color("b5402f"), true, -1.0, true)
 	for x in q_darts.slice(int((q_turn - (1 if q_turn % 3 == 0 and q_turn > 0 and (q_wait > 0.0 or q_turn >= 18) else 0)) / 3) * 3):
 		_q_dart(c, Q_AT + x[0], 1.0, x[1])
 	if q_fly >= 0.0:
@@ -1913,15 +1912,15 @@ func _d_darts(c: CanvasItem) -> void:
 	var chalk := Color("e9ece4")
 	main._txt(c, Vector2(418, 68), "YOU", 15, chalk)
 	main._txt(c, Vector2(526, 68), "DOLORES", 15, chalk)
-	c.draw_line(Vector2(412, 75), Vector2(608, 75), Color(chalk, 0.6), 1.5)
-	c.draw_line(Vector2(510, 54), Vector2(510, 226), Color(chalk, 0.6), 1.5)
+	c.draw_line(Vector2(412, 75), Vector2(608, 75), Color(chalk, 0.6), 1.5, true)
+	c.draw_line(Vector2(510, 54), Vector2(510, 226), Color(chalk, 0.6), 1.5, true)
 	for i in 9:
 		var y := 94.0 + i * 13.0 + int(i / 3) * 5.0
 		if i < q_mine.size():
 			main._txt(c, Vector2(426, y), str(q_mine[i]), 13, chalk)
 		if i < q_hers.size():
 			main._txt(c, Vector2(534, y), str(q_hers[i]), 13, chalk)
-	c.draw_line(Vector2(412, 230), Vector2(608, 230), Color(chalk, 0.6), 1.5)
+	c.draw_line(Vector2(412, 230), Vector2(608, 230), Color(chalk, 0.6), 1.5, true)
 	main._txt(c, Vector2(426, 249), str(_q_sum(q_mine)), 18, C_AMB)
 	main._txt(c, Vector2(534, 249), str(_q_sum(q_hers)), 18, C_AMB)
 	main._ctxt(c, 274, "ALL-TIME BEST: P. PETROV", 12, Color(chalk, 0.75), 402, 216)
@@ -2078,8 +2077,8 @@ func _d_radio(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(b.position.x, b.end.y - 8, b.size.x, 8), Color("33434a"))
 	c.draw_rect(b, Color("22303a"), false, 2.0)
 	for k in [Vector2(37, 70), Vector2(411, 70), Vector2(37, 264), Vector2(411, 264)]:
-		c.draw_circle(k, 3.5, Color("9fb2b6"))
-		c.draw_line(k + Vector2(-2, -2), k + Vector2(2, 2), Color("3a4a50"), 1.0)
+		c.draw_circle(k, 3.5, Color("9fb2b6"), true, -1.0, true)
+		c.draw_line(k + Vector2(-2, -2), k + Vector2(2, 2), Color("3a4a50"), 1.0, true)
 	for tp in [[Vector2(28, 118), 0.5], [Vector2(396, 236), -0.6]]:
 		c.draw_set_transform(tp[0], tp[1], Vector2.ONE)
 		c.draw_rect(Rect2(-24, -8, 54, 16), Color("d9d2ba", 0.85))
@@ -2089,8 +2088,8 @@ func _d_radio(c: CanvasItem) -> void:
 	c.draw_rect(sc.grow(5), Color("1b2529"))
 	c.draw_rect(sc, Color("07211c"))
 	for k in range(1, 6):
-		c.draw_line(Vector2(sc.position.x + k * 36, sc.position.y), Vector2(sc.position.x + k * 36, sc.end.y), Color(0.4, 1, 0.8, 0.10), 1.0)
-	c.draw_line(Vector2(sc.position.x, sc.get_center().y), Vector2(sc.end.x, sc.get_center().y), Color(0.4, 1, 0.8, 0.16), 1.0)
+		c.draw_line(Vector2(sc.position.x + k * 36, sc.position.y), Vector2(sc.position.x + k * 36, sc.end.y), Color(0.4, 1, 0.8, 0.10), 1.0, true)
+	c.draw_line(Vector2(sc.position.x, sc.get_center().y), Vector2(sc.end.x, sc.get_center().y), Color(0.4, 1, 0.8, 0.16), 1.0, true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(t * (3.0 if main.fx_off else 18.0))
 	var line := PackedVector2Array()
@@ -2102,15 +2101,15 @@ func _d_radio(c: CanvasItem) -> void:
 	c.draw_polyline(line, Color("8dffd2"), 1.6, true)
 	# how sure it is
 	var m := Vector2(344, 152)
-	c.draw_circle(m, 48.0, Color("1b2529"))
-	c.draw_circle(m, 44.0, Color("efe4c4"))
-	c.draw_arc(m, 34.0, PI * 1.62, PI * 1.84, 14, C_GOOD.darkened(0.3), 6.0)
+	c.draw_circle(m, 48.0, Color("1b2529"), true, -1.0, true)
+	c.draw_circle(m, 44.0, Color("efe4c4"), true, -1.0, true)
+	c.draw_arc(m, 34.0, PI * 1.62, PI * 1.84, 14, C_GOOD.darkened(0.3), 6.0, true)
 	for k in 7:
 		var u := Vector2.from_angle(PI * (1.16 + k * 0.68 / 6.0))
 		c.draw_line(m + u * 36.0, m + u * 42.0, Color("4a4034"), 1.5, true)
 	var shiver := 0.0 if main.fx_off else sin(t * 23.0) * 0.012 * (1.0 - w_sig)
 	c.draw_line(m, m + Vector2.from_angle(PI * (1.16 + 0.68 * (w_sig + shiver))) * 39.0, Color("a83a2c"), 2.0, true)
-	c.draw_circle(m, 5.0, Color("4a4034"))
+	c.draw_circle(m, 5.0, Color("4a4034"), true, -1.0, true)
 	main._ctxt(c, 181, "IS IT EARTH", 10, Color("4a4034"), 296, 96)
 	if w_hold > 0.0:
 		c.draw_arc(m, 47.0, -PI / 2.0, -PI / 2.0 + TAU * minf(1.0, w_hold / 2.0), 40, C_AMB, 4.0, true)
@@ -2120,21 +2119,21 @@ func _d_radio(c: CanvasItem) -> void:
 	c.draw_rect(dl, Color("f2dfae"))
 	for k in 41:
 		var x := dl.position.x + 8 + k * 7.75
-		c.draw_line(Vector2(x, dl.end.y), Vector2(x, dl.end.y - (14.0 if k % 5 == 0 else 7.0)), Color("6a5638"), 1.0)
+		c.draw_line(Vector2(x, dl.end.y), Vector2(x, dl.end.y - (14.0 if k % 5 == 0 else 7.0)), Color("6a5638"), 1.0, true)
 	for i in w_got:
 		var x: float = dl.position.x + 8 + W_FIND[i]["f"] * 310.0
 		c.draw_line(Vector2(x - 6, 212), Vector2(x + 6, 220), Color("b5402f"), 2.0, true)
 		c.draw_line(Vector2(x + 6, 212), Vector2(x - 6, 220), Color("b5402f"), 2.0, true)
 	var nx := dl.position.x + 8 + w_f * 310.0
 	c.draw_rect(Rect2(nx - 1.5, dl.position.y - 3, 3, dl.size.y + 6), Color("c8322a"))
-	c.draw_circle(Vector2(nx, dl.position.y - 3), 5.0, Color("c8322a"))
+	c.draw_circle(Vector2(nx, dl.position.y - 3), 5.0, Color("c8322a"), true, -1.0, true)
 	# the aerial, up on the turbine
 	var p := Rect2(440, 60, 180, 150)
 	c.draw_rect(p.grow(3), Color("1b2529"))
 	c.draw_rect(p, Color("101a33"))
 	c.draw_rect(Rect2(p.position.x, p.position.y + 50, p.size.x, 60), Color("1c3150", 0.7))
 	for k in 24:
-		c.draw_circle(p.position + Vector2(fposmod(k * 67.3, 174.0) + 3, fposmod(k * 29.7, 96.0) + 3), 1.0, Color(1, 1, 1, 0.3 + 0.3 * fposmod(k * 0.37, 1.0)))
+		c.draw_circle(p.position + Vector2(fposmod(k * 67.3, 174.0) + 3, fposmod(k * 29.7, 96.0) + 3), 1.0, Color(1, 1, 1, 0.3 + 0.3 * fposmod(k * 0.37, 1.0)), true, -1.0, true)
 	c.draw_colored_polygon(PackedVector2Array([Vector2(440, 196), Vector2(494, 184), Vector2(560, 190), Vector2(620, 180), Vector2(620, 210), Vector2(440, 210)]), Color("b9cfe2"))
 	var hub := Vector2(520, 142)
 	c.draw_line(Vector2(520, 200), hub, Color("8fa3b5"), 5.0, true)
@@ -2145,7 +2144,7 @@ func _d_radio(c: CanvasItem) -> void:
 	for k in 4:
 		var hw := 15.0 - k * 2.6
 		c.draw_line(hub + dir * (10.0 + k * 9.0) + side * hw, hub + dir * (10.0 + k * 9.0) - side * hw, Color("e4ebf2"), 2.0, true)
-	c.draw_circle(hub, 5.0, Color("c8d4de"))
+	c.draw_circle(hub, 5.0, Color("c8d4de"), true, -1.0, true)
 	if w_sig > 0.25:
 		for k in 3:
 			var far := 74.0 - fposmod(t * 26.0 + k * 12.0, 36.0) if not main.fx_off else 48.0 + k * 10.0
@@ -2294,14 +2293,14 @@ func _d_tray(c: CanvasItem) -> void:
 		c.draw_rect(box, r[1])
 		c.draw_rect(box.grow(-4), Color(1, 1, 1, 0.20), false, 1.0)
 		for k in 26:
-			c.draw_line(Vector2(box.position.x - 5, box.position.y + 2 + k * 2.9), Vector2(box.position.x, box.position.y + 2 + k * 2.9), Color(r[1].lightened(0.25)), 1.0)
-			c.draw_line(Vector2(box.end.x, box.position.y + 2 + k * 2.9), Vector2(box.end.x + 5, box.position.y + 2 + k * 2.9), Color(r[1].lightened(0.25)), 1.0)
+			c.draw_line(Vector2(box.position.x - 5, box.position.y + 2 + k * 2.9), Vector2(box.position.x, box.position.y + 2 + k * 2.9), Color(r[1].lightened(0.25)), 1.0, true)
+			c.draw_line(Vector2(box.end.x, box.position.y + 2 + k * 2.9), Vector2(box.end.x + 5, box.position.y + 2 + k * 2.9), Color(r[1].lightened(0.25)), 1.0, true)
 		if y_state == "shown" and y_took == r[0]:
 			c.draw_rect(box.grow(3), C_AMB, false, 2.5)
 			main._txt(c, Vector2(box.position.x + 2, box.position.y - 3 if r[0] == 1 else box.end.y + 13), "She takes this one", 12, C_AMB)
 	c.draw_rect(Rect2(52, 198, 536, 76), Color("8d97a6"))
 	c.draw_rect(Rect2(56, 202, 528, 68), Color("aeb8c6"))
-	c.draw_line(Vector2(56, 203), Vector2(584, 203), Color(1, 1, 1, 0.6), 1.5)
+	c.draw_line(Vector2(56, 203), Vector2(584, 203), Color(1, 1, 1, 0.6), 1.5, true)
 	for i in 6:
 		var it: Array = set_[i]
 		var p := Vector2(103 + i * 87, rows[y_heap[i]] + 30)
@@ -2309,7 +2308,7 @@ func _d_tray(c: CanvasItem) -> void:
 			c.draw_rect(Rect2(p.x - 39, p.y - 27, 78, 70), Color(1, 1, 1, 0.22))
 			c.draw_rect(Rect2(p.x - 39, p.y - 27, 78, 70), C_TEXT, false, 2.0)
 		c.draw_set_transform(p + Vector2(0, 17), 0.0, Vector2(1, 0.3))
-		c.draw_circle(Vector2.ZERO, 17.0, Color(0, 0, 0, 0.28))
+		c.draw_circle(Vector2.ZERO, 17.0, Color(0, 0, 0, 0.28), true, -1.0, true)
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		_y_thing(c, str(it[0]), p)
 		for k in 5:
@@ -2319,7 +2318,7 @@ func _d_tray(c: CanvasItem) -> void:
 				var q := Vector2(p.x - 26 + k * 13, p.y + 37)
 				c.draw_arc(q, 3.2, 0, TAU, 12, Color(0.05, 0.08, 0.15, 0.55), 3.0, true)
 				if k < int(it[3]):
-					c.draw_circle(q, 3.6, Color("ffe2a8"))
+					c.draw_circle(q, 3.6, Color("ffe2a8"), true, -1.0, true)
 	main._txt(c, Vector2(592, 160), "Blue", 13, C_TEXT)
 	main._txt(c, Vector2(592, 320), "Gold", 13, C_TEXT)
 	var mine := 0
@@ -2342,21 +2341,21 @@ func _d_tray(c: CanvasItem) -> void:
 func _y_heart(c: CanvasItem, p: Vector2, full: bool) -> void:
 	var col := Color("d8245c") if full else Color(0.05, 0.08, 0.15, 0.22)
 	if full:
-		c.draw_circle(p + Vector2(0, 0.6), 6.2, Color(1, 1, 1, 0.55))
-	c.draw_circle(p + Vector2(-2, -1), 2.6, col)
-	c.draw_circle(p + Vector2(2, -1), 2.6, col)
+		c.draw_circle(p + Vector2(0, 0.6), 6.2, Color(1, 1, 1, 0.55), true, -1.0, true)
+	c.draw_circle(p + Vector2(-2, -1), 2.6, col, true, -1.0, true)
+	c.draw_circle(p + Vector2(2, -1), 2.6, col, true, -1.0, true)
 	c.draw_colored_polygon(PackedVector2Array([p + Vector2(-4.4, 0.2), p + Vector2(4.4, 0.2), p + Vector2(0, 5)]), col)
 
 # Her tea, seen from above: a ring in it for each mark, spreading from the middle.
 func _y_cup(c: CanvasItem, p: Vector2, want: int) -> void:
-	c.draw_circle(p + Vector2(2, 3), 32.0, Color(0, 0, 0, 0.35))
-	c.draw_circle(p, 32.0, Color("d7dff0"))
-	c.draw_circle(p, 27.0, Color("b7c3dc"))
+	c.draw_circle(p + Vector2(2, 3), 32.0, Color(0, 0, 0, 0.35), true, -1.0, true)
+	c.draw_circle(p, 32.0, Color("d7dff0"), true, -1.0, true)
+	c.draw_circle(p, 27.0, Color("b7c3dc"), true, -1.0, true)
 	if not _y_tea():
 		main._ctxt(c, p.y + 4, "(moved)", 12, C_INK, p.x - 32, 64)
 		return
-	c.draw_circle(p, 25.0, Color("f3f5fb"))
-	c.draw_circle(p, 22.0, Color("8a4d22"))
+	c.draw_circle(p, 25.0, Color("f3f5fb"), true, -1.0, true)
+	c.draw_circle(p, 22.0, Color("8a4d22"), true, -1.0, true)
 	for k in want:
 		var r := 4.0 + k * 4.0 + (0.0 if main.fx_off else sin(t * 5.0 - k * 0.9) * 0.7)
 		c.draw_arc(p, r, 0, TAU, 32, Color(1.0, 0.86, 0.62, 0.95), 1.5, true)
@@ -2365,29 +2364,29 @@ func _y_thing(c: CanvasItem, id: String, p: Vector2) -> void:
 	var ink := Color("2c2a38")
 	match id:
 		"biscuit":
-			c.draw_circle(p, 16.0, Color("8a5426"))
-			c.draw_circle(p + Vector2(-1, -1), 14.0, Color("bb7a3a"))
+			c.draw_circle(p, 16.0, Color("8a5426"), true, -1.0, true)
+			c.draw_circle(p + Vector2(-1, -1), 14.0, Color("bb7a3a"), true, -1.0, true)
 			for k in 7:
-				c.draw_circle(p + Vector2.from_angle(k * 2.4) * (3.0 + k * 1.4), 1.7, Color("7a4820"))
+				c.draw_circle(p + Vector2.from_angle(k * 2.4) * (3.0 + k * 1.4), 1.7, Color("7a4820"), true, -1.0, true)
 		"button":
-			c.draw_circle(p, 14.0, Color("8a6520"))
-			c.draw_circle(p, 12.0, Color("d8ae4e"))
+			c.draw_circle(p, 14.0, Color("8a6520"), true, -1.0, true)
+			c.draw_circle(p, 12.0, Color("d8ae4e"), true, -1.0, true)
 			c.draw_arc(p, 9.0, PI, PI * 1.6, 12, Color("fff0b8"), 2.0, true)
 			for k in 4:
-				c.draw_circle(p + Vector2.from_angle(PI / 4 + k * PI / 2) * 3.6, 1.8, ink)
+				c.draw_circle(p + Vector2.from_angle(PI / 4 + k * PI / 2) * 3.6, 1.8, ink, true, -1.0, true)
 		"sweet":
 			for s in [-1.0, 1.0]:
 				c.draw_colored_polygon(PackedVector2Array([p + Vector2(8 * s, 0), p + Vector2(20 * s, -9), p + Vector2(17 * s, 0), p + Vector2(20 * s, 9)]), Color("f4c4d8"))
-			c.draw_circle(p, 10.5, Color("d6447a"))
+			c.draw_circle(p, 10.5, Color("d6447a"), true, -1.0, true)
 			c.draw_arc(p, 6.0, 0.4, 2.6, 10, Color("f7a8c6"), 2.5, true)
-			c.draw_circle(p + Vector2(-4, -4), 2.2, Color("ffe3ee"))
+			c.draw_circle(p + Vector2(-4, -4), 2.2, Color("ffe3ee"), true, -1.0, true)
 		"ticket":
 			c.draw_set_transform(p, -0.18, Vector2.ONE)
 			c.draw_rect(Rect2(-18, -10, 36, 20), Color("e9d6a6"))
 			c.draw_rect(Rect2(-18, -10, 36, 20), Color("a8874c"), false, 1.5)
-			c.draw_circle(Vector2(18, 0), 5.0, Color("aeb8c6"))
+			c.draw_circle(Vector2(18, 0), 5.0, Color("aeb8c6"), true, -1.0, true)
 			for k in 3:
-				c.draw_line(Vector2(-13, -5 + k * 5), Vector2(6 - k * 3, -5 + k * 5), Color("8a6a3a"), 1.5)
+				c.draw_line(Vector2(-13, -5 + k * 5), Vector2(6 - k * 3, -5 + k * 5), Color("8a6a3a"), 1.5, true)
 			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"acorn":
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, -3), p + Vector2(9, -3), p + Vector2(7, 8), p + Vector2(0, 16), p + Vector2(-7, 8)]), Color("b98a45"))
@@ -2395,20 +2394,20 @@ func _y_thing(c: CanvasItem, id: String, p: Vector2) -> void:
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-12, -3), p + Vector2(-9, -11), p + Vector2(0, -14), p + Vector2(9, -11), p + Vector2(12, -3)]), Color("6a4c2a"))
 			c.draw_line(p + Vector2(0, -13), p + Vector2(3, -19), Color("6a4c2a"), 2.5, true)
 		"marble":
-			c.draw_circle(p, 13.0, Color("2f6f9a"))
-			c.draw_circle(p + Vector2(-1, -1), 11.0, Color("69b7d8"))
+			c.draw_circle(p, 13.0, Color("2f6f9a"), true, -1.0, true)
+			c.draw_circle(p + Vector2(-1, -1), 11.0, Color("69b7d8"), true, -1.0, true)
 			c.draw_arc(p + Vector2(3, 5), 9.0, PI * 1.05, PI * 1.75, 12, Color("ffd27a"), 3.5, true)
-			c.draw_circle(p + Vector2(-5, -5), 2.8, Color(1, 1, 1, 0.9))
+			c.draw_circle(p + Vector2(-5, -5), 2.8, Color(1, 1, 1, 0.9), true, -1.0, true)
 		"whistle":
 			c.draw_line(p + Vector2(-19, 8), p + Vector2(19, -8), Color("6e7a86"), 9.0, true)
 			c.draw_line(p + Vector2(-18, 6), p + Vector2(18, -9), Color("cfd9e2"), 5.0, true)
 			for k in 5:
-				c.draw_circle(p + Vector2(-6 + k * 5.2, 2.4 - k * 2.2), 1.7, ink)
+				c.draw_circle(p + Vector2(-6 + k * 5.2, 2.4 - k * 2.2), 1.7, ink, true, -1.0, true)
 		"stamp":
 			c.draw_rect(Rect2(p.x - 12, p.y - 14, 24, 28), Color("f4efe2"))
 			for k in 5:
 				for s in [-12.0, 12.0]:
-					c.draw_circle(p + Vector2(s, -12 + k * 6), 1.7, Color("aeb8c6"))
+					c.draw_circle(p + Vector2(s, -12 + k * 6), 1.7, Color("aeb8c6"), true, -1.0, true)
 			c.draw_rect(Rect2(p.x - 8, p.y - 10, 16, 20), Color("3f8f7a"))
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-8, 10), p + Vector2(-1, -3), p + Vector2(3, 3), p + Vector2(5, 0), p + Vector2(8, 10)]), Color("e8f4ea"))
 		"jam":
@@ -2417,17 +2416,17 @@ func _y_thing(c: CanvasItem, id: String, p: Vector2) -> void:
 			c.draw_rect(Rect2(p.x - 9, p.y - 1, 18, 9), Color("f4efe2"))
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-12, -8), p + Vector2(-9, -15), p + Vector2(9, -15), p + Vector2(12, -8)]), Color("e7e2f2"))
 			for k in 4:
-				c.draw_line(p + Vector2(-8 + k * 5, -15), p + Vector2(-9 + k * 6, -8), Color("c2506a"), 1.5)
+				c.draw_line(p + Vector2(-8 + k * 5, -15), p + Vector2(-9 + k * 6, -8), Color("c2506a"), 1.5, true)
 		"bell":
-			c.draw_circle(p + Vector2(0, 11), 3.5, Color("7a5a1c"))
+			c.draw_circle(p + Vector2(0, 11), 3.5, Color("7a5a1c"), true, -1.0, true)
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 9), p + Vector2(-9, 2), p + Vector2(-7, -8), p + Vector2(0, -13), p + Vector2(7, -8), p + Vector2(9, 2), p + Vector2(13, 9)]), Color("d8ae4e"))
 			c.draw_line(p + Vector2(-5, -6), p + Vector2(-7, 5), Color("fff0b8"), 2.5, true)
 			c.draw_arc(p + Vector2(0, -15), 3.5, 0, TAU, 12, Color("8a6520"), 2.0, true)
 		"key":
 			c.draw_arc(p + Vector2(-10, 0), 7.0, 0, TAU, 20, Color("4c545e"), 4.5, true)
 			c.draw_line(p + Vector2(-3, 0), p + Vector2(18, 0), Color("4c545e"), 4.0, true)
-			c.draw_line(p + Vector2(12, 0), p + Vector2(12, 8), Color("4c545e"), 4.0)
-			c.draw_line(p + Vector2(17, 0), p + Vector2(17, 6), Color("4c545e"), 3.0)
+			c.draw_line(p + Vector2(12, 0), p + Vector2(12, 8), Color("4c545e"), 4.0, true)
+			c.draw_line(p + Vector2(17, 0), p + Vector2(17, 6), Color("4c545e"), 3.0, true)
 			c.draw_arc(p + Vector2(-10, 0), 7.0, PI, PI * 1.5, 8, Color("93a0ae"), 2.0, true)
 		"feather":
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 12), p + Vector2(-9, -1), p + Vector2(3, -13), p + Vector2(17, -16), p + Vector2(12, -3), p + Vector2(0, 8)]), Color("4d6fb4"))
@@ -2447,18 +2446,18 @@ func _y_thing(c: CanvasItem, id: String, p: Vector2) -> void:
 			c.draw_line(p + Vector2(-15, 7), p + Vector2(8, -7), Color("f7d374"), 2.0, true)
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(7, -9), p + Vector2(18, -10.5), p + Vector2(11, -2)]), Color("ecd6ae"))
 			c.draw_line(p + Vector2(15, -9), p + Vector2(18, -10.5), ink, 2.5, true)
-			c.draw_circle(p + Vector2(-16, 9.5), 3.6, Color("8a5a3a"))
+			c.draw_circle(p + Vector2(-16, 9.5), 3.6, Color("8a5a3a"), true, -1.0, true)
 		"photo":
 			c.draw_set_transform(p, 0.08, Vector2.ONE)
 			c.draw_rect(Rect2(-15, -16, 30, 33), Color("f7f5ee"))
 			c.draw_rect(Rect2(-12, -13, 24, 22), Color("8fb7cf"))
-			c.draw_circle(Vector2(0, 0), 7.0, Color("8a5a34"))
+			c.draw_circle(Vector2(0, 0), 7.0, Color("8a5a34"), true, -1.0, true)
 			c.draw_colored_polygon(PackedVector2Array([Vector2(-6, -4), Vector2(-10, 4), Vector2(-6, 4)]), Color("5e3a20"))
 			c.draw_colored_polygon(PackedVector2Array([Vector2(6, -4), Vector2(10, 4), Vector2(6, 4)]), Color("5e3a20"))
-			c.draw_circle(Vector2(0, 3), 3.6, Color("d8b088"))
-			c.draw_circle(Vector2(0, 1.5), 1.5, ink)
-			c.draw_circle(Vector2(-3, -2), 1.1, ink)
-			c.draw_circle(Vector2(3, -2), 1.1, ink)
+			c.draw_circle(Vector2(0, 3), 3.6, Color("d8b088"), true, -1.0, true)
+			c.draw_circle(Vector2(0, 1.5), 1.5, ink, true, -1.0, true)
+			c.draw_circle(Vector2(-3, -2), 1.1, ink, true, -1.0, true)
+			c.draw_circle(Vector2(3, -2), 1.1, ink, true, -1.0, true)
 			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"string":
 			var loop := PackedVector2Array()
@@ -2472,10 +2471,10 @@ func _y_thing(c: CanvasItem, id: String, p: Vector2) -> void:
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-8, 10), p + Vector2(-6, -8), p + Vector2(-2, -11), p + Vector2(-1, 10)]), Color("d3dce6"))
 			for j in 3:
 				for k in 4:
-					c.draw_circle(p + Vector2(-5 + k * 3.6, -6 + j * 5), 1.0, Color("55606e"))
+					c.draw_circle(p + Vector2(-5 + k * 3.6, -6 + j * 5), 1.0, Color("55606e"), true, -1.0, true)
 			c.draw_line(p + Vector2(-12, 13), p + Vector2(12, 13), Color("5d6875"), 3.0, true)
 		"boat":
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, 4), p + Vector2(0, -15), p + Vector2(9, 4)]), Color("d5dce8"))
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, 4), p + Vector2(0, -15), p + Vector2(9, 4)]), Color("aebace"))
 			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-20, -2), p + Vector2(0, 5), p + Vector2(20, -2), p + Vector2(12, 13), p + Vector2(-12, 13)]), Color("f5f7fb"))
-			c.draw_line(p + Vector2(0, 5), p + Vector2(0, 13), Color("aebace"), 1.0)
+			c.draw_line(p + Vector2(0, 5), p + Vector2(0, 13), Color("aebace"), 1.0, true)

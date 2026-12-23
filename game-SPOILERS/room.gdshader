@@ -66,5 +66,9 @@ void fragment() {
 		float blue = smoothstep(0.02, 0.16, max(col.g, col.b) - col.r);
 		col.rgb += vec3(0.55, 0.95, 0.90) * caustic(at, TIME) * wet * blue * mix(0.10, 0.20, calm);
 	}
+	// the painting's outer edge melts into the dark round it instead of stopping at a line
+	vec2 rim = min(at, vec2(576.0, 384.0) - at);
+	float edge = smoothstep(0.0, 11.0, min(rim.x, rim.y));
+	col.rgb = mix(vec3(0.04, 0.03, 0.09), col.rgb, edge);
 	COLOR = col;
 }

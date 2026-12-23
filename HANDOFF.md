@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (visual polish, 1.20.0)
+- Changed: a look at every screen, in the current art style. Walking sheets in `hd/figs` are now 768 px wide (`_fig` and `_sheet_scale` in `main.gd` draw them; anything that draws a figure should use `_fig`). Edges of decks, paving and pools are drawn by `ground.gdshader`. Panels, buttons and button rows go through `_panel`, `_box` and `_btns` in `main.gd`. Eight rooms were rendered again with more in them. Scripts are in `art/results/polish-SPOILERS/`.
+- Tests: 31 suites, and older saves played to the end.
+- Next: nothing waiting.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (doors that open, 1.19.1)
 - Changed: whole games played with real controller input found nine doors that rarely opened, doorways that caught the player's shoulder, strollers who pushed the player, and a stale answer when Quill was asked for a hint in conversation (the answer is now made in `_goto` in `main.gd`; the hint button uses `_hint_now`). A few story lines now depend on what has been done.
 - Tests: 31 suites, one of them new (`test_doors`: every door, walked into from the middle and from the side). New tool `tests/hands.tscn`: plays the whole game with only the stick and buttons, saves and reloads as it goes, and can write the script it met and take pictures (settings are at the top of `hands.gd`).

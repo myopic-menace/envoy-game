@@ -232,7 +232,7 @@ func _t() -> void:
 	ok(_suit_sheet() == "suit_moonstone", "negative old colour falls back")
 	for sd in SUIT_DESIGNS:
 		look["suit_d"] = sd[1]
-		ok(_suit_sheet() == sd[1] and _char(sd[1]).get_width() == 384, "design %s has its sheet" % sd[0])
+		ok(_suit_sheet() == sd[1] and _char(sd[1]).get_width() == 768, "design %s has its sheet" % sd[0])
 	look["suit_d"] = "suit_juniper"
 	play_at(0, 30.0, "sedge")
 	_save()

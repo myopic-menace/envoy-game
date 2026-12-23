@@ -624,6 +624,8 @@ func _lay_ground() -> void:
 	var used: Array[String] = []
 	var kinds := PackedFloat32Array()
 	kinds.resize(8)
+	var rise := PackedFloat32Array()
+	rise.resize(8)
 	var img := Image.create(w, h, false, Image.FORMAT_R8)
 	for ty in h:
 		for tx in w:
@@ -634,9 +636,11 @@ func _lay_ground() -> void:
 				used.append(ch)
 				ground_mat.set_shader_parameter("g%d" % n, _img(GT[ch]))
 				kinds[n] = 1.0 if ch in BUILT_GROUND else (2.0 if ch in WATER_GROUND else (3.0 if ch == "L" else 0.0))
+				rise[n] = 1.0 if ch in "bDWC6" else (2.0 if ch in "tmp7" else (3.0 if ch == "w" else 0.0))
 			img.set_pixel(tx, ty, Color8(n, 0, 0))
 	ground_mat.set_shader_parameter("tiles", ImageTexture.create_from_image(img))
 	ground_mat.set_shader_parameter("kind", kinds)
+	ground_mat.set_shader_parameter("rise", rise)
 	ground_mat.set_shader_parameter("dims", Vector2i(w, h))
 	ground_mat.set_shader_parameter("still", 1.0 if fx_off or _c("flash") == 0 else 0.0)
 	ground.polygon = PackedVector2Array([Vector2.ZERO, Vector2(w * TS, 0), Vector2(w * TS, h * TS), Vector2(0, h * TS)])
@@ -1287,7 +1291,7 @@ func _d_options(c: CanvasItem) -> void:
 	for i in SET_PAGES.size():
 		var w: float = font.get_string_size(SET_PAGES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
 		if i == set_page:
-			c.draw_rect(Rect2(x, 60, w, 24), C_AMBER)
+			_box(c, Rect2(x, 60, w, 24), C_AMBER)
 		_txt(c, Vector2(x + 11, 77), SET_PAGES[i], 14, C_INK if i == set_page else C_DIM)
 		x += w + 8
 	_txt(c, Vector2(x + 6, 77), _gl("R1"), 12, C_DIM)
@@ -1314,10 +1318,7 @@ func _d_options(c: CanvasItem) -> void:
 			var opts: Array = row[2]
 			var lab: String = opts[clampi(_c(key), 0, opts.size() - 1)]
 			c.draw_string(font, Vector2(330, y), ("<  %s  >" % lab) if sel else lab, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, C_TEXT if sel else C_DIM)
-	var bx := 190.0
-	bx += _btn(c, Vector2(bx, 384), "A", "Change")
-	bx += _btn(c, Vector2(bx, 384), "B", "Back")
-	_txt(c, Vector2(bx, 389), "%s / %s: page" % [_gl("L1"), _gl("R1")], 13, C_DIM)
+	_btns(c, 384, [["A", "Change"], ["B", "Back"]], "%s / %s: page" % [_gl("L1"), _gl("R1")])
 
 func _u_info() -> void:
 	if info_action.is_valid() and _just("ok"):
@@ -1346,10 +1347,7 @@ func _d_info(c: CanvasItem) -> void:
 			_ctxt(c, 100 + i * 23, ln, 14, C_TEXT)
 	if info_msg != "":
 		_ctxt(c, 364, info_msg, 12, C_TEAL)
-	var bx := 250.0
-	if info_action.is_valid():
-		bx += _btn(c, Vector2(bx, 384), "A", "Save report")
-	_btn(c, Vector2(bx, 384), "B", "Back")
+	_btns(c, 384, ([["A", "Save report"]] if info_action.is_valid() else []) + [["B", "Back"]])
 
 func _title_items() -> Array:
 	if sim_build:
@@ -1950,11 +1948,22 @@ func _gch(x: int, y: int) -> String:
 func _walk_sheet_is_outfit(t: Texture2D) -> bool:
 	return t.resource_path.get_file().begins_with("outfit_")
 
+# Sheets are painted at two texels to the unit. Everything below counts in units: a
+# cell is 96 wide, and 96 or 128 high.
+func _sheet_scale(t: Texture2D) -> float:
+	return t.get_width() / 384.0
+
 func _walk_sheet_cell(t: Texture2D) -> float:
-	return 96.0 if _walk_sheet_is_outfit(t) or t.get_height() <= 192 else t.get_height() / 2.0
+	var h := t.get_height() / _sheet_scale(t)
+	return 96.0 if _walk_sheet_is_outfit(t) or h <= 192.0 else h / 2.0
+
+# One figure from a walking sheet: src is in units.
+func _fig(c: CanvasItem, t: Texture2D, dst: Rect2, src: Rect2, col := Color.WHITE) -> void:
+	var s := _sheet_scale(t)
+	c.draw_texture_rect_region(t, dst, Rect2(src.position * s, src.size * s), col)
 
 func _walk_sheet_row(t: Texture2D, fr: int) -> int:
-	if fr == 3 and _walk_sheet_is_outfit(t) and t.get_height() == 288:
+	if fr == 3 and _walk_sheet_is_outfit(t) and t.get_height() / _sheet_scale(t) == 288.0:
 		return 2
 	return fr % 2
 
@@ -1977,7 +1986,7 @@ func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int
 	# Leave the shared standing sheets and the scene's interaction anchors alone.
 	if map_id == "hearing" and t.resource_path.get_file() in ["hale.png", "okonkwo.png", "lindqvist.png"]:
 		var scale := CH * _cs() / 96.0
-		c.draw_texture_rect_region(t, Rect2(pos.x - 48.0 * scale, pos.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
+		_fig(c, t, Rect2(pos.x - 48.0 * scale, pos.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
 		return
 
 	var k: float = _cs()
@@ -1988,7 +1997,8 @@ func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int
 		return
 	c.draw_set_transform(pos + Vector2(0, -2), 0.0, Vector2(k, 0.38 * k))
 	var size := _fig_size(t)
-	c.draw_circle(Vector2.ZERO, 9.0 * size, Color(0.05, 0.08, 0.2, 0.26))
+	for i in 4:
+		c.draw_circle(Vector2.ZERO, (12.0 - 2.2 * i) * size, Color(0.04, 0.05, 0.14, 0.10), true, -1.0, true)
 	var col: int = { "d": 0, "l": 1, "r": 2, "u": 3 }.get(face, 0)
 	var row := _walk_sheet_row(t, fr)
 	var flip := _walk_sheet_mirrored(t, face, fr)
@@ -2005,48 +2015,22 @@ func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int
 	c.draw_set_transform(pos + Vector2(0, bob), 0.0, Vector2(-k if flip else k, k * breathe) * size)
 	# A soft dark edge, so that nobody pale is lost against pale ground.
 	for off in [Vector2(-0.8, 0), Vector2(0.8, 0), Vector2(0, -0.8), Vector2(0, 0.6)]:
-		c.draw_texture_rect_region(t, Rect2(-CH / 2 + off.x, -hh + 2 + off.y, CH, hh), src, Color(0.04, 0.03, 0.10, 0.34))
-	c.draw_texture_rect_region(t, Rect2(-CH / 2, -hh + 2, CH, hh), src, life.tint(pos))
+		_fig(c, t, Rect2(-CH / 2 + off.x, -hh + 2 + off.y, CH, hh), src, Color(0.04, 0.03, 0.10, 0.34))
+	_fig(c, t, Rect2(-CH / 2, -hh + 2, CH, hh), src, life.tint(pos))
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+# A carpet's woven border. Decks, paving and pools get their edges in ground.gdshader.
 func _edge(c: CanvasItem, tx: int, ty: int, ch: String) -> void:
-
-	var px := tx * TS
-	var py := ty * TS
-	for sd in [[0, -1], [0, 1], [-1, 0], [1, 0]]:
-		var o: String = _gch(tx + sd[0], ty + sd[1])
-		if o == ch:
-			continue
-		var wd := 2.0
-		var col := Color("4a3a2a")
-		if ch == "t":
-			if o == "b":
-				continue
-			col = Color("3f4a40")
-		elif ch == "6":
-			wd = 3.0
-			col = Color(0.12, 0.08, 0.06, 0.55)
-		elif ch == "C":
-			wd = 3.0
-			col = Color(0.1, 0.12, 0.16, 0.55)
-		elif ch == "I":
-			col = Color("d8b877")
-		elif ch == "r" or ch == "c" or ch == "H":
-			if o == "b":
-				if sd[1] == -1:
-					c.draw_rect(Rect2(px, py, TS, 5.0), Color(0.02, 0.06, 0.08, 0.34))
-				continue
-			if not (o in BUILT_GROUND):
-				continue
-			col = Color(0.86, 0.96, 0.92, 0.3)
-		var r := Rect2(px, py, TS, wd)
-		if sd[1] == 1:
-			r = Rect2(px, py + TS - wd, TS, wd)
-		elif sd[0] == -1:
-			r = Rect2(px, py, wd, TS)
-		elif sd[0] == 1:
-			r = Rect2(px + TS - wd, py, wd, TS)
-		c.draw_rect(r, col)
+	var at := Vector2(tx, ty) * TS
+	var col := Color("d8b877")
+	if _gch(tx, ty - 1) != ch:
+		c.draw_rect(Rect2(at, Vector2(TS, 2.0)), col)
+	if _gch(tx, ty + 1) != ch:
+		c.draw_rect(Rect2(at + Vector2(0, TS - 2.0), Vector2(TS, 2.0)), col)
+	if _gch(tx - 1, ty) != ch:
+		c.draw_rect(Rect2(at, Vector2(2.0, TS)), col)
+	if _gch(tx + 1, ty) != ch:
+		c.draw_rect(Rect2(at + Vector2(TS - 2.0, 0), Vector2(2.0, TS)), col)
 
 func draw_world(c: CanvasItem) -> void:
 	var cam := _cam()
@@ -2063,19 +2047,17 @@ func draw_world(c: CanvasItem) -> void:
 		for ty in range(y0, y1):
 			for tx in range(x0, x1):
 				var ch2: String = _gch(tx, ty)
-				if not (ch2 in "mpwg"):
-					if ch2 in "btrcDWIHC6":
+				if not (ch2 in "wg"):
+					if ch2 == "I":
 						_edge(c, tx, ty, ch2)
 					continue
 				var px := tx * TS
 				var py := ty * TS
 				var wd := 3.0 if ch2 == "w" else 2.0
-				var col := Color("efe3cc") if (ch2 == "w" or ch2 == "g") else Color("d8b877")
+				var col := Color("efe3cc")
 				for sd in [[0, -1], [0, 1], [-1, 0], [1, 0]]:
 					var o: String = _gch(tx + sd[0], ty + sd[1])
-					if o == ch2 or (ch2 in "mp" and o in "mp"):
-						continue
-					if (ch2 in "mp") and (o == "w" or o == "g"):
+					if o == ch2:
 						continue
 					var r := Rect2(px, py, TS, wd)
 					if sd[1] == 1:
@@ -2085,17 +2067,16 @@ func draw_world(c: CanvasItem) -> void:
 					elif sd[0] == 1:
 						r = Rect2(px + TS - wd, py, wd, TS)
 					c.draw_rect(r, col)
-					if ch2 == "w" or ch2 == "g":
-						var r2 := r
-						if sd[1] != 0:
-							r2.size.y = 1.0
-							if sd[1] == -1:
-								r2.position.y += wd - 1.0
-						else:
-							r2.size.x = 1.0
-							if sd[0] == -1:
-								r2.position.x += wd - 1.0
-						c.draw_rect(r2, Color("c9a561"))
+					var r2 := r
+					if sd[1] != 0:
+						r2.size.y = 1.0
+						if sd[1] == -1:
+							r2.position.y += wd - 1.0
+					else:
+						r2.size.x = 1.0
+						if sd[0] == -1:
+							r2.position.x += wd - 1.0
+					c.draw_rect(r2, Color("c9a561"))
 	life.under(c)
 	var list := []
 	for sp in M["sprites"]:
@@ -2159,7 +2140,7 @@ func draw_world(c: CanvasItem) -> void:
 				# front idle frame's upper body only and anchor its crop to the desk.
 				var scale := CH * _cs() / 96.0
 				var seat: Vector2 = it[3]
-				c.draw_texture_rect_region(it[2], Rect2(seat.x - 48.0 * scale, seat.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
+				_fig(c, it[2], Rect2(seat.x - 48.0 * scale, seat.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
 			"quill": _draw_quill(c, it[2])
 	life.over(c)
 	if map_id == "campus":
@@ -2168,7 +2149,7 @@ func draw_world(c: CanvasItem) -> void:
 		for m in motes:
 			var mx: float = fposmod(m[0] * 2.0 + time * (6.0 + m[2] * 9.0), 640.0)
 			var my: float = fposmod(m[1] * 2.0 + sin(time * 0.6 + m[0]) * 9.0 - time * 3.0, 400.0)
-			c.draw_circle(Vector2(cam.x + mx, cam.y + my), 1.0 + m[2], Color(1, 1, 0.85, 0.22 + 0.25 * m[2]))
+			c.draw_circle(Vector2(cam.x + mx, cam.y + my), 1.0 + m[2], Color(1, 1, 0.85, 0.22 + 0.25 * m[2]), true, -1.0, true)
 	if _quill_along():
 		_draw_quill(c, qpos + Vector2(0, sin(time * 3.0) * 2.0))
 	_draw_world_fx(c, cam)
@@ -2255,8 +2236,8 @@ func _d_aside(c: CanvasItem) -> void:
 	var x := clampf(at.x - w * 0.5, 8.0, 632.0 - w)
 	var y := at.y - h if up else minf(at.y + 104.0, 330.0 - h)
 	var r := Rect2(x, y, w, h)
-	c.draw_rect(r, Color(0.07, 0.1, 0.17, 0.92 * a))
-	c.draw_rect(r, Color(C_LINE, a), false, 1.5)
+	_box(c, r.grow(1.0), Color(C_LINE, snappedf(a, 0.05)), 8)
+	_box(c, r, Color(0.07, 0.1, 0.17, snappedf(a, 0.05)), 7)
 	if up:
 		var tx := clampf(at.x, r.position.x + 12.0, r.end.x - 12.0)
 		c.draw_colored_polygon(PackedVector2Array([Vector2(tx - 6.0, r.end.y - 0.5), Vector2(tx + 6.0, r.end.y - 0.5), Vector2(tx, r.end.y + 7.0)]), Color(C_LINE, a))
@@ -2269,9 +2250,9 @@ func _cs() -> float:
 
 func _draw_quill(c: CanvasItem, p: Vector2) -> void:
 	var k: float = _cs()
-	c.draw_circle(p + Vector2(0, 8), 11.0 * k, Color(0.5, 0.95, 0.9, 0.12))
+	c.draw_circle(p + Vector2(0, 8), 11.0 * k, Color(0.5, 0.95, 0.9, 0.12), true, -1.0, true)
 	var col: int = { "d": 0, "l": 1, "r": 2, "u": 3 }.get(facing, 0)
-	c.draw_texture_rect_region(_char("quill"), Rect2(p.x - 24 * k, p.y - 28 * k - (k - 1.0) * 8.0, 48 * k, 48 * k), Rect2(col * 96, (96 if walk_t > 0.0 else 0), 96, 96))
+	_fig(c, _char("quill"), Rect2(p.x - 24 * k, p.y - 28 * k - (k - 1.0) * 8.0, 48 * k, 48 * k), Rect2(col * 96, (96 if walk_t > 0.0 else 0), 96, 96))
 
 
 
@@ -2314,18 +2295,61 @@ func _fit_lines(f: Font, s: String, w: float, size: int) -> PackedStringArray:
 func _wrap(c: CanvasItem, pos: Vector2, w: float, s: String, size: int = 15, col: Color = C_TEXT) -> void:
 	c.draw_multiline_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, w, size, -1, col)
 
+const PANEL_R := 7.0
+var boxes: Dictionary = { }
+
+# A filled shape with rounded corners. Styles are kept by corner; the colour is set as it's drawn.
+func _box(c: CanvasItem, r: Rect2, col: Color, radius := 5) -> void:
+	var sb: StyleBoxFlat = boxes.get(col)
+	if sb == null:
+		if boxes.size() > 300:
+			boxes.clear()
+		sb = StyleBoxFlat.new()
+		sb.bg_color = col
+		sb.anti_aliasing_size = 0.5
+		boxes[col] = sb
+	sb.set_corner_radius_all(radius)
+	c.draw_style_box(sb, r)
+
 # Light from above, fading out by the foot of the panel.
 func _sheen(c: CanvasItem, r: Rect2, a: float) -> void:
-	var top := Color(0.14, 0.21, 0.29, a)
-	var foot := Color(top, 0.0)
-	c.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]),
-		PackedColorArray([top, top, foot, foot]))
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in 7:
+		var q := PI + i * PI / 12.0
+		pts.append(r.position + Vector2(PANEL_R, PANEL_R) + Vector2.from_angle(q) * (PANEL_R - 0.5))
+	for i in 7:
+		var q := PI * 1.5 + i * PI / 12.0
+		pts.append(Vector2(r.end.x - PANEL_R, r.position.y + PANEL_R) + Vector2.from_angle(q) * (PANEL_R - 0.5))
+	pts.append(Vector2(r.end.x - 0.5, r.end.y - PANEL_R))
+	pts.append(Vector2(r.position.x + 0.5, r.end.y - PANEL_R))
+	for p in pts:
+		cols.append(Color(0.14, 0.21, 0.29, a * clampf(1.0 - (p.y - r.position.y) / maxf(1.0, r.size.y - PANEL_R), 0.0, 1.0)))
+	c.draw_polygon(pts, cols)
+
+var frame_sb: StyleBoxFlat
+var frame_fill: StyleBoxFlat
 
 func _panel(c: CanvasItem, r: Rect2) -> void:
-	c.draw_rect(r, C_BG)
-	_sheen(c, r, 0.32)
-	c.draw_rect(r, C_LINE, false, 2.0)
-	c.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1.5), Color(C_AMBER, 0.55))
+	_panel_a(c, r, C_BG.a)
+
+func _panel_a(c: CanvasItem, r: Rect2, a: float) -> void:
+	if frame_sb == null:
+		frame_fill = StyleBoxFlat.new()
+		frame_fill.set_corner_radius_all(int(PANEL_R))
+		frame_fill.shadow_size = 9
+		frame_fill.shadow_offset = Vector2(0, 3)
+		frame_sb = StyleBoxFlat.new()
+		frame_sb.draw_center = false
+		frame_sb.border_color = C_LINE
+		frame_sb.set_border_width_all(2)
+		frame_sb.set_corner_radius_all(int(PANEL_R))
+	frame_fill.bg_color = Color(C_BG, a)
+	frame_fill.shadow_color = Color(0.01, 0.01, 0.05, 0.36 * a)
+	c.draw_style_box(frame_fill, r)
+	_sheen(c, r, 0.32 * a)
+	c.draw_style_box(frame_sb, r)
+	c.draw_rect(Rect2(r.position.x + PANEL_R, r.position.y, r.size.x - PANEL_R * 2.0, 1.5), Color(C_AMBER, 0.55))
 
 func _scene(c: CanvasItem, n: String, dim: float = 0.0) -> void:
 	n = _scene_name(n)
@@ -2335,14 +2359,49 @@ func _scene(c: CanvasItem, n: String, dim: float = 0.0) -> void:
 	if dim > 0.0:
 		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.08, 0.16, dim))
 
+# A row of buttons and what they do, centred on x. A tail is a plain word or two after them.
+func _btns(c: CanvasItem, y: float, keys: Array, tail := "", x := 320.0) -> void:
+	var at := x - _btns_w(keys, tail) / 2.0 + 9.0
+	for k in keys:
+		at += _btn(c, Vector2(at, y), k[0], k[1])
+	if tail != "":
+		_txt(c, Vector2(at - 5.0, y + 5.0), tail, 13, C_DIM)
+
+func _btns_w(keys: Array, tail := "") -> float:
+	var w := 0.0
+	for k in keys:
+		w += font.get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		w += _key_w(k[0]) + 12.0 if kb_mode else 30.0
+	if tail != "":
+		return w + 4.0 + font.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	return w - 7.0
+
+func _btn_key(letter: String) -> String:
+	return str({ "A": "Enter", "B": "Esc", "X": "C", "Y": "H", "<>": "< >" }.get(letter, letter))
+
+func _key_w(letter: String) -> float:
+	return maxf(18.0, font.get_string_size(_btn_key(letter), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0)
+
+# The bright line round whatever is chosen.
+func _ring(c: CanvasItem, r: Rect2, width := 2) -> void:
+	if ring_sb == null:
+		ring_sb = StyleBoxFlat.new()
+		ring_sb.draw_center = false
+		ring_sb.border_color = C_AMBER
+		ring_sb.set_corner_radius_all(int(PANEL_R))
+	ring_sb.set_border_width_all(width)
+	c.draw_style_box(ring_sb, r)
+
+var ring_sb: StyleBoxFlat
+
 func _btn(c: CanvasItem, pos: Vector2, letter: String, label: String) -> float:
 	if kb_mode:
 
-		var key: String = str({ "A": "Enter", "B": "Esc", "X": "C", "Y": "H", "<>": "< >" }.get(letter, letter))
-		var kw: float = maxf(18.0, font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0)
+		var key := _btn_key(letter)
+		var kw := _key_w(letter)
 		var kr := Rect2(pos.x - 9.0, pos.y - 9.0, kw, 18.0)
-		c.draw_rect(kr, C_AMBER)
-		c.draw_rect(Rect2(kr.position.x, kr.end.y - 2.0, kw, 2.0), Color(C_INK, 0.35))
+		_box(c, Rect2(kr.position + Vector2(0, 1.5), kr.size), C_AMBER.darkened(0.45), 4)
+		_box(c, kr, C_AMBER, 4)
 		c.draw_string(font, Vector2(kr.position.x, pos.y + 4.0), key, HORIZONTAL_ALIGNMENT_CENTER, kw, 11, C_INK)
 		_txt(c, Vector2(kr.end.x + 5.0, pos.y + 5.0), label, 13, C_TEXT)
 		return kw + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0
@@ -2353,14 +2412,14 @@ func _btn(c: CanvasItem, pos: Vector2, letter: String, label: String) -> float:
 			l = "B" if l == "A" else "A"
 		if _c("glyph") == 2:
 			l = str({ "A": "B", "B": "A", "X": "Y", "Y": "X" } [l])
-	c.draw_circle(pos, 9.0, C_AMBER)
+	c.draw_circle(pos, 9.0, C_AMBER, true, -1.0, true)
 	if face and _c("glyph") == 1:
 		match l:
 			"A":
-				c.draw_line(pos + Vector2(-4, -4), pos + Vector2(4, 4), C_INK, 2.0)
-				c.draw_line(pos + Vector2(-4, 4), pos + Vector2(4, -4), C_INK, 2.0)
+				c.draw_line(pos + Vector2(-4, -4), pos + Vector2(4, 4), C_INK, 2.0, true)
+				c.draw_line(pos + Vector2(-4, 4), pos + Vector2(4, -4), C_INK, 2.0, true)
 			"B":
-				c.draw_arc(pos, 4.5, 0, TAU, 16, C_INK, 2.0)
+				c.draw_arc(pos, 4.5, 0, TAU, 16, C_INK, 2.0, true)
 			"X":
 				c.draw_rect(Rect2(pos - Vector2(4, 4), Vector2(8, 8)), C_INK, false, 2.0)
 			"Y":
@@ -2453,7 +2512,7 @@ func _d_title(c: CanvasItem) -> void:
 			var m: Array = motes[i]
 			var mx: float = fposmod(float(m[0]) * 2.0 + time * (7.0 + float(m[2]) * 10.0), 660.0) - 10.0
 			var my: float = fposmod(float(m[1]) * 2.0 + time * (5.0 + float(m[2]) * 6.0) + sin(time * 0.8 + i) * 8.0, 400.0)
-			c.draw_circle(Vector2(mx, my), 1.2 + float(m[2]), Color(1.0, 0.93, 0.97, 0.35))
+			c.draw_circle(Vector2(mx, my), 1.2 + float(m[2]), Color(1.0, 0.93, 0.97, 0.35), true, -1.0, true)
 	var items := _title_items()
 	if title_shade == null:
 		var g := Gradient.new()
@@ -2479,7 +2538,7 @@ func _d_title(c: CanvasItem) -> void:
 		var sel := i == menu_i
 		_hit(Rect2(210, 188 + i * 28, 220, 26), "menu", i)
 		_ctxt(c, 206 + i * 28, items[i], 18, Color(C_AMBER if sel else C_DIM, ta))
-	_btn(c, Vector2(292, 384), "A", "Select")
+	_btns(c, 384, [["A", "Select"]])
 	if kb_mode and not sim_build:
 		c.draw_rect(Rect2(0, 4, 640, 18), Color(0.05, 0.07, 0.14, 0.55))
 		_ctxt(c, 17, "Keyboard: arrows or WASD move  ·  Enter confirm  ·  Esc back or pause  ·  Shift run  ·  C Codex  ·  H hint  ·  M map  ·  L log", 10, C_DIM)
@@ -2526,9 +2585,9 @@ func _d_hud(c: CanvasItem) -> void:
 		c.draw_string(font, Vector2(480, 16), "Saved", HORIZONTAL_ALIGNMENT_RIGHT, 150, 12, Color(C_TEAL, clampf(saved_t, 0.0, 1.0) * 0.8))
 	if near != null:
 		var lab: String = near["e"].get("label", "Look")
-		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + (72.0 if kb_mode else 44.0)
-		c.draw_rect(Rect2(320 - w / 2, 340, w, 26), Color(0.07, 0.06, 0.14, 0.85))
-		_btn(c, Vector2(320 - w / 2 + 14, 353), "A", lab)
+		var w := _btns_w([["A", lab]])
+		_hud_pill(c, Rect2(320.0 - w / 2.0 - 12.0, 340, w + 24.0, 26))
+		_btns(c, 353, [["A", lab]])
 	_d_aside(c)
 	if banner_t > 0.0 and not sim_mode:
 		var ba := clampf(minf(banner_t / 0.9, (3.2 - banner_t) / 0.4), 0.0, 1.0)
@@ -2539,7 +2598,7 @@ func _d_hud(c: CanvasItem) -> void:
 		var sp: Vector2 = (obj["pos"] as Vector2) - _cam()
 		var pulse := 0.6 + 0.4 * sin(time * 4.0)
 		if Rect2(24, 40, 592, 320).has_point(sp):
-			c.draw_arc(sp, 17.0 + 2.0 * pulse, 0, TAU, 28, Color(C_TEAL, 0.25 + 0.4 * pulse), 2.0)
+			c.draw_arc(sp, 17.0 + 2.0 * pulse, 0, TAU, 28, Color(C_TEAL, 0.25 + 0.4 * pulse), 2.0, true)
 		else:
 			var ctr := Vector2(320, 200)
 			var dir := (sp - ctr).normalized()
@@ -2554,7 +2613,7 @@ func _d_hud(c: CanvasItem) -> void:
 			var pts := PackedVector2Array([ap + dir * 14.0, ap - dir * 8.0 + sd * 7.0, ap - dir * 3.0, ap - dir * 8.0 - sd * 7.0])
 			c.draw_colored_polygon(pts, Color(C_TEAL, 0.6 + 0.35 * pulse))
 			pts.append(pts[0])
-			c.draw_polyline(pts, Color(C_INK, 0.85), 1.5)
+			c.draw_polyline(pts, Color(C_INK, 0.85), 1.5, true)
 
 # The talk box rises into place when a conversation opens, the choices rise out
 # of the box, a new speaker's portrait fades over the last, and a painted scene
@@ -2662,12 +2721,12 @@ func _d_starmap(c: CanvasItem) -> void:
 	c.draw_texture_rect(_img("scene/space_transit.jpg"), Rect2(-20, -40, 1700, 1062), false, Color(0.55, 0.6, 0.85, 0.35))
 	for s in stars:
 		var tw: float = 0.35 + 0.35 * sin(time * (0.4 + s[2]) + s[0]) if not fx_off else 0.5
-		c.draw_circle(Vector2(s[0], s[1]), 0.5 + 0.6 * float(s[2]), Color(0.85, 0.9, 1.0, tw * 0.7))
+		c.draw_circle(Vector2(s[0], s[1]), 0.5 + 0.6 * float(s[2]), Color(0.85, 0.9, 1.0, tw * 0.7), true, -1.0, true)
 	var home := Vector2(float(STAR_AT["earth"][0]), float(STAR_AT["earth"][1]))
 	for days in [2, 5, 10, 25]:
 		# rings close up as they go out, so that the longest road still fits
 		var r := 100.0 * sqrt(float(days))
-		c.draw_arc(home, r, -1.2, 1.2, 64, Color(0.6, 0.7, 1.0, 0.12), 1.0)
+		c.draw_arc(home, r, -1.2, 1.2, 64, Color(0.6, 0.7, 1.0, 0.12), 1.0, true)
 		var up := asin(minf(142.0 / r, 0.98))
 		c.draw_string(font, home + Vector2(cos(up) * r + 5.0, -142.0), "%d days" % days, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(C_DIM, 0.6))
 	var offered := { }
@@ -2683,7 +2742,7 @@ func _d_starmap(c: CanvasItem) -> void:
 			var n := int(home.distance_to(to) / 9.0)
 			for k in n:
 				if k % 2 == 0:
-					c.draw_line(home.lerp(to, float(k) / n), home.lerp(to, float(k + 1) / n), Color(C_AMBER, 0.45), 1.0)
+					c.draw_line(home.lerp(to, float(k) / n), home.lerp(to, float(k + 1) / n), Color(C_AMBER, 0.45), 1.0, true)
 			var go := home.lerp(to, 0.12 + 0.7 * (0.5 if fx_off else fposmod(time * 0.18, 1.0)))
 			var d := (to - home).normalized()
 			var side := Vector2(-d.y, d.x)
@@ -2700,17 +2759,17 @@ func _d_starmap(c: CanvasItem) -> void:
 		if w == "went":
 			# no light: only a short row of places where there ought to be stars
 			for k in 9:
-				c.draw_circle(p + Vector2(k * 5.0 - 20.0, sin(k * 0.7) * 3.0), 2.2, Color(0.02, 0.02, 0.06, 0.95))
-				c.draw_arc(p + Vector2(k * 5.0 - 20.0, sin(k * 0.7) * 3.0), 2.4, 0, TAU, 10, Color(col, 0.7 if on else 0.35), 0.7)
+				c.draw_circle(p + Vector2(k * 5.0 - 20.0, sin(k * 0.7) * 3.0), 2.2, Color(0.02, 0.02, 0.06, 0.95), true, -1.0, true)
+				c.draw_arc(p + Vector2(k * 5.0 - 20.0, sin(k * 0.7) * 3.0), 2.4, 0, TAU, 10, Color(col, 0.7 if on else 0.35), 0.7, true)
 		else:
 			var g := 1.0 if here else 0.45
-			c.draw_circle(p, 13.0 + (4.0 * beatn if here else 0.0), Color(col, 0.07 * g))
-			c.draw_circle(p, 7.5, Color(col, 0.16 * g))
-			c.draw_circle(p, 3.6 if here else 2.6, Color(col.lerp(Color.WHITE, 0.45), 1.0 if here else 0.6))
+			c.draw_circle(p, 13.0 + (4.0 * beatn if here else 0.0), Color(col, 0.07 * g), true, -1.0, true)
+			c.draw_circle(p, 7.5, Color(col, 0.16 * g), true, -1.0, true)
+			c.draw_circle(p, 3.6 if here else 2.6, Color(col.lerp(Color.WHITE, 0.45), 1.0 if here else 0.6), true, -1.0, true)
 			if w == "tessera":
-				c.draw_arc(p, 8.0, 0, TAU, 28, Color(col, 0.6), 1.0)
+				c.draw_arc(p, 8.0, 0, TAU, 28, Color(col, 0.6), 1.0, true)
 		if on:
-			c.draw_arc(p, 17.0 + 1.5 * beatn, 0, TAU, 32, C_AMBER, 1.5)
+			c.draw_arc(p, 17.0 + 1.5 * beatn, 0, TAU, 32, C_AMBER, 1.5, true)
 		var name_s := str(WORLD_JNAMES[w][0])
 		if not done and w in ["quiet", "went", "clinker"]:
 			name_s = str({ "quiet": "No request", "clinker": "Someone knocking" }.get(w, "No light"))
@@ -2814,7 +2873,7 @@ func _d_dialog(c: CanvasItem) -> void:
 			if i == dsel:
 				var highlight := Rect2(r.position.x + 4, y, r.size.x - 8, rhi)
 				if paged:
-					c.draw_rect(highlight, Color(C_AMBER, 0.18))
+					_box(c, highlight, Color(C_AMBER, 0.18))
 				else:
 					_ebar(c, "choice" + dnode_id, highlight, Color(C_AMBER, 0.18))
 				_txt(c, Vector2(r.position.x + 12, y + rh - 7), ">", 15, C_AMBER)
@@ -2838,7 +2897,7 @@ func _d_dialog(c: CanvasItem) -> void:
 					continue
 				var nav := Rect2(r.position.x + 8 if dir == -1 else r.end.x - 96, line_y + 2, 88, 26)
 				_hit(nav, "choice-page", target)
-				c.draw_rect(nav, Color(C_AMBER, 0.12))
+				_box(c, nav, Color(C_AMBER, 0.12))
 				c.draw_string(font, nav.position + Vector2(0, 17), "Previous" if dir == -1 else "More", HORIZONTAL_ALIGNMENT_CENTER, nav.size.x, 12, C_AMBER)
 	elif dchars >= full.length():
 		if int(time * 2.5) % 2 == 0:
@@ -2872,7 +2931,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.19.1"
+const VERSION := "1.20.0"
 const SLOTS := 3
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -3242,7 +3301,7 @@ func _d_note(c: CanvasItem) -> void:
 		var a: float = clampf((note_t - i * 0.3) / 0.6, 0.0, 1.0) if not fx_off else 1.0
 		_ctxt(c, top + 46 + i * 24, str(note_lines[i]), 17 if i == 0 else 15, Color(C_AMBER if i == 0 else C_TEXT, a))
 	if note_t > 0.8:
-		_btn(c, Vector2(290, top + h + 24), "A", "Continue")
+		_btns(c, top + h + 24, [["A", "Continue"]])
 
 const MENU_ROWS := 9
 var menu_top := 0
@@ -3293,9 +3352,7 @@ func _d_menu(c: CanvasItem) -> void:
 	if menu_top + rows < n:
 		var yb := 70.0 + 30 + rows * 28 - 6
 		c.draw_colored_polygon(PackedVector2Array([Vector2(314, yb - 7), Vector2(326, yb - 7), Vector2(320, yb)]), C_DIM)
-	var bx := 250.0
-	bx += _btn(c, Vector2(bx, 384), "A", "Select")
-	_btn(c, Vector2(bx, 384), "B", "Back")
+	_btns(c, 384, [["A", "Select"], ["B", "Back"]])
 
 func _slot_path(i: int) -> String:
 	return "user://envoy_save.json" if i == 0 else "user://envoy_save_%d.json" % (i + 1)
@@ -3738,8 +3795,8 @@ func _d_saves(c: CanvasItem) -> void:
 		_hit(r, "slot", i)
 		_panel(c, r)
 		if sel:
-			c.draw_rect(r, Color(C_AMBER, 0.14))
-			c.draw_rect(r, C_AMBER, false, 2.0)
+			_box(c, r, Color(C_AMBER, 0.14), 7)
+			_ring(c, r)
 		var inf: Dictionary = saves_info[i] if i < saves_info.size() else { "ok": false }
 		_txt(c, Vector2(r.position.x + 14, r.position.y + 22), "Save %d" % (i + 1), 13, C_TEAL)
 		if not inf["ok"]:
@@ -3754,12 +3811,8 @@ func _d_saves(c: CanvasItem) -> void:
 			c.draw_string(font, Vector2(r.position.x + 330, r.position.y + 22), "Story finished", HORIZONTAL_ALIGNMENT_RIGHT, 156, 12, C_TEAL)
 	if saves_mode == "chapter":
 		_ctxt(c, 366, "A replay uses the outfit and field suit saved with that chapter.", 13, C_TEAL)
-	var bx := 110.0
-	bx += _btn(c, Vector2(bx, 384), "A", "Choose")
-	if saves_mode == "load" or saves_mode == "new":
-		bx += _btn(c, Vector2(bx, 384), "X", "Copy")
-		bx += _btn(c, Vector2(bx, 384), "Y", "Delete")
-	_btn(c, Vector2(bx, 384), "B", "Back")
+	var tidy := [["X", "Copy"], ["Y", "Delete"]] if saves_mode == "load" or saves_mode == "new" else []
+	_btns(c, 384, [["A", "Choose"]] + tidy + [["B", "Back"]])
 
 func _to_title() -> void:
 	menu_i = 0
@@ -4106,14 +4159,12 @@ func _d_jot(c: CanvasItem) -> void:
 	_ctxt(c, 128, "Leave a note", 20, C_TEXT)
 	_ctxt(c, 152, jot_kind, 14, C_AMBER)
 	_ctxt(c, 178, "The place, the last line and a picture of the screen are saved with it.", 12, C_DIM)
-	c.draw_rect(Rect2(114, 196, 412, 52), Color(1, 1, 1, 0.07))
+	_box(c, Rect2(114, 196, 412, 52), Color(1, 1, 1, 0.07))
 	if jot_text == "":
 		_txt(c, Vector2(124, 226), "Add a few words with a keyboard if you like (Steam + X on a Deck)", 12, C_DIM)
 	else:
 		_wrap(c, Vector2(124, 216), 392, jot_text + ("_" if int(time * 2.0) % 2 == 0 else ""), 13, C_TEXT)
-	var bx := 220.0
-	bx += _btn(c, Vector2(bx, 280), "A", "Save note")
-	_btn(c, Vector2(bx, 280), "B", "Cancel")
+	_btns(c, 280, [["A", "Save note"], ["B", "Cancel"]])
 
 func _held(a: String) -> bool:
 	return fx_phase == 0 and Input.is_action_pressed(a)
@@ -5142,7 +5193,7 @@ func _ebar(c: CanvasItem, key: String, r: Rect2, col: Color) -> void:
 	else:
 		y = lerpf(y, r.position.y, clampf(get_process_delta_time() * 26.0, 0.0, 1.0))
 	ease_y[key] = y
-	c.draw_rect(Rect2(r.position.x, y, r.size.x, r.size.y), col)
+	_box(c, Rect2(r.position.x, y, r.size.x, r.size.y), col)
 
 func _idle_life(_d: float) -> void:
 
@@ -5216,9 +5267,7 @@ func _d_log(c: CanvasItem) -> void:
 		_txt(c, Vector2(36, y + 13), who, 13, C_TEAL if who == "You" else C_AMBER)
 		_rich(c, Vector2(150, y), 440.0, str(e[1]), 99999, size, C_DIM if who == "" else C_TEXT)
 		i -= 1
-	var bx := 330.0
-	bx += _btn(c, Vector2(bx, 368), "<>", "Page")
-	_btn(c, Vector2(bx, 368), "B", "Close")
+	_btns(c, 368, [["<>", "Page"], ["B", "Close"]])
 
 func _gc(ch: String) -> Color:
 	if not gcol.has(ch):
@@ -5405,21 +5454,21 @@ func _d_map(c: CanvasItem) -> void:
 			c.draw_rect(Rect2(dp - Vector2(3, 3), Vector2(6, 6)), C_AMBER)
 	if not obj.is_empty():
 		var op: Vector2 = org + (obj["pos"] as Vector2) * sc
-		c.draw_arc(op, 6.0, 0, TAU, 16, C_TEAL, 2.0)
+		c.draw_arc(op, 6.0, 0, TAU, 16, C_TEAL, 2.0, true)
 	var pp := org + ppos * sc
-	c.draw_circle(pp, 4.5, Color(0.05, 0.08, 0.2, 0.9))
-	c.draw_circle(pp, 3.0, Color(1, 1, 1, 0.6 + 0.4 * sin(time * 5.0)))
+	c.draw_circle(pp, 4.5, Color(0.05, 0.08, 0.2, 0.9), true, -1.0, true)
+	c.draw_circle(pp, 3.0, Color(1, 1, 1, 0.6 + 0.4 * sin(time * 5.0)), true, -1.0, true)
 	_txt(c, Vector2(30, 374), "You", 12, C_TEXT)
-	c.draw_circle(Vector2(62, 370), 3.0, Color.WHITE)
+	c.draw_circle(Vector2(62, 370), 3.0, Color.WHITE, true, -1.0, true)
 	c.draw_rect(Rect2(84, 367, 6, 6), C_AMBER)
 	_txt(c, Vector2(96, 374), "Ways out", 12, C_DIM)
 	if _c("compass") == 1:
-		c.draw_arc(Vector2(166, 370), 5.0, 0, TAU, 14, C_TEAL, 2.0)
+		c.draw_arc(Vector2(166, 370), 5.0, 0, TAU, 14, C_TEAL, 2.0, true)
 		_txt(c, Vector2(178, 374), "Tracked mission", 12, C_DIM)
 	for tab in 2:
 		var tab_box := Rect2(420 + tab * 77, 22, 73, 24)
 		var active := map_exits_tab == (tab == 1)
-		c.draw_rect(tab_box, Color(C_AMBER, 0.18) if active else Color(1, 1, 1, 0.05))
+		_box(c, tab_box, Color(C_AMBER, 0.18) if active else Color(1, 1, 1, 0.05))
 		c.draw_string(font, tab_box.position + Vector2(0, 17), ["Travel", "Exits"][tab], HORIZONTAL_ALIGNMENT_CENTER, tab_box.size.x, 14, C_AMBER if active else C_DIM)
 		_hit(tab_box, "map-tab", tab)
 	_txt(c, Vector2(579, 39), "E" if kb_mode else "R1", 11, C_DIM)
@@ -5456,7 +5505,7 @@ func _d_map_exits(c: CanvasItem, org: Vector2, sc: float) -> void:
 		var row := Rect2(420, 54 + (i - first) * row_size, 194, row_size)
 		var selected := i == map_exit_i
 		if selected:
-			c.draw_rect(row, Color(C_AMBER, 0.18))
+			_box(c, row, Color(C_AMBER, 0.18))
 		_hit(row, "map-exit", i)
 		_txt(c, row.position + Vector2(6, 18), str(i + 1), 13, C_AMBER)
 		var labels := _fit_lines(font, str(map_exits[i]["label"]), 162.0, 13)
@@ -5474,9 +5523,9 @@ func _d_map_exits(c: CanvasItem, org: Vector2, sc: float) -> void:
 	_btn(c, Vector2(424, 368), "B", "Close")
 
 func _draw_exit_pin(c: CanvasItem, point: Vector2, i: int, selected: bool) -> void:
-	c.draw_circle(point, 10.0 if selected else 8.0, C_AMBER if selected else C_INK)
+	c.draw_circle(point, 10.0 if selected else 8.0, C_AMBER if selected else C_INK, true, -1.0, true)
 	if not selected:
-		c.draw_arc(point, 8.0, 0, TAU, 20, C_AMBER, 1.0)
+		c.draw_arc(point, 8.0, 0, TAU, 20, C_AMBER, 1.0, true)
 	c.draw_string(font, point + Vector2(-11, 4), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 22, 11, C_INK if selected else C_AMBER)
 
 # The raw page with every line folded to the panel's width. Folding is only
@@ -5580,7 +5629,7 @@ func _d_journey(c: CanvasItem) -> void:
 	for i in 3:
 		var w: float = font.get_string_size(tabs[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18
 		if i == jr_tab:
-			c.draw_rect(Rect2(x, 26, w, 24), C_AMBER)
+			_box(c, Rect2(x, 26, w, 24), C_AMBER)
 		_txt(c, Vector2(x + 9, 43), tabs[i], 14, C_INK if i == jr_tab else C_DIM)
 		x += w + 6
 	c.draw_line(Vector2(34, 54), Vector2(606, 54), Color(C_AMBER, 0.5))
@@ -5708,7 +5757,7 @@ func _d_gallery(c: CanvasItem) -> void:
 		var lab: String = ["Scenes", "Music"][i]
 		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
 		if i == gal_tab:
-			c.draw_rect(Rect2(x, 44, w, 24), C_AMBER)
+			_box(c, Rect2(x, 44, w, 24), C_AMBER)
 		_txt(c, Vector2(x + 11, 61), lab, 14, C_INK if i == gal_tab else C_DIM)
 		x += w + 8
 	var found := list.filter(func(r): return r[1] != "").size()
@@ -5733,13 +5782,13 @@ func _d_gallery(c: CanvasItem) -> void:
 			var y := 106.0 + (k - first2) * 25.0
 			var on: bool = list[k][1] != "" and str(list[k][1]) == cur_music
 			if k == gal_i:
-				c.draw_rect(Rect2(66, y - 17, 218, 24), Color(C_AMBER, 0.16))
+				_box(c, Rect2(66, y - 17, 218, 24), Color(C_AMBER, 0.16))
 			var name_: String = labels[list[k][0]][0] if list[k][1] != "" else "?"
 			_txt(c, Vector2(80, y), name_, 14, C_AMBER if k == gal_i else (C_TEAL if on else (C_TEXT if list[k][1] != "" else C_DIM)))
 			if on:
 				_eq(c, Vector2(262, y))
 			elif list[k][1] != "" and _gal_new(_gal_key(list[k])):
-				c.draw_circle(Vector2(268, y - 5), 3.5, C_AMBER)
+				c.draw_circle(Vector2(268, y - 5), 3.5, C_AMBER, true, -1.0, true)
 		_panel(c, Rect2(306, 80, 274, 246))
 		if cur[1] != "":
 			_wrap(c, Vector2(324, 118), 240, tag[0], 18, C_AMBER)
@@ -5748,11 +5797,8 @@ func _d_gallery(c: CanvasItem) -> void:
 		else:
 			_wrap(c, Vector2(324, 118), 240, "You haven't heard this one yet.", 14, C_DIM)
 	_ctxt(c, 362, "%d of %d found" % [found, list.size()], 12, C_DIM)
-	var bx := 230.0
-	if cur[1] != "":
-		bx += _btn(c, Vector2(bx, 384), "A", "View" if gal_tab == 0 else "Play")
-	bx += _btn(c, Vector2(bx, 384), "B", "Back")
-	_txt(c, Vector2(bx, 389), "%s / %s" % [_gl("L1"), _gl("R1")], 12, C_DIM)
+	var act := [["A", "View" if gal_tab == 0 else "Play"]] if cur[1] != "" else []
+	_btns(c, 384, act + [["B", "Back"]], "%s / %s" % [_gl("L1"), _gl("R1")])
 
 # Three small bars that dance beside whatever is playing.
 func _eq(c: CanvasItem, at: Vector2) -> void:
@@ -5796,10 +5842,10 @@ func _u_photo(d: float) -> void:
 func _d_photo(c: CanvasItem) -> void:
 	if photo_cap > 0:
 		return
-	var bx := 220.0
-	c.draw_rect(Rect2(204, 374, 232, 24), Color(0.07, 0.06, 0.14, 0.7))
-	bx += _btn(c, Vector2(bx, 384), "A", "Take photo")
-	_btn(c, Vector2(bx, 384), "B", "Back")
+	var keys := [["A", "Take photo"], ["B", "Back"]]
+	var wide := _btns_w(keys) + 28.0
+	_hud_pill(c, Rect2(320.0 - wide / 2.0, 371, wide, 26))
+	_btns(c, 384, keys)
 	if photo_msg > 0.0:
 		c.draw_rect(Rect2(120, 14, 400, 24), Color(0.07, 0.06, 0.14, 0.85))
 		_ctxt(c, 31, "Couldn’t save photo. Check space and permissions." if photo_path.is_empty() else "Saved in Pictures, in the Envoy folder", 13, Color(C_TEXT, clampf(photo_msg, 0.0, 1.0)))
@@ -5850,12 +5896,6 @@ func _rsize(base: int) -> int:
 		s -= 2
 	return s
 
-func _panel_a(c: CanvasItem, r: Rect2, a: float) -> void:
-	c.draw_rect(r, Color(C_BG, a))
-	_sheen(c, r, 0.32 * a)
-	c.draw_rect(r, C_LINE, false, 2.0)
-	c.draw_rect(Rect2(r.position.x, r.position.y, r.size.x, 1.5), Color(C_AMBER, 0.55))
-
 func _rich(c: CanvasItem, pos: Vector2, w: float, s: String, n: int, size: int, col: Color, ranges: Array = []) -> float:
 
 	var lh: float = rfont.get_height(size) + 1.0
@@ -5902,7 +5942,7 @@ func _scene_pan(c: CanvasItem, n: String, alpha := 1.0) -> void:
 			var m: Array = motes[i]
 			var sx: float = fposmod(float(m[0]) * 2.0 - time * (200.0 + float(m[2]) * 320.0), 720.0) - 40.0
 			var sy: float = float(m[1]) * 2.0
-			c.draw_line(Vector2(sx, sy), Vector2(sx + 26.0 + float(m[2]) * 40.0, sy), Color(1, 1, 1, 0.1 + 0.16 * float(m[2])), 1.0)
+			c.draw_line(Vector2(sx, sy), Vector2(sx + 26.0 + float(m[2]) * 40.0, sy), Color(1, 1, 1, 0.1 + 0.16 * float(m[2])), 1.0, true)
 
 # Wayfinding is functional HUD art: keep the shape readable against both pale
 # and dark paintings, even at the resting end of the optional movement.
@@ -5926,6 +5966,17 @@ func _draw_door_cues(c: CanvasItem) -> void:
 		points.append(points[0])
 		c.draw_polyline(points, C_INK, 2.0, true)
 
+# A small speech bubble with its tail towards the speaker, dark at the rim so that it
+# shows on pale ground.
+func _bubble(c: CanvasItem, at: Vector2, r: float) -> void:
+	var s := r / 6.5
+	var tail := PackedVector2Array([at + Vector2(-5.4, 2.6) * s, at + Vector2(-8.4, 9.2) * s, at + Vector2(-0.8, 6.0) * s])
+	var ink := Color(C_INK, 0.55)
+	c.draw_circle(at, r + 0.8, ink, true, -1.0, true)
+	c.draw_polyline(tail, ink, 1.8, true)
+	c.draw_circle(at, r, Color(0.97, 0.98, 1.0), true, -1.0, true)
+	c.draw_colored_polygon(tail, Color(0.97, 0.98, 1.0))
+
 func _draw_world_fx(c: CanvasItem, cam: Vector2) -> void:
 	var k: float = _cs()
 	if st == St.PLAY or st == St.DIALOG:
@@ -5938,16 +5989,15 @@ func _draw_world_fx(c: CanvasItem, cam: Vector2) -> void:
 			var a2: Dictionary = actors[i]
 			var e2: Dictionary = a2["e"]
 			if e2["kind"] == "npc":
-				var bp: Vector2 = a2["pos"] + Vector2(11.0 * k, -_fig_top(e2) + 8.0 + sin(time * 2.0 + float(i)) * 1.5)
-				c.draw_circle(bp, 6.5, Color(0.96, 0.97, 1.0, 0.92))
-				c.draw_colored_polygon(PackedVector2Array([bp + Vector2(-5, 4), bp + Vector2(-8, 9), bp + Vector2(-1, 6)]), Color(0.96, 0.97, 1.0, 0.92))
+				var bp: Vector2 = a2["pos"] + Vector2(13.0 * k, -_fig_top(e2) + 4.0 + sin(time * 2.0 + float(i)) * 1.5)
+				_bubble(c, bp, 6.5)
 				for dx in [-3.0, 0.0, 3.0]:
-					c.draw_circle(bp + Vector2(dx, 0), 1.0, C_INK)
+					c.draw_circle(bp + Vector2(dx, 0), 1.0, C_INK, true, -1.0, true)
 			elif _c("marks") == 1:
 				var zc := _zone(a2).get_center() + Vector2(0, -8)
 				var tw := 0.35 + 0.35 * sin(time * 3.0 + float(i) * 1.7)
-				c.draw_line(zc + Vector2(-4, 0), zc + Vector2(4, 0), Color(1, 1, 0.9, tw), 1.5)
-				c.draw_line(zc + Vector2(0, -4), zc + Vector2(0, 4), Color(1, 1, 0.9, tw), 1.5)
+				c.draw_line(zc + Vector2(-4, 0), zc + Vector2(4, 0), Color(1, 1, 0.9, tw), 1.5, true)
+				c.draw_line(zc + Vector2(0, -4), zc + Vector2(0, 4), Color(1, 1, 0.9, tw), 1.5, true)
 
 		if st == St.PLAY and near != null:
 			var nz := _zone(near)
@@ -5959,7 +6009,7 @@ func _draw_world_fx(c: CanvasItem, cam: Vector2) -> void:
 		if st == St.DIALOG and talking != null and str(dnode.get("who", "sys")) != "sys":
 			var tp: Vector2 = talking["pos"]
 			c.draw_set_transform(tp + Vector2(0, -2), 0.0, Vector2(k, 0.4 * k))
-			c.draw_arc(Vector2.ZERO, 13.0, 0, TAU, 28, Color(C_AMBER, 0.55), 2.0)
+			c.draw_arc(Vector2.ZERO, 13.0, 0, TAU, 28, Color(C_AMBER, 0.55), 2.0, true)
 			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			var txt: String = dpages[dpage] if dpage < dpages.size() else ""
 			var em := ""
@@ -5971,8 +6021,7 @@ func _draw_world_fx(c: CanvasItem, cam: Vector2) -> void:
 				em = "..."
 			if em != "" and dmode == "text":
 				var ep: Vector2 = tp + Vector2(12.0 * k, -_fig_top(talking["e"]) + 6.0)
-				c.draw_circle(ep, 8.0, Color(0.96, 0.97, 1.0, 0.95))
-				c.draw_colored_polygon(PackedVector2Array([ep + Vector2(-6, 5), ep + Vector2(-9, 11), ep + Vector2(-1, 7)]), Color(0.96, 0.97, 1.0, 0.95))
+				_bubble(c, ep, 8.0)
 				c.draw_string(font, ep + Vector2(-8, 5), em, HORIZONTAL_ALIGNMENT_CENTER, 16, 13, C_INK)
 
 	if wx != "" and not fx_off:
@@ -5985,20 +6034,20 @@ func _draw_world_fx(c: CanvasItem, cam: Vector2) -> void:
 			match wx:
 				"snow":
 					var p1 := Vector2(fposmod(s0 + sin(time * 0.7 + i) * 14.0 + time * 9.0, 640.0), fposmod(s1 + time * (24.0 + s2 * 20.0), 400.0))
-					c.draw_circle(cam + p1, 1.3 + s2 * 1.3, Color(1, 1, 1, 0.6))
+					c.draw_circle(cam + p1, 1.3 + s2 * 1.3, Color(1, 1, 1, 0.6), true, -1.0, true)
 				"rain":
 					var p2 := Vector2(fposmod(s0 - time * 60.0, 640.0), fposmod(s1 + time * (380.0 + s2 * 120.0), 400.0))
-					c.draw_line(cam + p2, cam + p2 + Vector2(-2, 9), Color(0.8, 0.9, 1.0, 0.22), 1.0)
+					c.draw_line(cam + p2, cam + p2 + Vector2(-2, 9), Color(0.8, 0.9, 1.0, 0.22), 1.0, true)
 				"dust":
 					var p3 := Vector2(fposmod(s0 + time * (60.0 + s2 * 70.0), 640.0), fposmod(s1 + sin(time + i) * 10.0, 400.0))
-					c.draw_circle(cam + p3, 1.2, Color(0.95, 0.85, 0.65, 0.2))
+					c.draw_circle(cam + p3, 1.2, Color(0.95, 0.85, 0.65, 0.2), true, -1.0, true)
 				"ember":
 					var p4 := Vector2(fposmod(s0 + sin(time * 0.9 + i) * 12.0, 640.0), fposmod(s1 - time * (18.0 + s2 * 22.0), 400.0))
-					c.draw_circle(cam + p4, 1.0 + s2 * 0.6, Color(1.0, 0.6, 0.25, 0.25 + 0.3 * absf(sin(time * 2.0 + i))))
+					c.draw_circle(cam + p4, 1.0 + s2 * 0.6, Color(1.0, 0.6, 0.25, 0.25 + 0.3 * absf(sin(time * 2.0 + i))), true, -1.0, true)
 				_:
 					if i % 2 == 0:
 						var p5 := Vector2(fposmod(s0 + time * (5.0 + s2 * 8.0), 640.0), fposmod(s1 + sin(time * 0.6 + s0) * 9.0 - time * 2.5, 400.0))
-						c.draw_circle(cam + p5, 0.9 + s2 * 0.8, Color(1, 1, 0.9, 0.14 + 0.16 * s2) if wx == "motes" else Color(0.9, 0.97, 1.0, 0.1 + 0.12 * s2))
+						c.draw_circle(cam + p5, 0.9 + s2 * 0.8, Color(1, 1, 0.9, 0.14 + 0.16 * s2) if wx == "motes" else Color(0.9, 0.97, 1.0, 0.1 + 0.12 * s2), true, -1.0, true)
 
 	if str(S.get("loc", "")).begins_with("r_") and not M.has("bg"):
 		c.draw_rect(Rect2(cam, Vector2(640, 400)), Color(1.0, 0.55, 0.3, 0.1))
@@ -6204,7 +6253,7 @@ func _d_hud_hints(c: CanvasItem) -> void:
 	_hud_pill(c, Rect2(x0 - 14.0, 371, hud_w + 28.0, 26))
 	var x := x0
 	if _has_new(""):
-		c.draw_circle(Vector2(x - 6.0, 384), 2.5, C_TEAL)
+		c.draw_circle(Vector2(x - 6.0, 384), 2.5, C_TEAL, true, -1.0, true)
 	x += _hud_chip(c, x, "X", "Codex") + gap
 	x += _hud_chip(c, x, "Y", "Hint") + gap
 	x += _hud_chip(c, x, _gl("Map"), "Map")
@@ -6226,19 +6275,19 @@ func _draw_cradle_relic(c: CanvasItem) -> void:
 	var gp := Vector2(455.0, 226.0)
 	var pulse := 0.5 if fx_off else 0.5 + 0.5 * sin(time * 1.6)
 	for i in 5:
-		c.draw_circle(gp, 24.0 - i * 4.5 + pulse * 2.0, Color(0.45, 0.95, 0.9, 0.03 + i * 0.022))
+		c.draw_circle(gp, 24.0 - i * 4.5 + pulse * 2.0, Color(0.45, 0.95, 0.9, 0.03 + i * 0.022), true, -1.0, true)
 	var pts := PackedVector2Array([gp + Vector2(-7, 1), gp + Vector2(-4, -3), gp + Vector2(3, -4), gp + Vector2(7, -1), gp + Vector2(5, 3), gp + Vector2(-3, 4)])
 	c.draw_colored_polygon(pts, Color(0.06, 0.09, 0.13))
 	var ring := pts.duplicate()
 	ring.append(pts[0])
 	c.draw_polyline(ring, Color(0.55, 0.92, 0.95, 0.55), 1.0)
-	c.draw_arc(gp + Vector2(0.5, 0.0), 2.6, -2.6, 1.7, 12, Color(0.65, 1.0, 0.95, 0.55 + 0.45 * pulse), 1.0)
-	c.draw_line(gp + Vector2(-3, -2), gp + Vector2(1, -3), Color(1, 1, 1, 0.35), 1.0)
+	c.draw_arc(gp + Vector2(0.5, 0.0), 2.6, -2.6, 1.7, 12, Color(0.65, 1.0, 0.95, 0.55 + 0.45 * pulse), 1.0, true)
+	c.draw_line(gp + Vector2(-3, -2), gp + Vector2(1, -3), Color(1, 1, 1, 0.35), 1.0, true)
 	if not fx_off:
 		for i in 3:
 			var t := fposmod(time * 0.45 + i * 0.33, 1.0)
 			var mp := gp + Vector2(sin(time * 1.3 + i * 2.1) * 5.0, -4.0 - t * 18.0)
-			c.draw_circle(mp, 0.9, Color(0.75, 1.0, 0.95, 0.55 * (1.0 - t)))
+			c.draw_circle(mp, 0.9, Color(0.75, 1.0, 0.95, 0.55 * (1.0 - t)), true, -1.0, true)
 
 
 
@@ -6507,10 +6556,10 @@ func _d_codex(c: CanvasItem) -> void:
 	for i in TABS.size():
 		var w: float = font.get_string_size(TABS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18
 		if i == tab_i:
-			c.draw_rect(Rect2(x, 26, w, 24), C_AMBER)
+			_box(c, Rect2(x, 26, w, 24), C_AMBER)
 		_txt(c, Vector2(x + 9, 43), TABS[i], 14, C_INK if i == tab_i else C_DIM)
 		if _has_new(TABS[i]):
-			c.draw_circle(Vector2(x + w - 4, 30), 3.0, C_TEAL)
+			c.draw_circle(Vector2(x + w - 4, 30), 3.0, C_TEAL, true, -1.0, true)
 		x += w + 6
 	c.draw_line(Vector2(34, 54), Vector2(606, 54), Color(C_AMBER, 0.5))
 	var list := _codex_list()
@@ -6540,7 +6589,7 @@ func _d_codex(c: CanvasItem) -> void:
 				_ebar(c, "codex%d" % tab_i, Rect2(32, y - 14, 222, 21), Color(C_AMBER, 0.2))
 			var ix := 46.0 if str(it.get("grp", "")) != "" else 40.0
 			if it["new"]:
-				c.draw_circle(Vector2(ix - 7, y - 3), 2.5, C_TEAL)
+				c.draw_circle(Vector2(ix - 7, y - 3), 2.5, C_TEAL, true, -1.0, true)
 			elif bool(it.get("pin", false)):
 				c.draw_colored_polygon(PackedVector2Array([Vector2(ix - 10, y - 7), Vector2(ix - 4, y - 3), Vector2(ix - 10, y + 1)]), C_TEAL)
 			elif bool(it.get("done", false)):
@@ -6618,7 +6667,7 @@ func _d_codex_detail(c: CanvasItem, e: Dictionary) -> void:
 	if pages.size() > 1:
 		var dx := 602.0 - pages.size() * 10.0
 		for i in pages.size():
-			c.draw_circle(Vector2(dx + i * 10.0 + 4.0, 356.0), 2.5 if i == pg else 2.0, C_AMBER if i == pg else Color(C_DIM, 0.5))
+			c.draw_circle(Vector2(dx + i * 10.0 + 4.0, 356.0), 2.5 if i == pg else 2.0, C_AMBER if i == pg else Color(C_DIM, 0.5), true, -1.0, true)
 
 func _rich_font(c: CanvasItem, pos: Vector2, w: float, s: String, size: int, col: Color) -> void:
 	var lh: float = font.get_height(size) + 1.0
@@ -6804,7 +6853,7 @@ func _d_create(c: CanvasItem) -> void:
 				var ch: String = NAME_ROWS[ry][rx]
 				var cell := Rect2(48 + rx * 34, 130 + ry * 38, 30, 32)
 				var on := name_cur.y == ry and name_cur.x == rx
-				c.draw_rect(cell, C_AMBER if on else Color(1, 1, 1, 0.08))
+				_box(c, cell, C_AMBER if on else Color(1, 1, 1, 0.08))
 				var lab := ch
 				if ch == " ":
 					lab = "_"
@@ -6835,7 +6884,7 @@ func _d_create(c: CanvasItem) -> void:
 			var sel := create_row == i
 			var locked: bool = create_return and key == "track"
 			if sel:
-				c.draw_rect(Rect2(36, y - 23, 370, 32), Color(1, 1, 1, 0.07))
+				_box(c, Rect2(36, y - 23, 370, 32), Color(1, 1, 1, 0.07))
 			if key == "suit":
 				_register_create_suit_steps(y)
 			_hit(Rect2(36, y - 23, 370, 32), "create", i)
@@ -6860,7 +6909,7 @@ func _d_create(c: CanvasItem) -> void:
 				var arrows := _create_suit_arrows(y)
 				for a in range(arrows.size()):
 					var arrow := arrows[a]
-					c.draw_rect(arrow, Color(1, 1, 1, 0.07))
+					_box(c, arrow, Color(1, 1, 1, 0.07))
 					c.draw_string(font, Vector2(arrow.position.x, y), "<" if a == 0 else ">", HORIZONTAL_ALIGNMENT_CENTER, arrow.size.x, 16, C_AMBER if sel else C_DIM)
 				c.draw_string(font, Vector2(194, y), v, HORIZONTAL_ALIGNMENT_CENTER, 174, 16, C_TEXT)
 			else:
@@ -6885,8 +6934,8 @@ func _d_create(c: CanvasItem) -> void:
 		c.draw_string(font, Vector2(424, 344), hint, HORIZONTAL_ALIGNMENT_CENTER, 190, 12, C_DIM)
 	var fr := int(time * 3) % 4
 	var outfit_tex := _char(_outfit_sheet())
-	c.draw_texture_rect_region(outfit_tex, Rect2(440, 226, 80, 80), Rect2(0, _walk_sheet_row(outfit_tex, fr) * 96, 96, 96))
-	c.draw_texture_rect_region(_char(_suit_sheet()), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
+	_fig(c, outfit_tex, Rect2(440, 226, 80, 80), Rect2(0, _walk_sheet_row(outfit_tex, fr) * 96, 96, 96))
+	_fig(c, _char(_suit_sheet()), Rect2(520, 226, 80, 80), Rect2(0, (96 if fr % 2 == 1 else 0), 96, 96))
 	c.draw_string(font, Vector2(440, 318), "Outfit", HORIZONTAL_ALIGNMENT_CENTER, 80, 12, C_AMBER)
 	c.draw_string(font, Vector2(520, 318), "Field suit", HORIZONTAL_ALIGNMENT_CENTER, 80, 12, C_AMBER)
 	if not name_edit:
@@ -6989,9 +7038,7 @@ func _d_summary(c: CanvasItem) -> void:
 	if learned != "":
 		_ctxt(c, 338, learned, 12, C_DIM)
 	_ctxt(c, 372, "Your choices travel with you. The game is saved; this is a good place to stop.", 12, C_DIM)
-	var sbx := 300.0
-	sbx += _btn(c, Vector2(sbx, 388), "B", "Save and quit to title")
-	_btn(c, Vector2(sbx + 8, 388), "A", "Continue")
+	_btns(c, 388, [["B", "Save and quit to title"], ["A", "Continue"]])
 
 func _u_summary() -> void:
 	if _just("back"):
