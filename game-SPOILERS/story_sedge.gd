@@ -94,7 +94,7 @@ static func nodes() -> Dictionary:
 		"Her name is on the reports: Ambassador M. Ostrow. Her reports stop mid-year. Quill, asked about this, discovers a sudden need to recalibrate something aft."], "to": "sedge_go3" }
 	n["sedge_go3"] = { "who": "sys", "bg": "sedge_arrival", "t": [
 		"Sedge. The Wren comes down the river valley at dawn: a stone city stepped into the highlands, a great wall across the water below it, and far downstream a city of reeds on stilts.",
-		"You set down on a mud island at the edge of the reed city. By the time the engines stop there are forty people on the boardwalk, all talking at once, every one of them a different colour."], "to": "sedge_go4" }
+		"You set down on a mud island at the edge of the reed city. By the time the engines stop there are fifty people on the boardwalk, all talking at once, every one of them a different colour."], "to": "sedge_go4" }
 	n["sedge_go4"] = { "who": "quill", "t": [
 		"Lume. The Ilu. They live fifteen years, Ambassador, so please don't open with a long speech. The hatch is aft.",
 		"One more thing. The fourth name on my panel lives here. I would prefer to mention it before she does."], "to": "" }

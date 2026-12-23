@@ -151,13 +151,13 @@ static func _ports(n: Dictionary) -> void:
 	n["rc_lp_tr"] = { "who": "lunch", "t": "On our tug! The Adequate. We looked for a grander name, but Gerald said to promise what we could deliver. If somebody's stuck, we tow them. If they're not stuck, we have a biscuit. It's a wonderful life.", "to": "rc_lp_hub" }
 	n["rc_lp_bun"] = { "who": "lunch", "t": "Is it? IS it? I can't taste them. I've only ever had it described. Say it's the bread. Oh, tell me it's the bread.", "to": "rc_lp_hub" }
 	n["rc_lp_bye"] = { "who": "lunch", "t": "I'm going to need you to say that again on the way back.", "to": "" }
-	n["rc_lp_after"] = { "who": "lunch", "t": "It's YOU! Guess who has a new line. Row D. Salted kelp! The captain sent forty kilos and a list of who likes it. It's a very short list. I'm on it for 'enthusiasm'.", "to": "" }
+	n["rc_lp_after"] = { "who": "lunch", "t": "It's YOU! Guess who has a new line. Row D. Salted kelp! The captain sent sixty kilos and a list of who likes it. It's a very short list. I'm on it for 'enthusiasm'.", "to": "" }
 
 	n["erc_lio_c"] = { "branch": [["reach_done & !rc_lc_told", "rc_lc_after"], ["rc_lc", "rc_lc_hub"], ["rc_lio", "rc_lc_1"], ["", "rc_lc_new"]] }
-	n["rc_lc_1"] = { "who": "lio", "set": ["rc_lc"], "t": "Ambassador! Still holding the tea. My exchange was up at the end of term, and Concord asked for somebody who would argue. They had eleven committees here and not one raised voice. It was frightening. I've got them up to a mutter.", "to": "rc_lc_hub" }
+	n["rc_lc_1"] = { "who": "lio", "set": ["rc_lc"], "t": "Ambassador! Still holding the tea. My exchange was up at the end of term, and Concord asked for somebody who would argue. They had fourteen committees here and not one raised voice. It was frightening. I've got them up to a mutter.", "to": "rc_lc_hub" }
 	n["rc_lc_new"] = { "who": "lio", "set": ["rc_lc", "rc_lio", "j:sp_hadal", "j:rc_p_lio"], "t": [
 		"Is that a Service jacket? I taught at your school until last term. Lio. Being Wrong in Good Company; Tuesdays, in the pool room.",
-		"I'm Hadal, before you have to ask. Deep water, good pumps, strong views. Concord sent for me because they had eleven committees and not one raised voice. I'm their Objector. I've got them up to a mutter."], "to": "rc_lc_hub" }
+		"I'm Hadal, before you have to ask. Deep water, good pumps, strong views. Concord sent for me because they had fourteen committees and not one raised voice. I'm their Objector. I've got them up to a mutter."], "to": "rc_lc_hub" }
 	n["rc_lc_hub"] = { "who": "lio", "t": "Look at that. All those lights. I maintain it could do with more fish.", "ch": [
 		{ "t": "What does an Objector do?", "if": "!rc_li_job", "set": ["rc_li_job", "j:rc_r_objector"], "to": "rc_lc_job" },
 		{ "t": "Are there many Hadal out here?", "if": "!rc_lc_many", "set": ["rc_lc_many"], "to": "rc_lc_many" },

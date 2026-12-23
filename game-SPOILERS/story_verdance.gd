@@ -65,7 +65,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Stay aboard.", "to": "" }] }
 	n["vd_helm"] = { "who": "quill", "t": "There's a ruling outstanding, Ambassador, and a surveyor counting days. We don't leave before it's made. I'd rather we didn't leave straight after, either.", "to": "" }
 	n["vd_starmap"] = { "who": "sys", "t": "Verdance on the map: green, unbroken. The Service has marked it with the sign for 'unclaimed'. Somebody will have to change that sign, one way or the other.", "to": "" }
-	n["vd_comms"] = { "who": "sys", "t": "The long-range set. A note from Director Okonkwo, eleven days old: 'We wrote Article 9 before we had met anyone it might apply to. I'm sorry it falls to you. Rule as if you'll have to explain it to them.'", "to": "" }
+	n["vd_comms"] = { "who": "sys", "t": "The long-range set. A note from Director Okonkwo, sixteen days old: 'We wrote Article 9 before we had met anyone it might apply to. I'm sorry it falls to you. Rule as if you'll have to explain it to them.'", "to": "" }
 	n["vd_qs"] = { "branch": [["", "evd_quill"]] }
 	n["evd_quill"] = { "who": "quill", "t": "Whispering, Ambassador. Something with good ears is two branches up, and I'd like to be thought well of.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },

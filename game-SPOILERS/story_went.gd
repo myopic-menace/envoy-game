@@ -58,7 +58,7 @@ static func nodes() -> Dictionary:
 	n["wn_kn_from"] = { "who": "knocked", "t": "The String. Forty ships on one line, nose to tail. You won't have seen us. We don't put lamps out. Nobody should have to wait up for us.", "to": "wn_kn_hub" }
 	n["wn_kn_jar"] = { "who": "knocked", "t": "Water. Mine. ...You're about to offer to hold it. Everyone does. No, thank you. I know what it weighs. That's what it's for.", "to": "wn_kn_hub" }
 	n["wn_kn_here"] = { "branch": [["loc==concord", "wn_kn_h_cs"], ["loc==exchange", "wn_kn_h_mx"], ["", "wn_kn_h_mr"]] }
-	n["wn_kn_h_cs"] = { "who": "knocked", "t": "Very kind. Eleven people have asked if I'm all right. There's a notice about it: 'If you need anything, ask.' I've read it four times. I keep looking for the part where one is allowed not to.", "to": "wn_kn_hub" }
+	n["wn_kn_h_cs"] = { "who": "knocked", "t": "Very kind. Nine people have asked if I'm all right. There's a notice about it: 'If you need anything, ask.' I've read it four times. I keep looking for the part where one is allowed not to.", "to": "wn_kn_hub" }
 	n["wn_kn_h_mx"] = { "who": "knocked", "t": "Very handsome. I bought a button and paid for it. Then I went to leave, and they were so upset. Nobody had told them you could just stop.", "to": "wn_kn_hub" }
 	n["wn_kn_h_mr"] = { "who": "knocked", "t": "The cook says I must eat now and mend something tomorrow. I said I'd rather mend first. We've been arguing for an hour. I like it here very much.", "to": "wn_kn_hub" }
 	n["wn_kn_end"] = { "who": "knocked", "t": "They were. They will be. That's the good of them.", "to": "" }

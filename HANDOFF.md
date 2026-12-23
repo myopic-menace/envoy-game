@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-23 · Claude (small talk, 1.13.0)
+- Changed: part six of the overnight effort. Quill remarks on every place when the player stands still, and people can be overheard in passing. The lines are in `game-SPOILERS/story_aside.gd`; the bubble is in `main.gd` (`_u_aside`, `_d_aside`), with a switch in Settings. Overused numbers in the writing were varied.
+- Tests: 27 suites pass, one of them new (`test_aside`). 32 extra random players finished the whole game by the arrow.
+- Next: more polish, if the night allows.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (loose ends, 1.12.0)
 - Changed: part five of the overnight effort. Every story file was read again in full and about twenty small slips were fixed. The seven older small places now have suppers, and a mention on the last page. The writing is in `game-SPOILERS/story_supper.gd`, which also builds the supper menu for all the small places.
 - Tests: 26 suites pass, one of them new (`test_supper`). 32 extra random players finished the whole game by the arrow.

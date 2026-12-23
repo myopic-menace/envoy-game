@@ -224,7 +224,7 @@ static func nodes() -> Dictionary:
 	n["eh_mast"] = { "who": "sys", "t": "A signal mast. Today's flags, by Quill's reading: 'ALL WELL. VISITOR ABOARD. CHILDREN, COME IN BY DUSK.' The last flag is faded. It has been flying a long time.", "to": "" }
 	n["eh_ahome"] = { "who": "sys", "t": "Two nest-beds, a big one and a small one with a toy boat in it. Through the open window: the sea, and the corner of the Singing Dock. The small bed has been turned so that it faces away from the window. It has been turned back.", "to": "" }
 	n["eh_asail"] = { "who": "sys", "t": "A sail across the table, half mended, the needle left in it mid-stitch. He got up in a hurry. He gets up in a hurry most nights.", "to": "" }
-	n["eh_paint"] = { "who": "sys", "t": "A wall of children's paintings. Every one is the same subject, in forty different hands: big soft shapes of light, under water, looking up. In several, small figures with crests are standing on the big shapes. Everybody in the paintings is smiling. Including the shapes.", "to": "" }
+	n["eh_paint"] = { "who": "sys", "t": "A wall of children's paintings. Every one is the same subject, in thirty different hands: big soft shapes of light, under water, looking up. In several, small figures with crests are standing on the big shapes. Everybody in the paintings is smiling. Including the shapes.", "to": "" }
 	n["eh_slate"] = { "who": "sys", "t": "The teacher's slate. Under the day's sums, in chalk, someone small has drawn four dashes, a gap, and two more dashes rising. The teacher has not rubbed it out. The teacher has written beneath it: 'again?'", "to": "" }
 
 

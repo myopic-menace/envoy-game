@@ -163,7 +163,7 @@ static func _weekend(n: Dictionary) -> void:
 	n["ra_19late"] = { "who": "nineteen", "t": "I'm off duty. I've been off duty ever since you said. It's very wide, isn't it? I keep expecting to come to the edge.", "to": "" }
 
 	n["ra_ge"] = { "branch": [["weekend==people & !rw_ge", "ra_ge_p"], ["!rw_ge", "ra_ge_1"], ["", "ra_ge_2"]] }
-	n["ra_ge_p"] = { "who": "gerald", "set": ["rw_ge"], "t": "Ambassador! I've been ABROAD. I went out by the gate, and turned round, and came in again, and was asked for my papers. I have now been abroad eleven times. It broadens one so.", "to": "" }
+	n["ra_ge_p"] = { "who": "gerald", "set": ["rw_ge"], "t": "Ambassador! I've been ABROAD. I went out by the gate, and turned round, and came in again, and was asked for my papers. I have now been abroad nine times. It broadens one so.", "to": "" }
 	n["ra_ge_1"] = { "who": "gerald", "set": ["rw_ge"], "t": "Ambassador! Which floor? Forgive me, there's only the one. It took me a long time to like that about it. I used to lie awake and think, 'But what's ABOVE?' It's a lamp. It's a very nice lamp.", "to": "" }
 	n["ra_ge_2"] = { "who": "gerald", "t": "I wrote the slow air, you know. It's the only thing I ever have written. It goes up, and it waits, and it comes down again. Magnificent says that it's about me. I had thought it was about lifts.", "to": "" }
 	n["ra_lu"] = { "branch": [["rw_lu", "ra_lu_2"], ["", "ra_lu_1"]] }
@@ -254,7 +254,7 @@ static func _band(n: Dictionary) -> void:
 	n["ra_b_w2"] = { "who": "sys", "bg": "weekend_band", "set": ["rb_w", "rb_any"], "t": "It holds together, right to the end. You come in one bar early on the last bit, and so does the tuba, and since that makes two of you, it's decided that everybody else was late.", "to": "ra_b_all" }
 	n["ra_b_w3"] = { "who": "sys", "bg": "weekend_band", "set": ["rb_w", "rb_any"], "t": "You were there for some of it. Nobody minds in the least. Lunch says that the gaps were the best part, because you could hear everyone else wondering if you were all right.", "to": "ra_b_all" }
 	n["ra_b_m"] = { "branch": [["mg_march>=90", "ra_b_m1"], ["mg_march>=60", "ra_b_m2"], ["", "ra_b_m3"]] }
-	n["ra_b_m1"] = { "who": "sys", "bg": "weekend_band", "set": ["rb_m", "rb_any"], "t": "By the second time through, eleven people are marching round the green. By the end it's all of them. They haven't anywhere to march to, so they go round twice.", "to": "ra_b_all" }
+	n["ra_b_m1"] = { "who": "sys", "bg": "weekend_band", "set": ["rb_m", "rb_any"], "t": "By the second time through, nineteen people are marching round the green. By the end it's all of them. They haven't anywhere to march to, so they go round twice.", "to": "ra_b_all" }
 	n["ra_b_m2"] = { "who": "sys", "bg": "weekend_band", "set": ["rb_m", "rb_any"], "t": "It's a good loud march, and you were on the right foot for nearly all of it. Gerald marches on the spot. He says that it's the first time he has ever gone along.", "to": "ra_b_all" }
 	n["ra_b_m3"] = { "who": "sys", "bg": "weekend_band", "set": ["rb_m", "rb_any"], "t": "It was more of a stroll. Doris says that she's always thought it ought to be a stroll. Somebody writes 'STROLL' on the music, in pencil, so as to have it right for next time.", "to": "ra_b_all" }
 	n["ra_b_a"] = { "branch": [["mg_slowair>=90", "ra_b_a1"], ["mg_slowair>=60", "ra_b_a2"], ["", "ra_b_a3"]] }
@@ -339,7 +339,7 @@ static func _clinker(n: Dictionary) -> void:
 		{ "t": "Let's play.", "to": "!mini:hum>ra_hum" },
 		{ "t": "Any more questions?", "to": "ra_oj_more" },
 		{ "t": "Another time.", "to": "" }] }
-	n["ra_oj_more"] = { "who": "onlyjust", "t": "Number twelve: why is your hair on the OUTSIDE? Number forty: when you're asleep, who's got you? Number two hundred and six: is there a wrong amount of legs? You don't have to do them now. You can owe me.", "to": "" }
+	n["ra_oj_more"] = { "who": "onlyjust", "t": "Number twelve: why is your hair on the OUTSIDE? Number twenty-six: when you're asleep, who's got you? Number two hundred and six: is there a wrong amount of legs? You don't have to do them now. You can owe me.", "to": "" }
 	n["ra_hum"] = { "branch": [["rw_hum", "ra_hum_b"], ["", "ra_hum_a"]] }
 	n["ra_hum_a"] = { "who": "sys", "set": ["rw_hum", "j:rw_r_hum"], "t": "The last tune hangs in the hollow after you've stopped, going from face to face of the crystal. One, two, three. One, two, three. Somewhere above you, out on the plain, a great many people have started to hum it as well.", "to": "ra_hum_c" }
 	n["ra_hum_c"] = { "branch": [["clinker==made", "ra_hum_m"], ["clinker==reached", "ra_hum_m"], ["clinker==waited", "ra_hum_w"], ["", "ra_hum_l"]] }
@@ -395,7 +395,7 @@ static func _went(n: Dictionary) -> void:
 	n["ra_ca"] = { "who": "carried", "t": "I'm Carried now. I'm teaching the game to somebody. They're six. They're terrible at it. I said, 'You'll get there,' and then I remembered that you're not supposed to say. So I said it to the wall.", "ch": [
 		{ "t": "Shall we play? My jar for yours.", "to": "ra_carry_go" },
 		{ "t": "Later, Carried.", "to": "" }] }
-	n["ra_mr"] = { "who": "maderoom", "t": "I'm Made Room. There's eleven more pegs now, some people had babies. I had to move everyone up again. Nobody asks me to. They just say, 'I wonder if there's room,' and look at the ceiling. There is. There always is. It's just moving up.", "ch": [
+	n["ra_mr"] = { "who": "maderoom", "t": "I'm Made Room. There's seven more pegs now, some people had babies. I had to move everyone up again. Nobody asks me to. They just say, 'I wonder if there's room,' and look at the ceiling. There is. There always is. It's just moving up.", "ch": [
 		{ "t": "Shall we play the carrying game?", "to": "ra_carry_go" },
 		{ "t": "Later, Made Room.", "to": "" }] }
 	n["ra_he"] = { "who": "held", "t": "I'm Held. I held the plate. It was nineteen hours. I don't mind the cold now, I just think, 'It isn't as cold as THAT.' I haven't played the carrying game since. I'm probably too old.", "ch": [
@@ -439,7 +439,7 @@ static func _went(n: Dictionary) -> void:
 	n["ra_me_s1"] = { "who": "mended", "t": "Dry as a bone. I put my hand on the hull there every night. I'm not thinking about you. I'm thinking about the bolts. You did them up well, for somebody with no manners.", "to": "" }
 	n["ra_me_s2"] = { "who": "mended", "t": "Hah. Tell it that I've put a small knock in the spare, if it wants to write to that.", "to": "ra_me_s3" }
 	n["ra_me_s3"] = { "who": "quill", "t": "Madam, I'm more touched than I can readily put into a report.", "to": "" }
-	n["ra_me_a"] = { "who": "mended", "t": "I've asked for eleven things since you left. It doesn't get any easier. It gets quicker, that's all. Like a cold bath.", "ch": [
+	n["ra_me_a"] = { "who": "mended", "t": "I've asked for six things since you left. It doesn't get any easier. It gets quicker, that's all. Like a cold bath.", "ch": [
 		{ "t": "What was the last one?", "to": "ra_me_a1" },
 		{ "t": "Has anybody asked you for anything?", "to": "ra_me_a2" },
 		{ "t": "I'll mind the bucket.", "to": "ra_me_end" }] }
@@ -575,7 +575,7 @@ static func _suppers(n: Dictionary) -> void:
 	var other := "Let's just eat."
 	n["sup_weekend"] = { "who": "sys", "set": ["sup_weekend"], "t": "Supper is a pasty, from Lunch, wrapped in paper that says THANK YOU FOR YOUR CUSTOM with CUSTOM crossed out. Quill has put it on the good plate. It has pulled to starboard.", "to": "sup_weekend_b" }
 	n["sup_weekend_b"] = { "branch": [["weekend==people", "sup_wd_p"], ["weekend==paper", "sup_wd_r"], ["weekend==stay", "sup_wd_s"], ["", "sup_wd_l"]] }
-	n["sup_wd_p"] = { "who": "quill", "t": "Under 'Origin' you wrote 'Us. Then themselves.' I've filed eleven hundred of those forms, Ambassador. I never thought to look at one and wonder if I could be on it.", "ch": [{ "t": nxt, "to": "sup_wd_x" }, { "t": other, "to": "sup_wd_e" }] }
+	n["sup_wd_p"] = { "who": "quill", "t": "Under 'Origin' you wrote 'Us. Then themselves.' I've filed six hundred of those forms, Ambassador. I never thought to look at one and wonder if I could be on it.", "ch": [{ "t": nxt, "to": "sup_wd_x" }, { "t": other, "to": "sup_wd_e" }] }
 	n["sup_wd_r"] = { "who": "quill", "t": "Nineteen counted forty-one pieces of string on the grass, and then he picked them all up, and rolled them into a ball. He asked me if I thought that anybody would want it. I've got it here. It's quite good string.", "ch": [{ "t": nxt, "to": "sup_wd_x" }, { "t": other, "to": "sup_wd_e" }] }
 	n["sup_wd_s"] = { "who": "quill", "t": "He walked all the way round that cushion. I timed it, from habit: four minutes. I knew just what he was thinking. 'If I sit down, who'll be standing up?' And then somebody was, and it wasn't his turn.", "ch": [{ "t": nxt, "to": "sup_wd_x" }, { "t": other, "to": "sup_wd_e" }] }
 	n["sup_wd_l"] = { "who": "quill", "t": "We didn't sign. It was a perfectly good answer. But he's still out there with the clipboard, Ambassador. We saved forty-one people from a drawer, and I keep thinking about the forty-second, who had climbed in by himself and shut it.", "ch": [{ "t": nxt, "to": "sup_wd_x" }, { "t": other, "to": "sup_wd_e" }] }
@@ -637,13 +637,13 @@ static func _letters(n: Dictionary) -> void:
 	n["lt_wd_s"] = { "who": "sys", "set": ["lt_weekend"], "t": "A plain card, in very even handwriting. 'Dear Ambassador. I am writing to say that I've nothing to report. I have never sent one of these before. I enclose nothing. Yours, perhaps, Perhaps.'", "to": "lt_more" }
 	n["lt_wd_l"] = { "who": "sys", "set": ["lt_weekend"], "t": "A form, 7-C, 'Notice of Continuing Attendance'. It's filled in quite correctly. Under 'Remarks', where there's usually nothing: 'Evening. The band played. I turned the pages. I was thanked.' It has been underlined, once, with a ruler.", "to": "lt_more" }
 	n["lt_clinker"] = { "branch": [["clinker==made", "lt_ck_m"], ["clinker==reached", "lt_ck_r"], ["clinker==waited", "lt_ck_w"], ["", "lt_ck_l"]] }
-	n["lt_ck_m"] = { "who": "sys", "set": ["lt_clinker"], "t": "It isn't a letter. It's a flat stone, by courier, forty kilos, postage due. One side is covered from edge to edge with scratches, all of them the same. Quill holds the lamp to it. 'It says ON PURPOSE,' it tells you. 'Four hundred times. I think that it has just learned how to write its name.'", "to": "lt_more" }
+	n["lt_ck_m"] = { "who": "sys", "set": ["lt_clinker"], "t": "It isn't a letter. It's a flat stone, by courier, thirty kilos, postage due. One side is covered from edge to edge with scratches, all of them the same. Quill holds the lamp to it. 'It says ON PURPOSE,' it tells you. 'Four hundred times. I think that it has just learned how to write its name.'", "to": "lt_more" }
 	n["lt_ck_r"] = { "who": "sys", "set": ["lt_clinker"], "t": "A parcel. Inside: one spoon, slightly melted, and a note, dictated, in Luckily's grand manner. 'Your Excellencies. Somebody found this in the Field and has asked us to find out if it's yours. It isn't. We know that it isn't. The child is very firm that we should ASK.'", "to": "lt_more" }
 	n["lt_ck_w"] = { "who": "sys", "set": ["lt_clinker"], "t": "A recording, on the low band. It's four hundred and one names, in a small clear voice, with a pause after each one. Near the end the voice wobbles. Someone much older joins in, and they do the last few together.", "to": "lt_more" }
 	n["lt_ck_l"] = { "who": "sys", "set": ["lt_clinker"], "t": "A recording, on the low band, with no address and no message. It's two notes, over and over, and a gap. Then in the gap, just once, there's a whistle. It goes on for four seconds. Quill has played it thirty-one times.", "to": "lt_more" }
 	n["lt_reach"] = { "branch": [["rc_told==self", "lt_rc_s"], ["rc_told==you", "lt_rc_y"], ["rc_told==quiet", "lt_rc_q"], ["", "lt_rc_l"]] }
 	n["lt_rc_s"] = { "who": "sys", "set": ["lt_reach"], "t": "A letter in three different inks. 'We've been asked to say that all is well. (M.) It is not ALL well, the soup's cold. (T.) She's purring! (A.)' Then, at the bottom, there's a scorch mark in the shape of a small neat star. 'That's Wick,' somebody has put. 'It's learning to sign.'", "to": "lt_more" }
-	n["lt_rc_y"] = { "who": "sys", "set": ["lt_reach"], "t": "A list, headed 'Correspondence'. 'Item one: thank you. Item two: your friend has been to supper. It knocked. It knocked for eleven minutes, as we were all arguing over who should get the door. Item three: come yourself. Item four: done.'", "to": "lt_more" }
+	n["lt_rc_y"] = { "who": "sys", "set": ["lt_reach"], "t": "A list, headed 'Correspondence'. 'Item one: thank you. Item two: your friend has been to supper. It knocked. It knocked for twelve minutes, as we were all arguing over who should get the door. Item three: come yourself. Item four: done.'", "to": "lt_more" }
 	n["lt_rc_q"] = { "who": "sys", "set": ["lt_reach"], "t": "'Dear Ambassador. All well. We are nine days ahead of ourselves. A curious thing: at nine-fourteen every night I find that I put down my tea. I wondered whether, in all your travels, you'd ever heard of a ship that simply stopped. You'd have said, of course. Yours, Muro.'", "to": "lt_more" }
 	n["lt_rc_l"] = { "who": "sys", "set": ["lt_reach"], "t": "'Dear Ambassador. Home and dry, or as you'd say, home and wet. They can't find anything the matter with her. Teck is unbearable. There was a light outside the lock again on Thursday. We've put a lamp on for it, in case it's shy. Yours, Muro.'", "to": "lt_more" }
 	n["lt_went"] = { "branch": [["went==swap", "lt_wn_s"], ["went==asked", "lt_wn_a"], ["went==secret", "lt_wn_x"], ["", "lt_wn_l"]] }
@@ -686,7 +686,7 @@ static func echo(s: Dictionary) -> Array:
 	if s.get("went_done", false):
 		bits.append([str({
 			"swap": "On the String, a child called Carried is teaching somebody smaller to carry a jar. It's mostly a matter of not helping.",
-			"asked": "On the String they've said 'please' eleven hundred times. They still count. It's so as not to waste any.",
+			"asked": "On the String they've said 'please' two thousand times. They still count. It's so as not to waste any.",
 			"secret": "Nobody knows where the String is now. There's a jar of water aboard the Wren that you have never quite been able to drink." }.get(str(s.get("went", "")),
 			"On the String, somebody called Held has grown out of one cloak and into the next. The stitches are neat down both sides.")), "string"])
 	if s.get("reach_done", false):

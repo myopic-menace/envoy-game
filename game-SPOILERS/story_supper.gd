@@ -77,7 +77,7 @@ static func nodes() -> Dictionary:
 
 	_supper(n, "mags", "Supper is Otti's stew, out of a jar with a cloth tied over the top. Quill has laid the two places, and then, after some thought, one more. 'It's how they do it there,' it says. 'I believe that it works.'", [
 		["mags==legit", "One page, Ambassador. I've filed treaties that came on a trolley. This one says that it's a place, and that people live in it. They'd been told no eleven times, and it was only that nobody had written down what anyone could see from the window."],
-		["mags==reported", "You told the truth. It was hard on them, and they'd fed us. I've set it out in two columns, as one does. I have added them up eleven times now, and they will go on coming out level."],
+		["mags==reported", "You told the truth. It was hard on them, and they'd fed us. I've set it out in two columns, as one does. I have added them up seven times now, and they will go on coming out level."],
 		["", "I left it out of the log. If I look, I can still find the gap. I had always supposed that the hard part would be not telling. It wasn't, Ambassador. The hard part is that now I know how."]],
 		"Did we do right by them?", [
 		["mags==legit", "Yes. I looked for the catch in it for a fortnight. I'm not used to there not being one. I've had to file it under 'Miscellaneous, pleasant'. It's rather a thin folder. I'm hoping for more."],
@@ -98,7 +98,7 @@ static func nodes() -> Dictionary:
 
 	_supper(n, "concord", "Supper is basil. There's some pasta underneath. It would seem that one shouldn't tell a botanist how much one likes a smell. Quill has put the chipped cup at your place, and turned it so that the chip faces you.", [
 		["protocol==yes", "An agreement that nobody signed, between two people who weren't allowed to make it. I didn't know where to put it. In the end I filed it under 'Friends'. I can always move it, if you'd sooner."],
-		["protocol==no", "You told her no, and I believe that she was pleased. I've been back over it. I should think she's had forty years of people telling her yes, and every one of them wanted something."],
+		["protocol==no", "You told her no, and I believe that she was pleased. I've been back over it. I should think she's had thirty years of people telling her yes, and every one of them wanted something."],
 		["", "'Ask me again when I know you.' I thought that was rather well done. Most people would have said yes, or said no. You went and gave her something to look forward to."]],
 		"Are we any different from them, Quill?", [
 		["th_honest", "You told her that it keeps you awake, and she put down her cup. So does she lie awake, it turns out. If there's a difference that matters, I don't think that it's in the flags. I think it's in who's still up at three in the morning."],
