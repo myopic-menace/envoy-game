@@ -843,6 +843,7 @@ func _load() -> bool:
 		toasts.append(["Restored from the backup save", 6.0])
 	S = d["S"]
 	S.merge({"j": [], "m": {}})
+	Story.Den.remember(S)
 	_settle_missions()
 	pname = str(d.get("name", S.get("name", "Ev")))
 	S["name"] = pname
@@ -926,7 +927,14 @@ func _process(d: float) -> void:
 					mini_next = ""
 					st = St.PLAY
 				else:
-					S["mg_" + mini.kind] = mini.result
+					if mini_next == "den":
+						# At the games table: a game, and nothing that the journey turns on.
+						Story.Den.keep(S, mini.kind, mini.points)
+						mini_next = Story.Den.after(S, mini.kind, mini.points)
+					else:
+						S["mg_" + mini.kind] = mini.result
+						if not sim_mode:
+							Story.Den.keep(S, mini.kind, mini.points)
 					nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
 					start_dialog("_mg")
 	_u_talk_motion(d)

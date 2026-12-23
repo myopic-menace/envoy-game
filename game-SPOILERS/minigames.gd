@@ -9,6 +9,7 @@ var play_t := 0.0
 var done := false
 var cancelled := false
 var result := 0
+var points := 0 # what goes on the slate aboard; the result, unless an activity says otherwise
 var summary := ""
 var phase := "intro"
 var struggle := 0
@@ -60,6 +61,7 @@ func start(k: String, m) -> void:
 	done = false
 	cancelled = false
 	result = 0
+	points = -1
 	summary = ""
 	phase = "intro"
 	struggle = 0
@@ -84,6 +86,8 @@ func update(d: float) -> bool:
 		_skip()
 		return true
 	call("_u_" + kind, d)
+	if done and points < 0:
+		points = result
 	return done
 
 func _relaxed() -> bool:
@@ -93,6 +97,7 @@ func _relaxed() -> bool:
 # has something to say about that; the rest are simply put down, to try again.
 func leave() -> void:
 	done = true
+	points = 0
 	match kind:
 		"cook":
 			result = c_hits
@@ -132,6 +137,7 @@ func _skip() -> void:
 			result = 60
 		_:
 			result = maxi(result, 2)
+	points = 0
 	summary = "You let this one go. It has been counted as done."
 	main._sfx("ok", -8)
 	done = true
@@ -1553,6 +1559,7 @@ func _u_darts(d: float) -> void:
 			var a := _q_sum(q_mine)
 			var b := _q_sum(q_hers)
 			result = clampi(int(100.0 * a / maxi(1, b)), 1, 200)
+			points = a
 			summary = "Darts: you %d, Dolores %d. %s" % [a, b, "She's shaking your hand. She's still shaking it." if a >= b else "She says that it was closer than it looked. It wasn't."]
 			done = true
 		return
@@ -1734,6 +1741,7 @@ func _s_radio() -> void:
 	w_on = 0
 	w_sig = 0.0
 	w_turn = 0.0
+	clock = 0.0
 
 func _w_signal(i: int) -> float:
 	if i == 2 and w_got.size() < 2:
@@ -1750,9 +1758,11 @@ func _u_radio(d: float) -> void:
 		w_sig = move_toward(w_sig, 1.0, d)
 		if w_stay <= 0.0 and w_got.size() >= 3:
 			result = 3
+			points = clampi(200 - int(clock), 1, 200)
 			summary = "Sol's radio: a duck, somebody's grandma, and a wood."
 			done = true
 	else:
+		clock += d
 		w_turn = move_toward(w_turn, v.x, d * 3.0)
 		w_f = clampf(w_f + w_turn * 0.17 * d, 0.0, 1.0)
 		w_a = clampf(w_a - v.y * 0.75 * d, -1.0, 1.0)
@@ -1904,7 +1914,7 @@ func _d_radio(c: CanvasItem) -> void:
 	main._panel(c, Rect2(28, 306, 592, 62))
 	main._portrait(c, "sol", Rect2(34, 312, 50, 50))
 	main._wrap(c, Vector2(96, 332), 512, _w_says(), 14, C_TEXT)
-	_hud(c, "Sol's radio", "Found %d of 3" % w_got.size())
+	_hud(c, "Sol's radio", "%d s   Found %d of 3" % [int(clock), w_got.size()])
 	main._txt(c, Vector2(34, 391), _steer_word() + ": left and right to tune, up and down to turn the aerial", 13, C_DIM)
 
 
@@ -2100,7 +2110,6 @@ func _y_cup(c: CanvasItem, p: Vector2, want: int) -> void:
 		return
 	c.draw_circle(p, 25.0, Color("f3f5fb"))
 	c.draw_circle(p, 22.0, Color("8a4d22"))
-	c.draw_colored_polygon(PackedVector2Array([p + Vector2(12, -23), p + Vector2(17, -17), p + Vector2(9, -14)]), Color("b7c3dc")) # the chip
 	for k in want:
 		var r := 4.0 + k * 4.0 + (0.0 if main.fx_off else sin(t * 5.0 - k * 0.9) * 0.7)
 		c.draw_arc(p, r, 0, TAU, 32, Color(1.0, 0.86, 0.62, 0.95), 1.5, true)

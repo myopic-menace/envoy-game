@@ -69,6 +69,7 @@ const Weekend = preload("res://story_weekend.gd")
 const Clinker = preload("res://story_clinker.gd")
 const Again = preload("res://story_again.gd")
 const Round = preload("res://story_round.gd")
+const Den = preload("res://story_den.gd")
 const Wren = preload("res://story_wren.gd")
 
 static func world_ending(w: String, s: Dictionary) -> Dictionary:
@@ -120,6 +121,8 @@ static func fmt(t: String, s: Dictionary) -> String:
 		return t
 	if t.find("{line}") >= 0:
 		t = t.replace("{line}", "'" + str(Wren.LINES.get(str(s.get("sup_line", "")), "")) + "'")
+	if t.begins_with("{slate:"):
+		return Den.slate(s, t.substr(7).trim_suffix("}"))
 	return t.replace("{home}", HOME.get(str(s.get("origin", "earth")), "Earth")).replace("{name}", str(s.get("name", "Ev")))
 
 static func missions() -> Dictionary:
@@ -738,6 +741,7 @@ static func nodes() -> Dictionary:
 	n.merge(Clinker.nodes())
 	n.merge(Again.nodes())
 	n.merge(Round.nodes())
+	n.merge(Den.nodes())
 	for qid in n.keys():
 		if (str(qid).ends_with("_qs") or qid == "qs_sedge" or qid == "qs_hub") and n[qid].has("ch"):
 			var qch: Array = n[qid]["ch"]
@@ -746,6 +750,7 @@ static func nodes() -> Dictionary:
 	n.merge(Wren.nodes(), true)
 	Again.weave(n)
 	Round.weave(n)
+	Den.weave(n)
 	var hub: Array = n["qs_hub"]["ch"]
 	hub.insert(hub.size() - 1, { "t": "Supper, Quill?", "if": "launched", "to": "sup_hub" })
 	n["eu_stud"] = { "who": "oumi2", "t": "I can read 'fish' now. I've been reading it to the fish. They don't come any faster, but I feel we understand each other.", "to": "" }
