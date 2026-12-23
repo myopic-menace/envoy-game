@@ -207,7 +207,15 @@ const H_STAGES := [
 	{ "start": Vector2(560, 90), "target": Vector2(320, 220), "rocks": [[440, 130, 20, -9, 6], [380, 260, 24, 6, -6], [250, 160, 28, 4, 8], [330, 110, 16, -6, 9]] },
 	{ "start": Vector2(320, 220), "target": Vector2(70, 330), "rocks": [[230, 250, 26, 5, 7], [150, 200, 30, -4, 9], [250, 340, 20, 8, -5], [120, 280, 16, 10, 2], [60, 220, 22, 6, 6]] },
 ]
+# Up a mountain valley: this rock stays where it is.
+const L_STAGES := [
+	{ "start": Vector2(80, 320), "target": Vector2(540, 120), "rocks": [[300, 250, 24, 0, 0]] },
+	{ "start": Vector2(70, 210), "target": Vector2(565, 210), "rocks": [[235, 160, 26, 0, 0], [335, 280, 32, 0, 0], [445, 180, 24, 0, 0]] },
+	{ "start": Vector2(80, 110), "target": Vector2(555, 300), "rocks": [[200, 210, 30, 0, 0], [320, 130, 24, 0, 0], [390, 290, 32, 0, 0], [480, 200, 20, 0, 0], [265, 310, 22, 0, 0]] },
+]
 func _pst() -> Array:
+	if kind == "land":
+		return L_STAGES
 	return K_STAGES if kind == "skiff" else (H_STAGES if kind == "shoals" else P_STAGES)
 func _s_shoals() -> void:
 	_s_pilot()
@@ -297,12 +305,75 @@ func _u_pilot(d: float) -> void:
 	else:
 		hold = 0.0
 
+# A few near stars over the painted field, each breathing at its own pace.
+func _stars(c: CanvasItem, sd: int, n: int) -> void:
+	for i in n:
+		var p := Vector2(fposmod(i * 137.5 + sd * 71.0, 640.0), 26.0 + fposmod(i * 89.3 + sd * 37.0, 370.0))
+		var b := 0.55 if main.fx_off else 0.4 + 0.3 * sin(t * (0.6 + (i % 5) * 0.23) + i * 1.7)
+		var r := 0.7 + (i % 4) * 0.25
+		c.draw_circle(p, r, Color([Color("dfe8ff"), Color("ffe9c4"), Color("cfe6ff")][i % 3], b))
+		if i % 9 == 0:
+			c.draw_line(p - Vector2(r * 3.0, 0), p + Vector2(r * 3.0, 0), Color(1, 1, 1, b * 0.35), 0.7)
+			c.draw_line(p - Vector2(0, r * 3.0), p + Vector2(0, r * 3.0), Color(1, 1, 1, b * 0.35), 0.7)
+
+func _planet(c: CanvasItem, n: String, at: Vector2, r: float, air: Color) -> void:
+	for i in 5:
+		c.draw_circle(at, r + 2.0 + i * r * 0.018, Color(air, 0.05))
+	c.draw_texture_rect(main._img("spr/%s.png" % n), Rect2(at.x - r * 1.08, at.y - r * 1.08, r * 2.16, r * 2.16), false, Color(0.86, 0.86, 0.92))
+
+# The valley from above: heather, then scree, then snow, and the walls closing in.
+func _valley(c: CanvasItem) -> void:
+	var g: String = ["ground/alpine_heather.jpg", "ground/peak_scree.jpg", "ground/snow.jpg"][mini(stage, 2)]
+	c.draw_texture_rect(main._img(g), Rect2(0, 0, 640, 640), false, [Color(0.86, 0.88, 0.94), Color(0.90, 0.92, 1.0), Color(0.92, 0.95, 1.0)][mini(stage, 2)])
+	for i in 9:
+		var hh := 0.8 + 0.5 * fposmod(i * 0.37 + stage * 0.21, 1.0)
+		for low in 2:
+			var x := i * 80.0 + (34.0 if low else 0.0) - 20.0
+			var y := 28.0 if low == 0 else 404.0
+			var w := 104.0 * hh
+			var snow: bool = stage == 2 or (stage == 1 and i % 2 == 0)
+			var tex: Texture2D = main._img("spr/snow_rock.png" if snow else "spr/moon_rock_%s.png" % ("a" if i % 2 else "b"))
+			var h := w * tex.get_height() / tex.get_width()
+			c.draw_texture_rect(tex, Rect2(x - w / 2.0, y - h * (0.62 if low == 0 else 0.5), w, h), false, Color(0.80, 0.84, 0.94))
+	# cloud shadows sliding up the valley, and snow on the wind
+	for i in 3:
+		var cx := fposmod(i * 260.0 + (0.0 if main.fx_off else t * 9.0), 900.0) - 130.0
+		for k in 4:
+			c.draw_circle(Vector2(cx + k * 34.0, 110.0 + i * 90.0 + (k % 2) * 16.0), 40.0, Color(0.10, 0.14, 0.26, 0.05))
+	for i in 8 + stage * 22:
+		var q := 0.0 if main.fx_off else t
+		c.draw_circle(Vector2(fposmod(i * i * 31.7 + i * 83.0 - q * (22.0 + i % 7 * 6.0), 660.0) - 10.0, fposmod(i * i * 17.3 + i * 47.0 + q * (14.0 + i % 5 * 5.0), 380.0) + 24.0), 0.9 + (i % 3) * 0.4, Color(1, 1, 1, 0.75))
+
 func _d_pilot(c: CanvasItem) -> void:
 	var sk: bool = kind == "skiff"
-	if sk:
+	var ld: bool = kind == "land"
+	if ld:
+		_valley(c)
+		# the marker: a ring of lamps that light one after another
+		c.draw_circle(target, 27.0, Color(0.08, 0.12, 0.22, 0.45))
+		for i in 8:
+			var on := 1.0 if main.fx_off or int(t * 6.0) % 8 == i else 0.45
+			c.draw_circle(target + Vector2.from_angle(i * TAU / 8.0) * 27.0, 3.4, Color("5a4326"))
+			c.draw_circle(target + Vector2.from_angle(i * TAU / 8.0) * 27.0, 2.3, Color("ffc861", on))
+	elif sk:
 		for gx in 3:
 			for gy in 2:
 				c.draw_texture_rect(main._img("ground/canyon_sand.jpg"), Rect2(gx * 256, gy * 256, 256, 256), false, Color(1.0, 0.93, 0.86))
+		# the canyon walls, and the crowd's pennants along the top of them
+		for i in 9:
+			for low in 2:
+				var kw := 84.0 + fposmod(i * 37.0 + low * 19.0 + stage * 23.0, 46.0)
+				var kx := i * 80.0 + (36.0 if low else 0.0) - 10.0
+				var tx: Texture2D = main._img("spr/canyon_rock_%s.png" % ("a" if (i + low) % 2 else "b"))
+				var kh := kw * tx.get_height() / tx.get_width()
+				c.draw_circle(Vector2(kx + 4, 40.0 if low == 0 else 380.0), kw * 0.40, Color(0.32, 0.14, 0.08, 0.14))
+				c.draw_texture_rect(tx, Rect2(kx - kw / 2.0, (60.0 - kh) if low == 0 else 356.0, kw, kh), false, Color(0.92, 0.84, 0.86))
+		for i in 28:
+			var fx := i * 24.0
+			var dip := 6.0 * sin(fposmod(i / 7.0, 1.0) * PI)
+			var fl := 0.0 if main.fx_off else sin(t * 5.0 + i) * 1.6
+			c.draw_line(Vector2(fx - 12, 30.0 + 6.0 * sin(fposmod((i - 0.5) / 7.0, 1.0) * PI)), Vector2(fx + 12, 30.0 + 6.0 * sin(fposmod((i + 0.5) / 7.0, 1.0) * PI)), Color("5a2a1c"), 1.0)
+			c.draw_colored_polygon(PackedVector2Array([Vector2(fx - 5, 30.0 + dip), Vector2(fx + 5, 30.0 + dip), Vector2(fx + fl, 42.0 + dip)]), [Color("e2563b"), Color("f2c14e"), Color("3fb5a8"), Color("fff0d8")][i % 4])
 		# blown sand, and the gate with its bunting
 		for i in 10:
 			var sx := fposmod(i * 97.0 + (0.0 if main.fx_off else t * (30.0 + i * 5.0)), 760.0) - 60.0
@@ -318,6 +389,14 @@ func _d_pilot(c: CanvasItem) -> void:
 			c.draw_colored_polygon(PackedVector2Array([target + Vector2(fx - 4, fy), target + Vector2(fx + 4, fy), target + Vector2(fx + sin(t * 4.0 + k) * 1.5, fy + 9)]), [Color("e2563b"), Color("f2c14e"), Color("3fb5a8")][k % 3])
 	else:
 		c.draw_texture_rect(main._img("ground/starfield.jpg"), Rect2(0, 0, 640, 400), true)
+		_stars(c, stage + (4 if kind == "shoals" else 1), 60)
+		if kind == "shoals":
+			_planet(c, "planet_ice", Vector2(520, 420), 190.0, Color("a9d8ff"))
+		else:
+			match mini(stage, 2):
+				0: _planet(c, "planet_sea", Vector2(130, 90), 74.0, Color("7fd0ff"))
+				1: _planet(c, "planet_giant", Vector2(330, 470), 260.0, Color("ffc48a"))
+				_: _planet(c, "planet_ice", Vector2(110, 360), 96.0, Color("a9d8ff"))
 		if kind == "shoals":
 			if stage != 1:
 				c.draw_texture_rect(main._img("spr/buoy.png"), Rect2(target.x - 12, target.y - 12, 24, 24), false)
@@ -333,6 +412,11 @@ func _d_pilot(c: CanvasItem) -> void:
 	var ri := 0
 	for r in rocks:
 		ri += 1
+		if ld:
+			var lw: float = r[1] * 2.5
+			c.draw_circle(r[0] + Vector2(4, 5), r[1], Color(0.08, 0.12, 0.26, 0.35))
+			c.draw_texture_rect(main._img("spr/snow_rock.png" if stage > 0 or ri % 2 else "spr/moon_rock_a.png"), Rect2(r[0].x - lw / 2.0, r[0].y - lw * 0.52, lw, lw * 0.93), false)
+			continue
 		if not sk:
 			var names := ["asteroid_a", "ice_chunk_a", "asteroid_b", "asteroid_c", "ice_chunk_b", "asteroid_d"] if kind == "shoals" else ["asteroid_a", "asteroid_b", "asteroid_c", "asteroid_d"]
 			var rr: float = r[1] * 1.18
@@ -345,18 +429,89 @@ func _d_pilot(c: CanvasItem) -> void:
 	if thrust.length() > 0.2:
 		for i in 3:
 			c.draw_circle(pos - thrust.normalized() * (14.0 + i * 5.0) + Vector2(randf() - 0.5, randf() - 0.5) * 3.0, 3.0 - i * 0.8, Color(1.0, 0.86, 0.62, 0.7 - i * 0.2) if sk else Color(0.6, 0.95, 1.0, 0.7 - i * 0.2))
-	var tex: Texture2D = main._img("spr/sand_skiff.png" if sk else "spr/fly_wren.png")
-	c.draw_texture_rect(tex, Rect2(pos.x - 13, pos.y - 20, 26, 35) if sk else Rect2(pos.x - 15, pos.y - 17, 30, 33), false, Color(1, 0.6, 0.6) if flash > 0 else Color.WHITE)
+	var tex: Texture2D = main._img("spr/sand_skiff.png" if sk else ("spr/fly_courier.png" if ld else "spr/fly_wren.png"))
+	if ld or sk:
+		var far := 16.0 if ld else 5.0
+		c.draw_texture_rect(tex, Rect2(pos.x - 13 + far, pos.y - 18 + far, 26, 34), false, Color(0.05, 0.08, 0.2, 0.35) if ld else Color(0.30, 0.10, 0.06, 0.4))
+	if sk and not main.fx_off:
+		# the dust it leaves behind it
+		for i in 9:
+			var u := fposmod(t * 1.4 + i / 9.0, 1.0)
+			var back := -vel * u * 0.55
+			c.draw_circle(pos + back + Vector2(sin(i * 2.3) * 7.0 * u, 12.0 + cos(i * 1.7) * 5.0 * u), 2.0 + u * 8.0, Color(1.0, 0.82, 0.58, 0.26 * (1.0 - u) * clampf(vel.length() / 60.0, 0.0, 1.0)))
+	# she leans the way she's going
+	c.draw_set_transform(pos, 0.0 if main.fx_off else clampf(vel.x / 120.0, -1.0, 1.0) * 0.32, Vector2.ONE)
+	c.draw_texture_rect(tex, Rect2(-13, -20, 26, 35) if sk else Rect2(-15, -17, 30, 33), false, Color(1, 0.6, 0.6) if flash > 0 else Color.WHITE)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var sp := vel.length()
-	_hud(c, ("Gate %d of %d      Speed %d" if sk else "Dock %d of %d      Speed %d") % [stage + 1, _pst().size(), int(sp)], "Time %d  (+%d)" % [int(clock), int(penalty)])
+	_hud(c, ("Gate %d of %d      Speed %d" if sk else ("Marker %d of %d      Speed %d" if ld else "Dock %d of %d      Speed %d")) % [stage + 1, _pst().size(), int(sp)], "Time %d  (+%d)" % [int(clock), int(penalty)])
 	c.draw_rect(Rect2(250, 8, 60, 8), Color(1, 1, 1, 0.15))
 	c.draw_rect(Rect2(250, 8, clampf(sp / 120.0, 0, 1) * 60, 8), C_GOOD if sp < 20 else (C_AQUA if sp < 60 else C_BAD))
 	if main._c("cb") == 1:
 		main._txt(c, Vector2(316, 17), "slow enough" if sp < 20 else ("fast" if sp >= 60 else ""), 11, C_TEXT)
 	var x := 380.0
+	if ld or sk:
+		c.draw_rect(Rect2(0, 372, 640, 28), Color(0.07, 0.10, 0.18, 0.78))
 	x += main._btn(c, Vector2(x, 386), "A", "Brake")
-	main._txt(c, Vector2(x, 391), _steer_word() + (": lean" if sk else ": thrust"), 13, C_INK if sk else C_DIM)
+	main._txt(c, Vector2(x, 391), _steer_word() + (": lean" if sk else ": thrust"), 13, C_TEXT if ld or sk else C_DIM)
 
+
+# The side of the ship: one long rounded hull, lit from the upper left.
+func _hull(c: CanvasItem) -> void:
+	var went: bool = str(main.get("mini_next")).begins_with("wn_")
+	var tex: Texture2D = main._img("ground/hull_patch.jpg" if went else "ground/hull_cream.jpg")
+	var shape := func(gx: float, gy: float, r: float) -> PackedVector2Array:
+		var o := PackedVector2Array()
+		for k in 4:
+			var cc := Vector2(590.0 - gx - r if k in [0, 3] else 50.0 + gx + r, 362.0 - gy - r if k < 2 else 50.0 + gy + r)
+			for a in 9:
+				o.append(cc + Vector2.from_angle((k + a / 8.0) * PI / 2.0) * r)
+		return o
+	var fill := func(pts: PackedVector2Array, col: Color) -> void:
+		var uv := PackedVector2Array()
+		for p in pts:
+			uv.append((p - Vector2(50, 50)) / 545.0)
+		c.draw_polygon(pts, PackedColorArray([col]), uv, tex)
+	fill.call(shape.call(0.0, 0.0, 74.0), Color(0.40, 0.38, 0.50))
+	for k in 6:
+		fill.call(shape.call(4.0 + k * 3.0, 3.0 + k * 3.0, 70.0 - k * 2.0), Color(0.48, 0.46, 0.56).lerp(Color(0.93, 0.91, 0.94), (k + 1) / 6.0))
+	var rim: PackedVector2Array = shape.call(0.0, 0.0, 74.0)
+	rim.append(rim[0])
+	c.draw_polyline(rim, Color("b98d4a"), 2.5, true)
+	# the belt line, a row of lit portholes, and somebody going past inside
+	c.draw_rect(Rect2(53, 226, 534, 26), Color("24507e") if not went else Color("5d4a3a"))
+	c.draw_rect(Rect2(53, 224, 534, 2), Color("d8b877"))
+	c.draw_rect(Rect2(53, 252, 534, 2), Color("d8b877"))
+	for i in 9:
+		var p := Vector2(88.0 + i * 58.0, 239.0)
+		c.draw_circle(p, 9.5, Color("d8b877"))
+		c.draw_circle(p, 7.5, Color("ffdc93"))
+		var walker := fposmod(t * 22.0, 900.0) + 40.0
+		if not main.fx_off and absf(walker - p.x) < 9.0:
+			c.draw_circle(p + Vector2(clampf(walker - p.x, -3.5, 3.5), 2.0), 3.6, Color("6b4a35"))
+		c.draw_arc(p, 6.0, PI, PI * 1.5, 8, Color(1, 1, 1, 0.7), 1.2)
+	c.draw_texture_rect(main._img("spr/hull_antenna.png"), Rect2(516, 268, 44, 66), false, Color(0.9, 0.9, 0.95))
+	c.draw_texture_rect(main._img("spr/hull_antenna.png"), Rect2(84, 270, 40, 60), false, Color(0.86, 0.86, 0.92))
+	for p in [Vector2(74, 90), Vector2(566, 90)]:
+		var lit := 0.8 if main.fx_off else maxf(0.15, sin(t * 2.4 + p.x))
+		c.draw_circle(p, 9.0, Color(1.0, 0.45, 0.35, 0.18 * lit))
+		c.draw_circle(p, 3.0, Color(1.0, 0.45, 0.35, 0.35 + 0.65 * lit))
+
+# Kelp and coral at the edges, and the bell hanging where the line begins.
+func _seabed(c: CanvasItem) -> void:
+	var weed := [["kelp_b", 34, 120, 0.0], ["kelp_a", 84, 88, 1.4], ["glow_coral_b", 128, 44, 9.0], ["kelp_b", 604, 136, 2.2], ["kelp_a", 556, 96, 3.1], ["glow_coral_a", 512, 46, 9.0]]
+	for w in weed:
+		var tex: Texture2D = main._img("spr/%s.png" % w[0])
+		var h: float = w[2]
+		var sway := 0.0 if main.fx_off or w[3] > 8.0 else sin(t * 0.8 + w[3]) * 0.07
+		c.draw_set_transform(Vector2(w[1], 398), sway, Vector2.ONE)
+		c.draw_texture_rect(tex, Rect2(-h * tex.get_width() / tex.get_height() / 2.0, -h, h * tex.get_width() / tex.get_height(), h), false, Color(0.82, 0.9, 1.0))
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	c.draw_line(W_LOCK + Vector2(0, -44), Vector2(W_LOCK.x, 24), Color(0.10, 0.12, 0.18, 0.8), 3.0)
+	c.draw_line(W_LOCK + Vector2(0, -44), Vector2(W_LOCK.x, 24), Color("c39a55"), 1.2)
+	for k in 5:
+		c.draw_circle(W_LOCK + Vector2(0, -4), 22.0 + k * 9.0, Color(1.0, 0.86, 0.5, 0.035))
+	c.draw_texture_rect_region(main._img("spr/dive_bell.png"), Rect2(W_LOCK.x - 28, W_LOCK.y - 60, 56, 92), Rect2(95, 72, 97, 160))
 
 const W_PANELS := [Vector2(140, 130), Vector2(490, 160), Vector2(310, 92)]
 const W_LOCK := Vector2(320, 318)
@@ -445,18 +600,18 @@ func _d_walk(c: CanvasItem) -> void:
 		main._scene(c, "first_descent", 0.45)
 	else:
 		c.draw_texture_rect(main._img("ground/starfield.jpg"), Rect2(0, 0, 640, 400), true)
-		var hull := Rect2(50, 56, 540, 300)
-		for ix in 5:
-			for iy in 3:
-				c.draw_texture_rect(main._img("ground/hull_cream.jpg"), Rect2(50 + ix * 108, 56 + iy * 100, 108, 100), false, Color(0.86, 0.85, 0.9))
-		c.draw_rect(hull, Color("d8b877"), false, 2.0)
-		c.draw_texture_rect(main._img("spr/hull_antenna.png"), Rect2(520, 250, 44, 66), false, Color(0.8, 0.82, 0.88))
+		_stars(c, 3, 60)
+		_hull(c)
 	if dv:
-		c.draw_rect(Rect2(W_LOCK.x - 22, W_LOCK.y - 14, 44, 30), Color("172136"))
+		_seabed(c)
 	else:
 		c.draw_texture_rect(main._img("spr/hull_hatch.png"), Rect2(W_LOCK.x - 24, W_LOCK.y - 22, 48, 48), false)
-	c.draw_rect(Rect2(W_LOCK.x - 22, W_LOCK.y - 14, 44, 30), C_AQUA if fixed.count(true) == 3 else Color("4b5984"), false, 2.0)
-	main._ctxt(c, W_LOCK.y + 30, "BELL" if dv else "AIRLOCK", 10, C_DIM, W_LOCK.x - 40, 80)
+	if fixed.count(true) == 3:
+		c.draw_arc(W_LOCK, 30.0 + (0.0 if main.fx_off else sin(t * 3.0) * 2.0), 0, TAU, 40, C_AQUA, 2.0)
+	var tag := "BELL" if dv else "AIRLOCK"
+	var tw: float = main.font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
+	c.draw_rect(Rect2(W_LOCK.x - tw / 2.0, W_LOCK.y + 32, tw, 15), Color(0.07, 0.10, 0.18, 0.8))
+	main._ctxt(c, W_LOCK.y + 43, tag, 11, C_TEXT, W_LOCK.x - 40, 80)
 	for i in 3:
 		var p: Vector2 = W_PANELS[i]
 		if dv:
@@ -479,7 +634,20 @@ func _d_walk(c: CanvasItem) -> void:
 				c.draw_circle(p + Vector2(cos(a) * 9.0, sin(a * 1.3) * 7.0), 1.5, Color(1, 0.8, 0.4, 0.5 + 0.5 * sin(a * 3.0)))
 			if rep_i < 0 and pos.distance_to(p) < 24.0:
 				main._btn(c, p + Vector2(-20, -26), "A", ("Read" if dv else "Repair") if vel.length() < 38.0 else "Too fast")
-	c.draw_line(W_LOCK, pos, Color(0.9, 0.85, 0.6, 0.5), 1.0)
+	# the line back: slack hangs in a curve, and a taut one runs straight
+	var sag := clampf(1.0 - pos.distance_to(W_LOCK) / 320.0, 0.0, 1.0) * 46.0
+	var line := PackedVector2Array()
+	for k in 21:
+		var q := k / 20.0
+		line.append(W_LOCK.lerp(pos, q) + Vector2(sin(q * PI) * sag, sin(q * TAU) * sag * 0.25))
+	if not dv:
+		c.draw_circle(pos + Vector2(5, 7), 11.0, Color(0.16, 0.12, 0.16, 0.28))
+	c.draw_polyline(line, Color(0.12, 0.10, 0.12, 0.45), 3.0, true)
+	c.draw_polyline(line, Color("e9c66f"), 1.5, true)
+	if dv:
+		for k in 7:
+			var u := fposmod((0.5 if main.fx_off else t * 0.5) + k / 7.0, 1.0)
+			c.draw_arc(pos + Vector2(sin(u * 9.0 + k) * 5.0, -16.0 - u * 74.0), 1.4 + u * 2.6, 0, TAU, 12, Color(0.8, 0.96, 1.0, 0.7 * (1.0 - u)), 1.0)
 	if rep_i < 0 and thrust.length() > 0.2 and prop > 0:
 		c.draw_circle(pos - thrust.normalized() * 14.0, 3.0, Color(0.8, 0.95, 1.0, 0.7))
 	c.draw_texture_rect_region(main._char(main._suit_sheet()), Rect2(pos.x - 20, pos.y - 28, 40, 40), Rect2(0, 0, 96, 96))
@@ -505,7 +673,7 @@ func _d_walk(c: CanvasItem) -> void:
 			x += main._btn(c, Vector2(x, 386), "B", "Brake")
 		main._txt(c, Vector2(x, 391), _steer_word() + ": puff thrusters", 13, C_DIM)
 		if fixed.count(true) == 3:
-			main._ctxt(c, 48, "All panels sealed. Return to the airlock.", 13, C_GOOD)
+			main._ctxt(c, 48, "All three read. Back to the bell." if dv else "All panels sealed. Return to the airlock.", 13, C_GOOD)
 
 
 
@@ -913,22 +1081,74 @@ func _u_cook(d: float) -> void:
 		main._sfx("mission" if c_last else "back", -8)
 		c_wait = 0.8
 
+# One canvas point per hundredth of a pot. Pictures were made with their point
+# of use (the middle of the food, the tip of the tool) at a known place.
+const C_U := 100.0
+func _cput(c: CanvasItem, n: String, at: Vector2, w: float, h: float, below: float, turn := 0.0) -> void:
+	c.draw_set_transform(at, turn, Vector2.ONE)
+	c.draw_texture_rect(main._img("spr/%s.png" % n), Rect2(-w * C_U / 2.0, (below - h / 2.0) * C_U, w * C_U, h * C_U), false)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _steam(c: CanvasItem, at: Vector2, n: int, col: Color) -> void:
+	for i in n:
+		var u := fposmod((0.37 if main.fx_off else t * 0.28) + i / float(n), 1.0)
+		c.draw_circle(at + Vector2(sin(u * 5.0 + i * 2.1) * 12.0 + (i % 5 - 2) * 26.0, -u * 90.0), 7.0 + u * 17.0, Color(col, 0.13 * sin(u * PI)))
+
 func _d_cook(c: CanvasItem) -> void:
-	main._scene(c, "the_cook_off", 0.55)
+	main._scene(c, "the_cook_off", 0.45)
 	var st: int = mini(c_step, C_STEPS.size() - 1)
+	# the bench
+	c.draw_texture_rect_region(main._img("ground/deck_planks.jpg"), Rect2(0, 236, 640, 164), Rect2(0, 0, 768, 197), Color(0.72, 0.60, 0.56))
+	c.draw_rect(Rect2(0, 236, 640, 3), Color("e8b26a"))
+	for k in 6:
+		c.draw_rect(Rect2(0, 239 + k * 3, 640, 3), Color(0.10, 0.05, 0.08, 0.30 - k * 0.05))
+	var at := Vector2(320, 262)
+	for k in 4:
+		c.draw_set_transform(Vector2(320, 318 if st > 1 else 290), 0.0, Vector2(1.0, 0.42))
+		c.draw_circle(Vector2.ZERO, 126.0 - k * 9.0, Color(0.06, 0.03, 0.06, 0.13))
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var mv: float = _c_needle()
+	var still: bool = c_wait > 0.0
+	var q := 0.0 if still else t
+	_cput(c, ["cook_board", "cook_pan", "cook_stir", "cook_skim", "cook_taste", "cook_taste"][st], at + (Vector2(sin(q * 5.0) * 2.5, 0) if st == 1 and not main.fx_off else Vector2.ZERO), 3.5, 2.9, -0.077)
+	match st:
+		0:
+			var up := 0.0 if still else absf(sin(q * 7.0)) * 26.0
+			_cput(c, "cook_knife", at + Vector2(-4, -8.0 - up), 2.4, 1.6, -0.354)
+		1:
+			_steam(c, at + Vector2(0, -10), 12, Color("fff0dc"))
+			for i in 9:
+				var u := fposmod(q * 1.7 + i * 0.37, 1.0)
+				c.draw_circle(at + Vector2((i - 4) * 17.0 + u * (i - 4) * 5.0, -4.0 - sin(u * PI) * (16.0 + i % 3 * 9.0)), 1.5, Color(1.0, 0.86, 0.5, 1.0 - u))
+		2:
+			_steam(c, at + Vector2(0, -20), 10, Color.WHITE)
+			_cput(c, "cook_spoon", at + Vector2(cos(q * 2.6) * 46.0, sin(q * 2.6) * 24.0 + 10.0), 1.7, 2.6, -0.354, cos(q * 2.6) * 0.10)
+		3:
+			_steam(c, at + Vector2(0, -20), 8, Color.WHITE)
+			_cput(c, "cook_skimmer", at + Vector2(-50.0 + mv * 100.0, 14), 1.7, 2.6, -0.354)
+		4:
+			_steam(c, at + Vector2(0, -20), 8, Color.WHITE)
+			_cput(c, "cook_ladle", at + Vector2(6, 6.0 - (34.0 if still else mv * 34.0)), 1.7, 2.6, -0.354)
+		5:
+			_steam(c, at + Vector2(0, -20), 8, Color.WHITE)
+			for i in 16:
+				var u := fposmod(q * 1.5 + i * 0.29, 1.0)
+				c.draw_circle(at + Vector2(-4.0 + (i % 8) * 4.0 - u * 8.0, -66.0 + u * 64.0), 1.0, Color(1, 1, 1, 0.9))
+			_cput(c, "cook_salt", at + Vector2(32, -84), 1.2, 1.0, -0.354, -0.75 + sin(q * 9.0) * 0.08)
 	_hud(c, "Step %d of %d" % [st + 1, C_STEPS.size()], "Done well: %d" % c_hits)
-	main._panel(c, Rect2(110, 150, 420, 150))
-	main._ctxt(c, 182, C_STEPS[st], 20, C_AQUA)
-	var bar := Rect2(170, 204, 300, 22)
+	main._panel(c, Rect2(150, 34, 340, 92))
+	main._ctxt(c, 58, C_STEPS[st], 20, C_AQUA)
+	var bar := Rect2(170, 70, 300, 20)
 	c.draw_rect(bar, Color(1, 1, 1, 0.1))
 	var w := _c_width() * 300.0
-	c.draw_rect(Rect2(bar.position.x + c_zone * 300.0 - w / 2, bar.position.y, w, 22), Color(C_GOOD, 0.75))
-	if c_wait > 0.0:
-		main._ctxt(c, 252, "Good." if c_last else "Hm.", 16, C_GOOD if c_last else C_BAD)
+	c.draw_rect(Rect2(bar.position.x + c_zone * 300.0 - w / 2, bar.position.y, w, 20), Color(C_GOOD, 0.75))
+	if still:
+		main._ctxt(c, 113, "Good." if c_last else "Hm.", 16, C_GOOD if c_last else C_BAD)
 	else:
-		c.draw_rect(Rect2(bar.position.x + _c_needle() * 300.0 - 1.5, bar.position.y - 4, 3, 30), C_TEXT)
-		main._btn(c, Vector2(300, 250), "A", "Now")
-	main._ctxt(c, 284, C_ODO[st], 12, C_DIM)
+		c.draw_rect(Rect2(bar.position.x + mv * 300.0 - 1.5, bar.position.y - 4, 3, 28), C_TEXT)
+		main._btn(c, Vector2(300, 108), "A", "Now")
+	c.draw_rect(Rect2(0, 374, 640, 26), Color(0.07, 0.06, 0.14, 0.82))
+	main._ctxt(c, 391, C_ODO[st], 13, C_TEXT)
 
 
 var n_left := 21
@@ -1005,7 +1225,13 @@ func _u_tumble(d: float) -> void:
 func _d_tumble(c: CanvasItem) -> void:
 	main._scene(c, "the_board", 0.7)
 	_hud(c, "Stones left: %d" % n_left, "Last stone wins")
-	main._panel(c, Rect2(150, 60, 340, 230))
+	# a sandstone slab with a hollow for each stone, on a wooden tray
+	c.draw_rect(Rect2(146, 62, 356, 238), Color(0, 0, 0, 0.35))
+	c.draw_texture_rect_region(main._img("ground/deck_planks.jpg"), Rect2(140, 52, 360, 240), Rect2(0, 0, 540, 360), Color(0.62, 0.44, 0.38))
+	c.draw_rect(Rect2(140, 52, 360, 240), Color("e8b26a"), false, 1.5)
+	c.draw_texture_rect_region(main._img("ground/salt_flat.jpg"), Rect2(152, 63, 336, 218), Rect2(0, 0, 380, 246), Color(0.80, 0.68, 0.54))
+	c.draw_rect(Rect2(152, 63, 336, 3), Color(0.15, 0.06, 0.05, 0.45))
+	c.draw_rect(Rect2(152, 63, 3, 218), Color(0.15, 0.06, 0.05, 0.35))
 	var i := 0
 	for row in 6:
 		var cnt: int = 6 - row
