@@ -185,7 +185,7 @@ static func nodes() -> Dictionary:
 	n["k_pell_after"] = { "who": "pell", "t": "If the highland people chose to go, why did they leave their beds? Our book has a picture. There are beds in it. You don't leave your bed. I asked. Tutor went quiet for a really long time.", "to": "" }
 	n["ek_map"] = { "who": "sys", "set": ["k_saw_map"], "t": "The wall map of the Concord. Anvil, the canals, the lowland towns, the passes, all drawn with love. North of the city the parchment is simply bare. Not labelled 'empty'. Not labelled at all.", "to": "" }
 	n["ek_books"] = { "who": "sys", "t": "A shelf of identical history books, forty of them, one per desk. Chapter nine: 'The Year of the Flow.' It is two pages long. Chapter eight, on canal law, is thirty.", "to": "" }
-	n["ek_drawings"] = { "who": "sys", "t": "Children's drawings. A mountain, a canal, a creature that may be a goat. One, signed PELL in large letters, shows a row of houses with nobody in them and a big question mark in the sky.", "to": "" }
+	n["ek_drawings"] = { "who": "sys", "t": "Children's drawings. A mountain, a crystal, a creature that may be a goat. Tucked behind the goat, signed PELL in large letters, is another. It shows a row of houses with nobody in them and a big question mark in the sky.", "to": "" }
 	n["ek_desks"] = { "who": "sys", "t": "Small stone desks, each with a slate. Today's copy-line, forty times in forty hands: 'The highland folk chose to depart.'", "to": "" }
 
 
@@ -338,7 +338,7 @@ static func nodes() -> Dictionary:
 		"In the camps they washed the ash off the children. Gave them Concord names. Most went. A few of us came back up, to the tunnels, to be near. That is all. Carry it carefully. It is heavier than it sounds."], "to": "" }
 	n["k_ket_after"] = { "who": "ket", "t": "I have told it. I will not tell it again. You have it now. That is two of us.", "to": "" }
 	n["ek_sw"] = { "who": "sw", "t": "We don't want your food. We don't want your ship. Brannoc's bread we take, because his mother was ours. From you, the Keeper wants one thing, and she's told you what. Don't give us more than we asked. People have done that to us before.", "to": "" }
-	n["ek_suns"] = { "who": "sys", "t": "Chalk drawings on the cave wall. Suns. A dozen of them, all different: one square, one with a face, one that is just a spiral. Drawn by a child who has never seen one, from the accounts of people who have not seen one in sixty years.", "to": "" }
+	n["ek_suns"] = { "who": "sys", "t": "Chalk drawings on the cave wall. Suns, and no two alike. They can't agree on how many points it had, or whether they were straight. Drawn by a child who has never seen one, from the accounts of people who have not seen one in sixty years.", "to": "" }
 	n["ek_fire"] = { "who": "sys", "t": "A shared fire, very small. The Vey need warmth the way you need food: a cold Vey dims. Everyone here is dim. They have put the children nearest the fire.", "to": "" }
 	n["ek_rjars"] = { "who": "sys", "t": "Water jars, carried a mile down the tunnel from a seep. Each is marked in ash with a family's pattern. Several patterns have only one jar. A few jars carry a pattern and nobody comes for them; they are kept filled anyway.", "to": "" }
 	n["ek_rtent"] = { "who": "sys", "t": "A shelter of grey wool over a frame. Inside: a bedroll, a bead-string hung where the sleeper can see it, and a child's shoe, kept.", "to": "" }

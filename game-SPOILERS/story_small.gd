@@ -290,7 +290,7 @@ static func nodes() -> Dictionary:
 	n["bk_so_diff"] = { "who": "sol", "t": "That's what Grandad says. But he says it like it's worse. You said it like it's just different. I'm going to tell him there's two ways of saying it.", "to": "" }
 	n["bk_so_again"] = { "who": "sol", "t": "It needs a bigger aerial. Can I have your ship? Not all of it.", "to": "" }
 	n["ebk_books"] = { "who": "sys", "t": "A shelf of exactly eleven books, read soft. Everybody on Brink has read all eleven. They argue about the endings. One has had its last chapter torn out, decades ago; they argue about that one most.", "to": "" }
-	n["ebk_school"] = { "who": "sys", "t": "Children's schoolwork on the wall. A sun. Stars. Seedlings in a row. A dome. One drawing of a tree, by somebody who has never seen one and had it described by somebody who drew it badly.", "to": "" }
+	n["ebk_school"] = { "who": "sys", "t": "Children's schoolwork on the wall. A sun. Stars. Seedlings in a row. A dome. Tucked behind the dome there's a tree, by somebody who has never seen one and had it described by somebody who drew it badly.", "to": "" }
 	n["ebk_table"] = { "who": "sys", "t": "The long table: gears, springs, seals, sorted by size and wear. Nothing here is thrown away. Some of these parts have been six different machines.", "to": "" }
 	n["ebk_cabinet"] = { "who": "sys", "t": "The medicine cabinet stands open. Two bottles. A roll of bandage, washed and rewound. He leaves the doors open so that nobody, including him, can pretend.", "to": "" }
 	n["ebk_ledger"] = { "who": "sys", "t": "Ravi's ledger: every dose given on Brink in nine years, in a small exact hand. On the last pages the column for 'given' has the same word, over and over, written as neatly as all the rest: 'none'.", "to": "" }

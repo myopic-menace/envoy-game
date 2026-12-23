@@ -360,7 +360,7 @@ static func nodes() -> Dictionary:
 	n["ea_se_end"] = { "who": "sefa", "t": "...I'm writing that down. Not on a flash card. On something I'll keep.", "to": "" }
 	n["ea_se_after"] = { "who": "sefa", "t": "I'll be in the gallery tonight. Back row. I'm told I block the view.", "to": "" }
 	n["eea_globe"] = { "who": "sys", "t": "The teaching globe: Earth, turning in blue light. A paper flag is stuck in it for each world that has written to the Service. One of the flags is in your handwriting. You don't remember doing that.", "to": "" }
-	n["eea_photos"] = { "who": "sys", "t": "Class photographs, two hundred years of them. Yours is the newest. Nine candidates; one of them is looking at the sky instead of the camera.", "to": "" }
+	n["eea_photos"] = { "who": "sys", "t": "Class photographs, two hundred years of them. Yours is the newest. Twelve candidates; one of them is looking at the sky instead of the camera.", "to": "" }
 
 
 	n["eea_mum"] = { "branch": [["ea_dinner", "ea_mu_after"], ["ea_met_mum", "ea_mu_again"], ["", "ea_mu_1"]] }
