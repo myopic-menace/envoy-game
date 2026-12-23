@@ -45,6 +45,10 @@ const INTRO := {
 	"slowair": ["Slow Air for Lift and Loader", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. There aren't many, and they're a long way apart.\n\nIt goes up, and it waits, and it comes down again."],
 	"hum": ["The humming game", "Four big crystals. Only Just hums a tune on them, and then you hum it back.\n\n{steer}: touch the crystal on that side.\nHold off until the tune is finished.\n\nIf you go wrong you'll hear it again. Three tunes. The last one is from the Field."],
 	"carry": ["The carrying game", "Forty ships, and a jar full to the brim. It's somebody else's.\n\n{steer} left and right: lean against the sway, and keep the water level.\nHold {A}: stand still until it settles.\n\nThere's no hurry. Everyone is looking at the ceiling."],
+	"darts": ["Darts", "Nine darts against Dolores, three at a time. Most points wins.\n\n{steer}: move your aim. It won't keep still, and neither will she.\n{A}: throw.\n\nThe thin inside ring counts treble, and the thin outside ring counts double. The middle is worth fifty. Loser says something nice about the winner's shift."],
+	"radio": ["Sol's radio", "There's Earth in there somewhere. Find three things in the fuzz.\n\n{steer} left and right: tune.\n{steer} up and down: turn the aerial.\n\nWhen the picture on the little screen goes steady, you're there. Hold it still until Sol's sure. You can go by ear or by eye."],
+	"tray": ["The tray", "Make six things into two heaps. She'll take the heap that she'd rather have, and you keep the other. It's at its best when neither of you can choose.\n\nLeft and right: touch a thing. Up and down: put it on the blue cloth, or on the gold.\n{A}: offer the heaps.\n\nThe hearts are how much YOU'D like each thing. She isn't allowed to tell you how much she would. But look at her tea."],
+	"shoals_mags": ["The Shoals, for no reason", "Nobody's in trouble. Mags has put the Marigold out there, with the cat aboard, to give you something to go round. Three legs: out, in close beside the tug, and home.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds, and Mags will have seen."],
 	"translate": ["Translation", "You'll see a few sentences in an unknown script with their meanings, then a new sentence.\n\nWork out what it says from the pattern. Four puzzles, getting harder."],
 }
 
@@ -124,7 +128,7 @@ func _skip() -> void:
 			result = 3
 		"debate", "fdebate":
 			result = maxi(result, 3)
-		"waltz", "march", "slowair", "carry":
+		"waltz", "march", "slowair", "carry", "darts", "tray":
 			result = 60
 		_:
 			result = maxi(result, 2)
@@ -137,7 +141,9 @@ func _steer_word() -> String:
 
 # The same flying, told differently where it is somebody else's ship on the line.
 func _intro_id() -> String:
-	return "push" if kind == "shoals" and str(main.S.get("loc", "")) == "reach" else kind
+	if kind == "shoals":
+		return { "reach": "push", "r_mags": "shoals_mags" }.get(str(main.S.get("loc", "")), kind)
+	return kind
 
 func _intro_text() -> String:
 	var steer := "Arrow keys" if main.kb_mode else "Left stick"
@@ -1039,7 +1045,7 @@ var b_word_t := 0.0
 var b_ring := 0.0
 
 func musical() -> bool:
-	return kind in ["waltz", "march", "slowair", "hum"] and phase == "play"
+	return kind in ["waltz", "march", "slowair", "hum", "radio"] and phase == "play"
 
 func _s_waltz() -> void:
 	clock = 0.0
@@ -1458,3 +1464,762 @@ func _d_carry(c: CanvasItem) -> void:
 	var bx := 214.0
 	bx += main._btn(c, Vector2(bx, 386), "A", "Stand still")
 	main._txt(c, Vector2(bx, 391), _steer_word() + ": lean", 13, C_DIM)
+
+
+# ---------------------------------------------------------------- Darts
+# A proper board: the numbers in their proper order, and the rings to scale but
+# for the two thin ones, which are a little fatter than the rules allow.
+const Q_NUM := [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
+const Q_AT := Vector2(196, 208)
+const Q_R := 142.0
+const Q_BULL := 0.045
+const Q_OUTER := 0.10
+const Q_TRE := [0.56, 0.64]
+const Q_DBL := [0.92, 1.0]
+var q_aim := Vector2.ZERO
+var q_v := Vector2.ZERO
+var q_jolt := Vector2.ZERO
+var q_ha := 0.0
+var q_darts := [] # in the board now: [where, whose]
+var q_mine := []
+var q_hers := []
+var q_turn := 0 # darts thrown so far, by both; three each, turn about
+var q_fly := -1.0
+var q_to := Vector2.ZERO
+var q_wait := 0.0
+var q_say := ""
+var q_say_t := 0.0
+
+func _s_darts() -> void:
+	q_aim = Vector2(0, 30)
+	q_v = Vector2.ZERO
+	q_jolt = Vector2.ZERO
+	q_ha = 0.0
+	q_darts = []
+	q_mine = []
+	q_hers = []
+	q_turn = 0
+	q_fly = -1.0
+	q_wait = 0.4
+	q_say = "'Ambassador first! It's only manners!'"
+	q_say_t = 2.6
+
+# What a dart is worth, [points, what they'd call it], by where it is from the middle.
+func _q_score(p: Vector2) -> Array:
+	var r := p.length() / Q_R
+	if r > Q_DBL[1]:
+		return [0, "the wall"]
+	if r < Q_BULL:
+		return [50, "the bull"]
+	if r < Q_OUTER:
+		return [25, "outer bull"]
+	var n: int = Q_NUM[int(round(fposmod(p.angle() + PI / 2.0, TAU) / (TAU / 20.0))) % 20]
+	if r >= Q_DBL[0]:
+		return [n * 2, "double %d" % n]
+	if r >= Q_TRE[0] and r <= Q_TRE[1]:
+		return [n * 3, "treble %d" % n]
+	return [n, str(n)]
+
+func _q_yours() -> bool:
+	return int(q_turn / 3) % 2 == 0
+
+func _q_hand() -> Vector2:
+	var a := 11.0 if _relaxed() else 19.0
+	return q_aim + q_jolt + Vector2(sin(t * 1.9) * a + sin(t * 4.3 + 1.0) * a * 0.35, sin(t * 2.7 + 0.6) * a * 0.9 + cos(t * 5.1) * a * 0.3)
+
+func _q_sum(l: Array) -> int:
+	var n := 0
+	for x in l:
+		n += int(x)
+	return n
+
+func _q_talk(s: String) -> void:
+	q_say = s
+	q_say_t = 2.6
+
+func _u_darts(d: float) -> void:
+	q_say_t = maxf(0.0, q_say_t - d)
+	q_ha = maxf(0.0, q_ha - d)
+	q_jolt = q_jolt.lerp(Vector2.ZERO, 1.0 - exp(-d * 4.0))
+	if q_fly >= 0.0:
+		q_fly += d / 0.16
+		if q_fly >= 1.0:
+			q_fly = -1.0
+			_q_land()
+		return
+	q_wait = maxf(0.0, q_wait - d)
+	if q_turn >= 18:
+		if q_wait <= 0.0:
+			var a := _q_sum(q_mine)
+			var b := _q_sum(q_hers)
+			result = clampi(int(100.0 * a / maxi(1, b)), 1, 200)
+			summary = "Darts: you %d, Dolores %d. %s" % [a, b, "She's shaking your hand. She's still shaking it." if a >= b else "She says that it was closer than it looked. It wasn't."]
+			done = true
+		return
+	if _q_yours():
+		q_v = q_v.move_toward(Input.get_vector("left", "right", "up", "down") * 135.0, d * 900.0)
+		q_aim = (q_aim + q_v * d).limit_length(Q_R * 1.15)
+		# She can't help it. It's only when you're settled.
+		if q_wait <= 0.0 and q_ha <= 0.0 and randf() < d * 0.11 and not _relaxed():
+			q_ha = 1.3
+			q_jolt = Vector2.from_angle(randf() * TAU) * 26.0
+			main._sfx("voice_h", -12)
+		if q_wait <= 0.0 and main._just("ok"):
+			_q_throw(_q_hand() + Vector2(randfn(0.0, 2.2), randfn(0.0, 2.2)))
+	elif q_wait <= 0.0:
+		var want := Vector2(0, -Q_R * 0.60) if q_turn % 3 != 2 else Vector2.ZERO
+		var wild := Q_R * (0.33 if _relaxed() else 0.26)
+		_q_throw(want + Vector2(randfn(0.0, wild), randfn(0.0, wild)))
+
+func _q_throw(p: Vector2) -> void:
+	q_to = p
+	q_fly = 0.0
+	main._sfx("move", -14)
+
+func _q_land() -> void:
+	var yours := _q_yours()
+	var got := _q_score(q_to)
+	main._sfx("dart" if int(got[0]) > 0 else "clatter", -4)
+	main._rumble(0.0, 0.3, 0.06)
+	q_darts.append([q_to, yours])
+	(q_mine if yours else q_hers).append(got[0])
+	q_turn += 1
+	q_wait = 0.35 if yours else 0.8
+	if yours:
+		if int(got[0]) == 0:
+			_q_talk(["'Mind the calendar!'", "Somebody moves their chair back a little.", "'That one's gone in Petrov's hat! He left it! HA!'"][q_mine.size() % 3])
+		elif int(got[0]) >= 38:
+			_q_talk(["'OI! Who taught you that?'", "Kwame puts his cup down, to clap.", "'HA! Do that again! You can't do that again!'"][q_mine.size() % 3])
+		else:
+			_q_talk("%s." % str(got[1]).capitalize() if str(got[1]).length() > 2 else "%s." % got[1])
+	elif int(got[0]) == 0:
+		_q_talk(["'The WALL! That's where I was aiming! HA!'", "'It's a very old wall! It doesn't mind!'"][q_hers.size() % 2])
+	else:
+		_q_talk("'%s! HA!'" % (str(got[1]).capitalize() if str(got[1]).length() > 2 else str(got[1])))
+	if q_turn % 3 == 0:
+		q_wait = 1.5
+
+func _d_darts(c: CanvasItem) -> void:
+	c.draw_texture_rect_region(main._img("room/ember_office.jpg"), Rect2(0, 0, 640, 400), Rect2(200, 40, 760, 475), Color(0.50, 0.46, 0.46))
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.07, 0.05, 0.07, 0.42))
+	# the wood behind it, with every miss that there's ever been
+	var back := Rect2(Q_AT.x - 180, Q_AT.y - 180, 360, 360)
+	c.draw_texture_rect_region(main._img("ground/deck_planks.jpg"), back, Rect2(0, 0, 420, 420), Color(0.62, 0.50, 0.42))
+	c.draw_rect(back, Color("2a1b16"), false, 4.0)
+	for i in 46:
+		var hp := Vector2.from_angle(i * 2.39996) * (Q_R * (1.12 + 0.16 * fposmod(i * 0.618, 1.0)))
+		c.draw_circle(Q_AT + hp, 1.5, Color(0.12, 0.07, 0.05, 0.9))
+	c.draw_circle(Q_AT + Vector2(4, 7), Q_R * 1.19, Color(0, 0, 0, 0.4))
+	c.draw_circle(Q_AT, Q_R * 1.18, Color("191514"))
+	c.draw_arc(Q_AT, Q_R * 1.18, 0, TAU, 80, Color("5a4a40"), 1.5, true)
+	var step := TAU / 20.0
+	for i in 20:
+		var a0 := -PI / 2.0 + (i - 0.5) * step
+		var dark := i % 2 == 0
+		var plain := Color("241d1b") if dark else Color("e3cfa4")
+		var hot := Color("b5402f") if dark else Color("2f7a55")
+		_q_wedge(c, a0, step, Q_OUTER, Q_TRE[0], plain)
+		_q_wedge(c, a0, step, Q_TRE[0], Q_TRE[1], hot)
+		_q_wedge(c, a0, step, Q_TRE[1], Q_DBL[0], plain)
+		_q_wedge(c, a0, step, Q_DBL[0], Q_DBL[1], hot)
+		var np := Q_AT + Vector2.from_angle(a0 + step / 2.0) * Q_R * 1.09
+		c.draw_string(main.font, np + Vector2(-20, 5), str(Q_NUM[i]), HORIZONTAL_ALIGNMENT_CENTER, 40, 13, Color("efe6d4"))
+	for i in 20:
+		var w := Vector2.from_angle(-PI / 2.0 + (i - 0.5) * step)
+		c.draw_line(Q_AT + w * Q_R * Q_OUTER, Q_AT + w * Q_R, Color(0.80, 0.80, 0.78, 0.55), 1.0, true)
+	for r in [Q_TRE[0], Q_TRE[1], Q_DBL[0], Q_DBL[1]]:
+		c.draw_arc(Q_AT, Q_R * r, 0, TAU, 80, Color(0.80, 0.80, 0.78, 0.55), 1.0, true)
+	c.draw_circle(Q_AT, Q_R * Q_OUTER, Color("2f7a55"))
+	c.draw_circle(Q_AT, Q_R * Q_BULL, Color("b5402f"))
+	for x in q_darts.slice(int((q_turn - (1 if q_turn % 3 == 0 and q_turn > 0 and (q_wait > 0.0 or q_turn >= 18) else 0)) / 3) * 3):
+		_q_dart(c, Q_AT + x[0], 1.0, x[1])
+	if q_fly >= 0.0:
+		var yours := _q_yours()
+		var from := Vector2(320, 430)
+		_q_dart(c, from.lerp(Q_AT + q_to, q_fly) + Vector2(0, -60.0 * sin(q_fly * PI)), 1.0 + 2.2 * (1.0 - q_fly), yours)
+	elif _q_yours() and q_turn < 18 and phase == "play":
+		var h := _q_hand()
+		var over := _q_score(h)
+		var hp := Q_AT + h
+		var ready := q_wait <= 0.0
+		for w in [[4.0, Color(0, 0, 0, 0.75)], [2.0, C_AQUA if ready else C_DIM]]:
+			c.draw_arc(hp, 11.0, 0, TAU, 28, w[1], w[0], true)
+			for k in 4:
+				var u := Vector2.from_angle(k * PI / 2.0)
+				c.draw_line(hp + u * 6.0, hp + u * 17.0, w[1], w[0], true)
+		if ready:
+			var word := str(over[1])
+			c.draw_rect(Rect2(hp.x + 15, hp.y + 10, main.font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8, 16), Color(0.05, 0.06, 0.1, 0.8))
+			main._txt(c, hp + Vector2(19, 22), word, 12, C_TEXT)
+	# the slate
+	var sl := Rect2(402, 44, 216, 240)
+	c.draw_rect(sl.grow(7), Color("6e4a30"))
+	c.draw_rect(sl.grow(7), Color("3b2618"), false, 2.0)
+	c.draw_rect(sl, Color("232b2d"))
+	var chalk := Color("e9ece4")
+	main._txt(c, Vector2(418, 68), "YOU", 15, chalk)
+	main._txt(c, Vector2(526, 68), "DOLORES", 15, chalk)
+	c.draw_line(Vector2(412, 75), Vector2(608, 75), Color(chalk, 0.6), 1.5)
+	c.draw_line(Vector2(510, 54), Vector2(510, 226), Color(chalk, 0.6), 1.5)
+	for i in 9:
+		var y := 94.0 + i * 13.0 + int(i / 3) * 5.0
+		if i < q_mine.size():
+			main._txt(c, Vector2(426, y), str(q_mine[i]), 13, chalk)
+		if i < q_hers.size():
+			main._txt(c, Vector2(534, y), str(q_hers[i]), 13, chalk)
+	c.draw_line(Vector2(412, 230), Vector2(608, 230), Color(chalk, 0.6), 1.5)
+	main._txt(c, Vector2(426, 249), str(_q_sum(q_mine)), 18, C_AMB)
+	main._txt(c, Vector2(534, 249), str(_q_sum(q_hers)), 18, C_AMB)
+	main._ctxt(c, 274, "ALL-TIME BEST: P. PETROV", 12, Color(chalk, 0.75), 402, 216)
+	main._portrait(c, "dolores", Rect2(402, 300, 62, 62))
+	if q_ha > 0.0:
+		main._txt(c, Vector2(476, 336), "HA!", 22, C_AMB)
+	elif q_say_t > 0.0:
+		main._wrap(c, Vector2(474, 316), 158, q_say, 13, C_TEXT)
+	else:
+		main._txt(c, Vector2(474, 326), "Your throw" if _q_yours() else "Her throw", 13, C_DIM)
+	_hud(c, "Darts", "Round %d of 3" % clampi(int(q_turn / 6) + 1, 1, 3))
+	main._btn(c, Vector2(404, 384), "A", "Throw")
+
+func _q_wedge(c: CanvasItem, a0: float, da: float, r0: float, r1: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for k in 5:
+		pts.append(Q_AT + Vector2.from_angle(a0 + da * k / 4.0) * Q_R * r1)
+	for k in 5:
+		pts.append(Q_AT + Vector2.from_angle(a0 + da * (4 - k) / 4.0) * Q_R * r0)
+	c.draw_colored_polygon(pts, col)
+
+# Yours are blue and hers are orange, and the flights are different shapes as well.
+func _q_dart(c: CanvasItem, p: Vector2, s: float, yours: bool) -> void:
+	var u := Vector2(0.42, 0.91) * s
+	var side := Vector2(0.91, -0.42) * s
+	var col := Color("8fd4ff") if yours else Color("ff9a5c")
+	c.draw_line(p + Vector2(3, 3), p + u * 24.0 + Vector2(5, 3), Color(0, 0, 0, 0.35), 3.0 * s, true)
+	c.draw_line(p, p + u * 8.0, Color("d9dde2"), 1.6 * s, true)
+	c.draw_line(p + u * 7.0, p + u * 17.0, Color("b98a3e"), 3.4 * s, true)
+	c.draw_line(p + u * 16.0, p + u * 24.0, Color("30343c"), 1.6 * s, true)
+	var b := p + u * 20.0
+	if yours:
+		c.draw_colored_polygon(PackedVector2Array([b, b + u * 5.0 + side * 6.0, b + u * 13.0 + side * 6.0, b + u * 9.0, b + u * 13.0 - side * 6.0, b + u * 5.0 - side * 6.0]), col)
+	else:
+		c.draw_colored_polygon(PackedVector2Array([b, b + u * 6.0 + side * 7.0, b + u * 12.0, b + u * 6.0 - side * 7.0]), col)
+	c.draw_line(b, b + u * 11.0, Color(0, 0, 0, 0.35), 1.0 * s, true)
+
+
+# ---------------------------------------------------------------- Sol's radio
+# Each thing is at one place on the dial, and is loudest from one quarter of the
+# sky. The last can't be heard at all until the others have been found.
+const W_FIND := [
+	{ "f": 0.31, "a": 0.42, "snd": "rad_duck", "name": "A duck", "sol": "It's the DUCK! It's a whole duck! There's some more ducks! They're having a FIGHT!" },
+	{ "f": 0.74, "a": -0.55, "snd": "rad_song", "name": "Somebody's grandma", "sol": "Ssh! Somebody's singing! That's plates. She's doing the washing-up. She doesn't know we're here!" },
+	{ "f": 0.53, "a": 0.80, "snd": "rad_trees", "name": "Not fuzz", "sol": "That's just more fuzz. ...No it isn't. It's not fuzz. It's got a BIRD in it. Grandad! GRANDAD! Come and listen to this!" },
+]
+var w_f := 0.05
+var w_a := 0.0
+var w_got := []
+var w_hold := 0.0
+var w_stay := 0.0
+var w_cold := 0.0
+var w_on := 0 # which one is nearest
+var w_sig := 0.0
+var w_turn := 0.0
+
+func _s_radio() -> void:
+	w_f = 0.05
+	w_a = -0.1
+	w_got = []
+	w_hold = 0.0
+	w_stay = 0.0
+	w_cold = 0.0
+	w_on = 0
+	w_sig = 0.0
+	w_turn = 0.0
+
+func _w_signal(i: int) -> float:
+	if i == 2 and w_got.size() < 2:
+		return 0.0
+	var wide := 1.35 if _relaxed() else 1.0
+	var x := (w_f - float(W_FIND[i]["f"])) / (0.034 * wide)
+	var y := (w_a - float(W_FIND[i]["a"])) / (0.34 * wide)
+	return exp(-x * x) * (0.22 + 0.78 * exp(-y * y))
+
+func _u_radio(d: float) -> void:
+	var v := Input.get_vector("left", "right", "up", "down")
+	if w_stay > 0.0:
+		w_stay -= d
+		w_sig = move_toward(w_sig, 1.0, d)
+		if w_stay <= 0.0 and w_got.size() >= 3:
+			result = 3
+			summary = "Sol's radio: a duck, somebody's grandma, and a wood."
+			done = true
+	else:
+		w_turn = move_toward(w_turn, v.x, d * 3.0)
+		w_f = clampf(w_f + w_turn * 0.17 * d, 0.0, 1.0)
+		w_a = clampf(w_a - v.y * 0.75 * d, -1.0, 1.0)
+		var best := 0
+		for i in 3:
+			if _w_signal(i) > _w_signal(best):
+				best = i
+		w_on = best
+		w_sig = _w_signal(best)
+		w_cold += d
+		if not w_got.has(best) and w_sig > 0.70:
+			w_hold += d
+			if w_hold > 2.0:
+				w_got.append(best)
+				w_hold = 0.0
+				w_cold = 0.0
+				struggle = 0
+				w_stay = 8.5 if best == 2 else 5.0
+				main._rumble(0.0, 0.3, 0.12)
+		else:
+			w_hold = maxf(0.0, w_hold - d * 1.5)
+		if w_cold > 45.0:
+			struggle = 3
+	main.tune_pair("rad_fuzz", pow(1.0 - w_sig, 0.8) * 0.75, W_FIND[w_on]["snd"], w_sig)
+
+# What Sol says. After a while with nothing to show for it, it gets more useful.
+func _w_says() -> String:
+	if w_stay > 0.0:
+		return str(W_FIND[w_on]["sol"])
+	if w_got.has(w_on) and w_sig > 0.3:
+		return "We've had that one. I've written it down. There's others!"
+	if w_hold > 0.0:
+		return "That's it! That's IT! Don't move! Nobody move!"
+	var i := -1
+	for k in 3:
+		if not w_got.has(k) and (k < 2 or w_got.size() == 2) and (i < 0 or absf(w_f - W_FIND[k]["f"]) < absf(w_f - W_FIND[i]["f"])):
+			i = k
+	var off: float = W_FIND[i]["f"] - w_f
+	if absf(off) < 0.03:
+		return "There's something! It's really faint. Turn the aerial! " + ("Up a bit!" if W_FIND[i]["a"] > w_a else "Down a bit!")
+	if absf(off) < 0.09:
+		return "It went funny! Go back! No, go on! " + ("Right a bit!" if off > 0 else "Left a bit!")
+	if w_cold > 9.0:
+		return "I think that it's more over to the %s." % ("right" if off > 0 else "left")
+	if w_got.size() == 2:
+		return "There's one more. It's a really quiet one. I've only ever heard it by accident."
+	return "It's all fuzz. It's always fuzz to begin with."
+
+func _w_wave(i: int, x: float) -> float:
+	match i:
+		0:
+			var q := fposmod(x * 0.9 + t * 0.8, 1.0)
+			return sin(x * 95.0 + t * 30.0) * (1.0 if q < 0.42 else 0.10) * (0.5 + 0.5 * sin(q * 7.4))
+		1:
+			return sin(x * 24.0 + t * 6.0 + sin(t * 1.3)) * (0.62 + 0.30 * sin(x * 3.0 - t * 1.6))
+	return (sin(x * 9.0 - t * 1.1) * 0.5 + sin(x * 17.0 - t * 0.7) * 0.28 + sin(x * 4.0 + t * 0.5) * 0.3) * 0.8
+
+func _d_radio(c: CanvasItem) -> void:
+	c.draw_texture_rect_region(main._img("room/brink_common.jpg"), Rect2(0, 0, 640, 400), Rect2(180, 60, 760, 475), Color(0.58, 0.60, 0.72))
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.07, 0.13, 0.45))
+	# the set: a lunch tin, a lamp-glass, and a good deal of tape
+	var b := Rect2(28, 60, 392, 216)
+	c.draw_rect(Rect2(b.position + Vector2(5, 8), b.size), Color(0, 0, 0, 0.4))
+	c.draw_rect(b, Color("4a5d63"))
+	c.draw_rect(Rect2(b.position, Vector2(b.size.x, 5)), Color("7d949a"))
+	c.draw_rect(Rect2(b.position.x, b.end.y - 8, b.size.x, 8), Color("33434a"))
+	c.draw_rect(b, Color("22303a"), false, 2.0)
+	for k in [Vector2(37, 70), Vector2(411, 70), Vector2(37, 264), Vector2(411, 264)]:
+		c.draw_circle(k, 3.5, Color("9fb2b6"))
+		c.draw_line(k + Vector2(-2, -2), k + Vector2(2, 2), Color("3a4a50"), 1.0)
+	for tp in [[Vector2(28, 118), 0.5], [Vector2(396, 236), -0.6]]:
+		c.draw_set_transform(tp[0], tp[1], Vector2.ONE)
+		c.draw_rect(Rect2(-24, -8, 54, 16), Color("d9d2ba", 0.85))
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# the little screen
+	var sc := Rect2(62, 78, 216, 92)
+	c.draw_rect(sc.grow(5), Color("1b2529"))
+	c.draw_rect(sc, Color("07211c"))
+	for k in range(1, 6):
+		c.draw_line(Vector2(sc.position.x + k * 36, sc.position.y), Vector2(sc.position.x + k * 36, sc.end.y), Color(0.4, 1, 0.8, 0.10), 1.0)
+	c.draw_line(Vector2(sc.position.x, sc.get_center().y), Vector2(sc.end.x, sc.get_center().y), Color(0.4, 1, 0.8, 0.16), 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(t * (3.0 if main.fx_off else 18.0))
+	var line := PackedVector2Array()
+	for k in 109:
+		var x := k / 108.0
+		var y := _w_wave(w_on, x) * w_sig + rng.randf_range(-0.85, 0.85) * pow(1.0 - w_sig, 1.3)
+		line.append(Vector2(sc.position.x + x * sc.size.x, sc.get_center().y - clampf(y, -1.0, 1.0) * 40.0))
+	c.draw_polyline(line, Color(0.45, 1.0, 0.78, 0.25), 5.0)
+	c.draw_polyline(line, Color("8dffd2"), 1.6, true)
+	# how sure it is
+	var m := Vector2(344, 152)
+	c.draw_circle(m, 48.0, Color("1b2529"))
+	c.draw_circle(m, 44.0, Color("efe4c4"))
+	c.draw_arc(m, 34.0, PI * 1.62, PI * 1.84, 14, C_GOOD.darkened(0.3), 6.0)
+	for k in 7:
+		var u := Vector2.from_angle(PI * (1.16 + k * 0.68 / 6.0))
+		c.draw_line(m + u * 36.0, m + u * 42.0, Color("4a4034"), 1.5, true)
+	var shiver := 0.0 if main.fx_off else sin(t * 23.0) * 0.012 * (1.0 - w_sig)
+	c.draw_line(m, m + Vector2.from_angle(PI * (1.16 + 0.68 * (w_sig + shiver))) * 39.0, Color("a83a2c"), 2.0, true)
+	c.draw_circle(m, 5.0, Color("4a4034"))
+	main._ctxt(c, 181, "IS IT EARTH", 10, Color("4a4034"), 296, 96)
+	if w_hold > 0.0:
+		c.draw_arc(m, 47.0, -PI / 2.0, -PI / 2.0 + TAU * minf(1.0, w_hold / 2.0), 40, C_AMB, 4.0, true)
+	# the dial, with Sol's chalk on it
+	var dl := Rect2(62, 206, 326, 40)
+	c.draw_rect(dl.grow(4), Color("1b2529"))
+	c.draw_rect(dl, Color("f2dfae"))
+	for k in 41:
+		var x := dl.position.x + 8 + k * 7.75
+		c.draw_line(Vector2(x, dl.end.y), Vector2(x, dl.end.y - (14.0 if k % 5 == 0 else 7.0)), Color("6a5638"), 1.0)
+	for i in w_got:
+		var x: float = dl.position.x + 8 + W_FIND[i]["f"] * 310.0
+		c.draw_line(Vector2(x - 6, 212), Vector2(x + 6, 220), Color("b5402f"), 2.0, true)
+		c.draw_line(Vector2(x + 6, 212), Vector2(x - 6, 220), Color("b5402f"), 2.0, true)
+	var nx := dl.position.x + 8 + w_f * 310.0
+	c.draw_rect(Rect2(nx - 1.5, dl.position.y - 3, 3, dl.size.y + 6), Color("c8322a"))
+	c.draw_circle(Vector2(nx, dl.position.y - 3), 5.0, Color("c8322a"))
+	# the aerial, up on the turbine
+	var p := Rect2(440, 60, 180, 150)
+	c.draw_rect(p.grow(3), Color("1b2529"))
+	c.draw_rect(p, Color("101a33"))
+	c.draw_rect(Rect2(p.position.x, p.position.y + 50, p.size.x, 60), Color("1c3150", 0.7))
+	for k in 24:
+		c.draw_circle(p.position + Vector2(fposmod(k * 67.3, 174.0) + 3, fposmod(k * 29.7, 96.0) + 3), 1.0, Color(1, 1, 1, 0.3 + 0.3 * fposmod(k * 0.37, 1.0)))
+	c.draw_colored_polygon(PackedVector2Array([Vector2(440, 196), Vector2(494, 184), Vector2(560, 190), Vector2(620, 180), Vector2(620, 210), Vector2(440, 210)]), Color("b9cfe2"))
+	var hub := Vector2(520, 142)
+	c.draw_line(Vector2(520, 200), hub, Color("8fa3b5"), 5.0, true)
+	c.draw_arc(hub, 44.0, -PI * 0.86, -PI * 0.14, 30, Color(1, 1, 1, 0.16), 1.5, true)
+	var dir := Vector2.from_angle(-PI / 2.0 + (0.5 - (w_a + 1.0) / 2.0) * PI * 0.72)
+	var side := dir.orthogonal()
+	c.draw_line(hub, hub + dir * 40.0, Color("e4ebf2"), 3.0, true)
+	for k in 4:
+		var hw := 15.0 - k * 2.6
+		c.draw_line(hub + dir * (10.0 + k * 9.0) + side * hw, hub + dir * (10.0 + k * 9.0) - side * hw, Color("e4ebf2"), 2.0, true)
+	c.draw_circle(hub, 5.0, Color("c8d4de"))
+	if w_sig > 0.25:
+		for k in 3:
+			var far := 74.0 - fposmod(t * 26.0 + k * 12.0, 36.0) if not main.fx_off else 48.0 + k * 10.0
+			c.draw_arc(hub, far, dir.angle() - 0.22, dir.angle() + 0.22, 8, Color(C_GOOD, w_sig * 0.7), 2.0, true)
+	# Sol's list
+	c.draw_set_transform(Vector2(446, 224), 0.02, Vector2.ONE)
+	c.draw_rect(Rect2(3, 4, 170, 74), Color(0, 0, 0, 0.35))
+	c.draw_rect(Rect2(0, 0, 170, 74), Color("efe9d8"))
+	main._txt(c, Vector2(10, 16), "THINGS FROM EARTH", 11, Color("4a5a80"))
+	for i in w_got.size():
+		main._txt(c, Vector2(10, 33 + i * 16), "%d. %s" % [i + 1, W_FIND[w_got[i]]["name"]], 13, Color("33323a"))
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	main._panel(c, Rect2(28, 306, 592, 62))
+	main._portrait(c, "sol", Rect2(34, 312, 50, 50))
+	main._wrap(c, Vector2(96, 332), 512, _w_says(), 14, C_TEXT)
+	_hud(c, "Sol's radio", "Found %d of 3" % w_got.size())
+	main._txt(c, Vector2(34, 391), _steer_word() + ": left and right to tune, up and down to turn the aerial", 13, C_DIM)
+
+
+# ---------------------------------------------------------------- The tray
+# What each thing is worth to you, and to her; and what she does when you touch it.
+# Every trayful can be made into two heaps that are worth the same to you both.
+const Y_TRAY := [
+	[["biscuit", "a ginger biscuit", 5, 4, "'I believe that they are eaten.' She believes it very firmly."],
+	["button", "a brass button", 3, 5, "She stops talking in the middle of a word, and then finishes the word."],
+	["sweet", "a boiled sweet", 5, 4, "'Those are for children,' she says. Her chair's a little nearer than it was."],
+	["ticket", "a used ticket", 4, 0, "She looks at you politely, and waits for you to touch something else."],
+	["acorn", "an acorn", 2, 2, "'Is it a hat?' she says. She doesn't seem to mind which way you answer."],
+	["marble", "a glass marble", 5, 3, "She follows it with her eyes until it's stopped rolling."]],
+	[["whistle", "a tin whistle", 5, 5, "'Does it still work?' she says, much too quickly."],
+	["stamp", "a foreign stamp", 2, 1, "She's seen one. She says so."],
+	["jam", "a pot of jam", 5, 0, "'Red,' she observes."],
+	["bell", "a small bell", 5, 4, "It rings. She was about to say something, and hasn't."],
+	["key", "a key to nothing", 2, 3, "'To nothing at all?' She turns that over for a moment."],
+	["feather", "a feather", 5, 1, "'It has come off something,' she says, and she's sorry for the something."]],
+	[["shell", "a sea shell", 4, 4, "She'd like to be asked whether she's heard the sea in it. You can tell, because she says 'charming' twice."],
+	["pencil", "half a pencil", 4, 1, "She has a pencil. She has several."],
+	["photo", "a photo of a dog", 3, 5, "She asks its name. Then she asks whether it's a GOOD dog. Then she looks out of the window for a while."],
+	["string", "a piece of string", 1, 5, "She doesn't look at it. She goes on not looking at it, so hard that you can nearly hear it."],
+	["thimble", "a thimble", 3, 0, "'A very small bucket,' she says, and that's all that she has to say about it."],
+	["boat", "a paper boat", 3, 5, "Her hand's come up off the arm of the chair. She puts it back. She holds it there with the other one."]],
+]
+var y_round := 0
+var y_at := 0
+var y_heap := [] # 0 not placed, 1 blue, 2 gold
+var y_seen := []
+var y_state := "" # sort, shown
+var y_wait := 0.0
+var y_got := []
+var y_word := ""
+var y_took := 0
+
+func _s_tray() -> void:
+	y_round = 0
+	y_got = []
+	_y_new()
+
+func _y_new() -> void:
+	y_at = 0
+	y_heap = [0, 0, 0, 0, 0, 0]
+	y_seen = [true, false, false, false, false, false]
+	y_state = "sort"
+	y_wait = 0.0
+	y_took = 0
+	y_word = "She has seen you looking at her tea. She's moved it. She's nearly smiling." if y_round == 2 and not _y_tea() else ""
+
+# How the heaps compare: blue less gold, for you ([2] of each thing) or for her ([3]).
+func _y_gap(col: int) -> int:
+	var g := 0
+	for i in 6:
+		g += int(Y_TRAY[y_round][i][col]) * (1 if y_heap[i] == 1 else (-1 if y_heap[i] == 2 else 0))
+	return g
+
+# The tea tells you, until she notices that you've been watching it.
+func _y_tea() -> bool:
+	return y_round < 2 or _relaxed()
+
+func _u_tray(d: float) -> void:
+	y_wait += d
+	if y_state == "shown":
+		if y_wait > 0.8 and main._just("ok"):
+			main._sfx("ok", -8)
+			if y_round >= 2:
+				var n := 0
+				for g in y_got:
+					n += int(g)
+				result = clampi(int(round(n / 3.0)), 1, 100)
+				summary = "The tray: %s." % ("neither of you could choose" if result >= 85 else ("fairly done, on both sides" if result >= 60 else "somebody has gone home with the string"))
+				done = true
+			else:
+				y_round += 1
+				_y_new()
+		return
+	for k in [["left", -1], ["right", 1]]:
+		if main._just(k[0]):
+			y_at = posmod(y_at + k[1], 6)
+			y_seen[y_at] = true
+			y_word = ""
+			main._sfx("move", -12)
+	for k in [["up", 1], ["down", 2]]:
+		if main._just(k[0]) and y_heap[y_at] != k[1]:
+			y_heap[y_at] = k[1]
+			y_word = ""
+			main._sfx("tick", -8)
+	if main._just("ok"):
+		if y_heap.has(0):
+			main._sfx("back", -10)
+			y_word = "There's something left on the tray. She's too polite to mention it."
+			return
+		var mine := absi(_y_gap(2))
+		var hers := absi(_y_gap(3))
+		y_got.append(maxi(0, 100 - 12 * mine - 12 * hers))
+		y_took = 0 if hers == 0 else (1 if _y_gap(3) > 0 else 2)
+		y_state = "shown"
+		y_wait = 0.0
+		main._sfx("tri" if hers == 0 and mine == 0 else "ok", -6)
+		if hers == 0 and mine == 0:
+			y_word = ["She reaches out. She stops. She reaches for the other one. She puts both hands in her lap.", "'One moment,' she says. It's a good deal longer than one moment.", "She looks from the one to the other. She laughs. You don't think that either of you was expecting it."][y_round]
+		elif hers == 0:
+			y_word = "She couldn't choose, and she's delighted. But you could have. She's seen you looking at the one that she took."
+			y_took = 1 if _y_gap(2) > 0 else 2
+		elif mine == 0:
+			y_word = "It was all the same to you. It wasn't to her. She chose at once, and looks a little sorry to have found it so easy."
+		elif mine + hers <= 4:
+			y_word = "She takes some time over it. It's very nearly even, and she touches the other heap once, on the way past."
+		else:
+			y_word = "She chooses straight away. She thanks you for it. It's the kind of thanks that you'd give a waiter."
+
+func _d_tray(c: CanvasItem) -> void:
+	c.draw_texture_rect_region(main._img("room/c_observation.jpg"), Rect2(0, 0, 640, 400), Rect2(200, 20, 760, 475), Color(0.62, 0.62, 0.72))
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.06, 0.13, 0.40))
+	var set_: Array = Y_TRAY[y_round]
+	# her side of the table
+	main._panel(c, Rect2(16, 32, 608, 76))
+	main._portrait(c, "thessaly", Rect2(22, 38, 64, 64))
+	var says := y_word
+	if y_state == "sort" and says == "":
+		says = "You touch %s. %s" % [set_[y_at][1], set_[y_at][4]]
+	main._wrap(c, Vector2(98, 56), 420, says, 14, C_TEXT)
+	_y_cup(c, Vector2(574, 72), int(set_[y_at][3]) if y_state == "sort" else 0)
+	# two cloths, and the tray between them
+	var rows := { 1: 118.0, 0: 198.0, 2: 278.0 }
+	for r in [[1, Color("33568e"), "Blue"], [2, Color("9a7426"), "Gold"]]:
+		var box := Rect2(60, rows[r[0]], 520, 76)
+		c.draw_rect(Rect2(box.position + Vector2(3, 5), box.size), Color(0, 0, 0, 0.35))
+		c.draw_rect(box, r[1])
+		c.draw_rect(box.grow(-4), Color(1, 1, 1, 0.20), false, 1.0)
+		for k in 26:
+			c.draw_line(Vector2(box.position.x - 5, box.position.y + 2 + k * 2.9), Vector2(box.position.x, box.position.y + 2 + k * 2.9), Color(r[1].lightened(0.25)), 1.0)
+			c.draw_line(Vector2(box.end.x, box.position.y + 2 + k * 2.9), Vector2(box.end.x + 5, box.position.y + 2 + k * 2.9), Color(r[1].lightened(0.25)), 1.0)
+		if y_state == "shown" and y_took == r[0]:
+			c.draw_rect(box.grow(3), C_AMB, false, 2.5)
+			main._txt(c, Vector2(box.position.x + 2, box.position.y - 3 if r[0] == 1 else box.end.y + 13), "She takes this one", 12, C_AMB)
+	c.draw_rect(Rect2(52, 198, 536, 76), Color("8d97a6"))
+	c.draw_rect(Rect2(56, 202, 528, 68), Color("aeb8c6"))
+	c.draw_line(Vector2(56, 203), Vector2(584, 203), Color(1, 1, 1, 0.6), 1.5)
+	for i in 6:
+		var it: Array = set_[i]
+		var p := Vector2(103 + i * 87, rows[y_heap[i]] + 30)
+		if y_state == "sort" and i == y_at:
+			c.draw_rect(Rect2(p.x - 39, p.y - 27, 78, 70), Color(1, 1, 1, 0.22))
+			c.draw_rect(Rect2(p.x - 39, p.y - 27, 78, 70), C_TEXT, false, 2.0)
+		c.draw_set_transform(p + Vector2(0, 17), 0.0, Vector2(1, 0.3))
+		c.draw_circle(Vector2.ZERO, 17.0, Color(0, 0, 0, 0.28))
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_y_thing(c, str(it[0]), p)
+		for k in 5:
+			_y_heart(c, Vector2(p.x - 26 + k * 13, p.y + 27), k < int(it[2]))
+		if y_state == "shown" or (_y_tea() and y_seen[i]):
+			for k in 5:
+				var q := Vector2(p.x - 26 + k * 13, p.y + 37)
+				c.draw_arc(q, 3.2, 0, TAU, 12, Color(0.05, 0.08, 0.15, 0.55), 3.0, true)
+				if k < int(it[3]):
+					c.draw_circle(q, 3.6, Color("ffe2a8"))
+	main._txt(c, Vector2(592, 160), "Blue", 13, C_TEXT)
+	main._txt(c, Vector2(592, 320), "Gold", 13, C_TEXT)
+	var mine := 0
+	var gold := 0
+	for i in 6:
+		mine += int(set_[i][2]) if y_heap[i] == 1 else 0
+		gold += int(set_[i][2]) if y_heap[i] == 2 else 0
+	for h in [[Vector2(20, 160), mine], [Vector2(20, 320), gold]]:
+		_y_heart(c, h[0], true)
+		main._txt(c, h[0] + Vector2(8, 5), str(h[1]), 14, C_TEXT)
+	_hud(c, "The tray", "Trayful %d of 3" % (y_round + 1))
+	var bx := 60.0
+	if y_state == "shown":
+		bx += main._btn(c, Vector2(bx, 384), "A", "Go on")
+		main._txt(c, Vector2(bx + 6, 389), "Hearts are yours. Pale dots are hers.", 13, C_DIM)
+	else:
+		bx += main._btn(c, Vector2(bx, 384), "A", "Offer the heaps")
+		main._txt(c, Vector2(bx + 6, 389), _steer_word() + ": left, right to choose, up for blue, down for gold", 13, C_DIM)
+
+func _y_heart(c: CanvasItem, p: Vector2, full: bool) -> void:
+	var col := Color("d8245c") if full else Color(0.05, 0.08, 0.15, 0.22)
+	if full:
+		c.draw_circle(p + Vector2(0, 0.6), 6.2, Color(1, 1, 1, 0.55))
+	c.draw_circle(p + Vector2(-2, -1), 2.6, col)
+	c.draw_circle(p + Vector2(2, -1), 2.6, col)
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(-4.4, 0.2), p + Vector2(4.4, 0.2), p + Vector2(0, 5)]), col)
+
+# Her tea, seen from above: a ring in it for each mark, spreading from the middle.
+func _y_cup(c: CanvasItem, p: Vector2, want: int) -> void:
+	c.draw_circle(p + Vector2(2, 3), 32.0, Color(0, 0, 0, 0.35))
+	c.draw_circle(p, 32.0, Color("d7dff0"))
+	c.draw_circle(p, 27.0, Color("b7c3dc"))
+	if not _y_tea():
+		main._ctxt(c, p.y + 4, "(moved)", 12, C_INK, p.x - 32, 64)
+		return
+	c.draw_circle(p, 25.0, Color("f3f5fb"))
+	c.draw_circle(p, 22.0, Color("8a4d22"))
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(12, -23), p + Vector2(17, -17), p + Vector2(9, -14)]), Color("b7c3dc")) # the chip
+	for k in want:
+		var r := 4.0 + k * 4.0 + (0.0 if main.fx_off else sin(t * 5.0 - k * 0.9) * 0.7)
+		c.draw_arc(p, r, 0, TAU, 32, Color(1.0, 0.86, 0.62, 0.95), 1.5, true)
+
+func _y_thing(c: CanvasItem, id: String, p: Vector2) -> void:
+	var ink := Color("2c2a38")
+	match id:
+		"biscuit":
+			c.draw_circle(p, 16.0, Color("8a5426"))
+			c.draw_circle(p + Vector2(-1, -1), 14.0, Color("bb7a3a"))
+			for k in 7:
+				c.draw_circle(p + Vector2.from_angle(k * 2.4) * (3.0 + k * 1.4), 1.7, Color("7a4820"))
+		"button":
+			c.draw_circle(p, 14.0, Color("8a6520"))
+			c.draw_circle(p, 12.0, Color("d8ae4e"))
+			c.draw_arc(p, 9.0, PI, PI * 1.6, 12, Color("fff0b8"), 2.0, true)
+			for k in 4:
+				c.draw_circle(p + Vector2.from_angle(PI / 4 + k * PI / 2) * 3.6, 1.8, ink)
+		"sweet":
+			for s in [-1.0, 1.0]:
+				c.draw_colored_polygon(PackedVector2Array([p + Vector2(8 * s, 0), p + Vector2(20 * s, -9), p + Vector2(17 * s, 0), p + Vector2(20 * s, 9)]), Color("f4c4d8"))
+			c.draw_circle(p, 10.5, Color("d6447a"))
+			c.draw_arc(p, 6.0, 0.4, 2.6, 10, Color("f7a8c6"), 2.5, true)
+			c.draw_circle(p + Vector2(-4, -4), 2.2, Color("ffe3ee"))
+		"ticket":
+			c.draw_set_transform(p, -0.18, Vector2.ONE)
+			c.draw_rect(Rect2(-18, -10, 36, 20), Color("e9d6a6"))
+			c.draw_rect(Rect2(-18, -10, 36, 20), Color("a8874c"), false, 1.5)
+			c.draw_circle(Vector2(18, 0), 5.0, Color("aeb8c6"))
+			for k in 3:
+				c.draw_line(Vector2(-13, -5 + k * 5), Vector2(6 - k * 3, -5 + k * 5), Color("8a6a3a"), 1.5)
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"acorn":
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, -3), p + Vector2(9, -3), p + Vector2(7, 8), p + Vector2(0, 16), p + Vector2(-7, 8)]), Color("b98a45"))
+			c.draw_line(p + Vector2(-3, 0), p + Vector2(-2, 9), Color("e0bb78"), 2.0, true)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-12, -3), p + Vector2(-9, -11), p + Vector2(0, -14), p + Vector2(9, -11), p + Vector2(12, -3)]), Color("6a4c2a"))
+			c.draw_line(p + Vector2(0, -13), p + Vector2(3, -19), Color("6a4c2a"), 2.5, true)
+		"marble":
+			c.draw_circle(p, 13.0, Color("2f6f9a"))
+			c.draw_circle(p + Vector2(-1, -1), 11.0, Color("69b7d8"))
+			c.draw_arc(p + Vector2(3, 5), 9.0, PI * 1.05, PI * 1.75, 12, Color("ffd27a"), 3.5, true)
+			c.draw_circle(p + Vector2(-5, -5), 2.8, Color(1, 1, 1, 0.9))
+		"whistle":
+			c.draw_line(p + Vector2(-19, 8), p + Vector2(19, -8), Color("6e7a86"), 9.0, true)
+			c.draw_line(p + Vector2(-18, 6), p + Vector2(18, -9), Color("cfd9e2"), 5.0, true)
+			for k in 5:
+				c.draw_circle(p + Vector2(-6 + k * 5.2, 2.4 - k * 2.2), 1.7, ink)
+		"stamp":
+			c.draw_rect(Rect2(p.x - 12, p.y - 14, 24, 28), Color("f4efe2"))
+			for k in 5:
+				for s in [-12.0, 12.0]:
+					c.draw_circle(p + Vector2(s, -12 + k * 6), 1.7, Color("aeb8c6"))
+			c.draw_rect(Rect2(p.x - 8, p.y - 10, 16, 20), Color("3f8f7a"))
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-8, 10), p + Vector2(-1, -3), p + Vector2(3, 3), p + Vector2(5, 0), p + Vector2(8, 10)]), Color("e8f4ea"))
+		"jam":
+			c.draw_rect(Rect2(p.x - 11, p.y - 8, 22, 22), Color("8e1f35"))
+			c.draw_rect(Rect2(p.x - 8, p.y - 6, 4, 17), Color("dd5a6e"))
+			c.draw_rect(Rect2(p.x - 9, p.y - 1, 18, 9), Color("f4efe2"))
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-12, -8), p + Vector2(-9, -15), p + Vector2(9, -15), p + Vector2(12, -8)]), Color("e7e2f2"))
+			for k in 4:
+				c.draw_line(p + Vector2(-8 + k * 5, -15), p + Vector2(-9 + k * 6, -8), Color("c2506a"), 1.5)
+		"bell":
+			c.draw_circle(p + Vector2(0, 11), 3.5, Color("7a5a1c"))
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 9), p + Vector2(-9, 2), p + Vector2(-7, -8), p + Vector2(0, -13), p + Vector2(7, -8), p + Vector2(9, 2), p + Vector2(13, 9)]), Color("d8ae4e"))
+			c.draw_line(p + Vector2(-5, -6), p + Vector2(-7, 5), Color("fff0b8"), 2.5, true)
+			c.draw_arc(p + Vector2(0, -15), 3.5, 0, TAU, 12, Color("8a6520"), 2.0, true)
+		"key":
+			c.draw_arc(p + Vector2(-10, 0), 7.0, 0, TAU, 20, Color("4c545e"), 4.5, true)
+			c.draw_line(p + Vector2(-3, 0), p + Vector2(18, 0), Color("4c545e"), 4.0, true)
+			c.draw_line(p + Vector2(12, 0), p + Vector2(12, 8), Color("4c545e"), 4.0)
+			c.draw_line(p + Vector2(17, 0), p + Vector2(17, 6), Color("4c545e"), 3.0)
+			c.draw_arc(p + Vector2(-10, 0), 7.0, PI, PI * 1.5, 8, Color("93a0ae"), 2.0, true)
+		"feather":
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 12), p + Vector2(-9, -1), p + Vector2(3, -13), p + Vector2(17, -16), p + Vector2(12, -3), p + Vector2(0, 8)]), Color("4d6fb4"))
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 12), p + Vector2(17, -16), p + Vector2(12, -3), p + Vector2(0, 8)]), Color("7f9fdc"))
+			c.draw_line(p + Vector2(-19, 17), p + Vector2(15, -14), Color("eef2fb"), 1.5, true)
+			for k in 3:
+				c.draw_line(p + Vector2(-7 + k * 7, 6 - k * 6), p + Vector2(-1 + k * 6, 6 - k * 5), Color("3a5590"), 1.0, true)
+		"shell":
+			var fan := PackedVector2Array([p + Vector2(0, 14)])
+			for k in 9:
+				fan.append(p + Vector2(0, 2) + Vector2.from_angle(PI + k * PI / 8.0) * (16.0 if k % 2 == 0 else 14.6))
+			c.draw_colored_polygon(fan, Color("f2c7ae"))
+			for k in 7:
+				c.draw_line(p + Vector2(0, 12), p + Vector2(0, 2) + Vector2.from_angle(PI * (k + 1) / 8.0 + PI) * 14.0, Color("c98768"), 1.2, true)
+		"pencil":
+			c.draw_line(p + Vector2(-15, 9), p + Vector2(9, -5), Color("e2a92e"), 7.0, true)
+			c.draw_line(p + Vector2(-15, 7), p + Vector2(8, -7), Color("f7d374"), 2.0, true)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(7, -9), p + Vector2(18, -10.5), p + Vector2(11, -2)]), Color("ecd6ae"))
+			c.draw_line(p + Vector2(15, -9), p + Vector2(18, -10.5), ink, 2.5, true)
+			c.draw_circle(p + Vector2(-16, 9.5), 3.6, Color("8a5a3a"))
+		"photo":
+			c.draw_set_transform(p, 0.08, Vector2.ONE)
+			c.draw_rect(Rect2(-15, -16, 30, 33), Color("f7f5ee"))
+			c.draw_rect(Rect2(-12, -13, 24, 22), Color("8fb7cf"))
+			c.draw_circle(Vector2(0, 0), 7.0, Color("8a5a34"))
+			c.draw_colored_polygon(PackedVector2Array([Vector2(-6, -4), Vector2(-10, 4), Vector2(-6, 4)]), Color("5e3a20"))
+			c.draw_colored_polygon(PackedVector2Array([Vector2(6, -4), Vector2(10, 4), Vector2(6, 4)]), Color("5e3a20"))
+			c.draw_circle(Vector2(0, 3), 3.6, Color("d8b088"))
+			c.draw_circle(Vector2(0, 1.5), 1.5, ink)
+			c.draw_circle(Vector2(-3, -2), 1.1, ink)
+			c.draw_circle(Vector2(3, -2), 1.1, ink)
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"string":
+			var loop := PackedVector2Array()
+			for k in 60:
+				var w := k / 59.0
+				loop.append(p + Vector2(-17.0 + w * 34.0 + sin(w * 19.0) * 6.0, cos(w * 19.0) * 8.0 * (1.0 - 0.5 * w) + w * 6.0 - 1.0))
+			c.draw_polyline(loop, Color("8a7350"), 3.6, true)
+			c.draw_polyline(loop, Color("e2cfa4"), 2.0, true)
+		"thimble":
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-11, 13), p + Vector2(-8, -8), p + Vector2(-4, -13), p + Vector2(4, -13), p + Vector2(8, -8), p + Vector2(11, 13)]), Color("8794a4"))
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-8, 10), p + Vector2(-6, -8), p + Vector2(-2, -11), p + Vector2(-1, 10)]), Color("d3dce6"))
+			for j in 3:
+				for k in 4:
+					c.draw_circle(p + Vector2(-5 + k * 3.6, -6 + j * 5), 1.0, Color("55606e"))
+			c.draw_line(p + Vector2(-12, 13), p + Vector2(12, 13), Color("5d6875"), 3.0, true)
+		"boat":
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-9, 4), p + Vector2(0, -15), p + Vector2(9, 4)]), Color("d5dce8"))
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, 4), p + Vector2(0, -15), p + Vector2(9, 4)]), Color("aebace"))
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-20, -2), p + Vector2(0, 5), p + Vector2(20, -2), p + Vector2(12, 13), p + Vector2(-12, 13)]), Color("f5f7fb"))
+			c.draw_line(p + Vector2(0, 5), p + Vector2(0, 13), Color("aebace"), 1.0)
