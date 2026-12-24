@@ -17,6 +17,16 @@ Template:
 - Changed: `games_again.gd` holds what keeps a second go from being the first one over again. A translation can ask for more than a meaning (`how` on a puzzle: `gap`, `say`, `pick`, `order`; none means reading), Kiran's runs have their own legs and loads (`RUNS`), and Noor's extra walls have their own lines (`WALLS`). Which one it is comes from where the activity goes next (`_again` in `minigames.gd`). `way` on a leg is a current that goes round the rocks. A flight that has been learned starts at its second leg (`first`), is judged as though all three had been flown, and is nobody's record. In a debate somebody on the floor says what the answer did (`ROOM`, one line for each answer, in the order they are written). No new save keys, and every threshold in the story is the same.
 - Tests: 42 suites. `test_small` plays all of it (`twice`). `tests/small_player.gd` can read, so `hands.gd` and the layout walk use it.
 - Next: a release, from the thread that does them. No version or changelog yet.
+
+## 2026-12-24 · Claude (the walk back, 1.28.0)
+- Changed: four of the ideas in `reviews/chatgpt-design.md` (branch `chatgpt-design`), picked by Everett: 5, 6, 7 and 11. A last walk to the ship after a big world (`story_leaving.gd`), what kind of trip each place is on the star map (`STAR_KIND` in `main.gd`), small things that react to the player (`prod.gd`), and one suggestion on coming home (`story_home.gd`). ChatGPT's 13 line edits are in too. New suites: `test_leaving` and `test_home` (44 in all).
+- Next: ideas 1, 2, 3 and 8, 9, 10 are being built on other branches and go into the version after this.
+- Questions for Everett: none.
+
+## 2026-12-24 · Claude (ChatGPT's line edits)
+- Changed: all 101 line edits in `reviews/chatgpt-words.md` (branch `chatgpt-words`) were read against the game. 13 are in, most of them with the fix kept and the wording closer to the original: numbers 1 to 6, 8, 9, 21, 23, 24, 25 and 72. The rest mainly shorten lines that work, and lose the speaker's voice or a joke. Text only: no conditions, choices or saves are touched.
+- Next: released in 1.28.0.
+
 - Questions for Everett: none.
 
 ## 2026-12-24 · Claude (no hurry, 1.27.4)

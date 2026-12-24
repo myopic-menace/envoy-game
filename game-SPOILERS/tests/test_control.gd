@@ -121,6 +121,10 @@ func _t() -> void:
 		await frames(2)
 		await pad(b, 0)
 		ok(st == St.MINI and mini.phase == "intro", "an activity's first page can't be hurried past by accident")
+		for i in 6: # five presses a second, for a little over a second
+			await frames(8)
+			await pad(b, 0)
+			ok(st == St.MINI and mini.phase == "intro", "nor by keeping on")
 		await frames(40)
 		await pad(b, 0)
 		ok((st == St.PLAY) if b == JOY_BUTTON_B else (mini.phase == "play"), "and answers when it's been there a moment")

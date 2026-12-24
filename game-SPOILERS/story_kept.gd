@@ -102,6 +102,9 @@ static func cards(s: Dictionary) -> Array:
 
 # The map of the stars says something a little different as the lights go out.
 const BIG := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance"]
+# After one of these, Quill mentions something lighter, once.
+const HEAVY := ["kiln", "verdance", "earth"]
+
 static func star_big(s: Dictionary) -> String:
 	var left := 0
 	for w in BIG:

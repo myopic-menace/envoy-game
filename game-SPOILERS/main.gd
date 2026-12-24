@@ -90,6 +90,7 @@ var life = preload("res://life.gd").new()
 var sounds = preload("res://sounds.gd").new()
 var opening = preload("res://opening.gd").new()
 var cats = preload("res://cats.gd").new()
+var prod = preload("res://prod.gd").new()
 var ties = preload("res://ties.gd").new()
 var ui: UINode
 var time := 0.0
@@ -159,6 +160,7 @@ var streams := { }
 func _init() -> void:
 	binds.main = self
 	cats.main = self
+	prod.main = self
 
 func _ready() -> void:
 	font = ThemeDB.fallback_font
@@ -174,6 +176,9 @@ func _ready() -> void:
 	maps = JSON.parse_string(FileAccess.get_file_as_string("res://maps.json"))["maps"]
 	cats.move_in(maps)
 	nodes.merge(cats.nodes())
+	prod.move_in(maps)
+	Story.Home.move_in(maps)
+	nodes.merge(prod.nodes())
 	ties.move_in(maps)
 	nodes.merge(ties.nodes())
 	jdata.merge(cats.journal())
@@ -660,7 +665,8 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 	qpos = ppos + Vector2(-22, -34)
 	aside = ""
 	actors = []
-	for e0 in M["ents"]:
+	var ents: Array = M["ents"].map(func(e0): return Story.Leaving.ent(S, e0)) + Story.Leaving.extra(S, id) if S.has("lv") else M["ents"]
+	for e0 in ents:
 		var e: Dictionary = Story.After.rv_ent(S, id, e0)
 		var a := { "e": e, "pos": Vector2(float(e["x"]) * TS, float(e["y"]) * TS), "face": e.get("face", "d"), "t": randf() * 3.0, "walk": 0.0 }
 		a["home"] = a["pos"]
@@ -682,6 +688,7 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 	_lay_ground()
 	life.enter()
 	cats.enter()
+	prod.enter()
 	if str(M["name"]) != banner_s:
 		banner_s = str(M["name"])
 		banner_t = 3.2
@@ -794,11 +801,14 @@ func _esc_pauses() -> bool:
 
 # A button being pressed again and again to get through something shouldn't also answer
 # the screen that comes up in the middle of it, where the same button starts, quits or skips.
+# It's too soon for the first moment, and for as long as the pressing goes on, within reason.
 const BREATH := 0.45
-var hush_t := 0.0
+const BREATH_MOST := 1.5
+var press_gap := 9.0 # since the press before this one
+var hush_t := 9.0 # since a small game ended and said how it went
 
 func _too_soon(since: float) -> bool:
-	return since < BREATH and not fx_off
+	return not fx_off and (since < BREATH or since < BREATH_MOST and press_gap < BREATH)
 
 func _just(a: String) -> bool:
 	if fx_phase != 0:
@@ -1122,7 +1132,8 @@ func _process(d: float) -> void:
 							Story.Den.keep(S, mini.kind, mini.points)
 					nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
 					start_dialog("_mg")
-					hush_t = BREATH
+					hush_t = 0.0
+	press_gap = 0.0 if Input.is_action_just_pressed("ok") or Input.is_action_just_pressed("back") else press_gap + d
 	_u_talk_motion(d)
 	if st != prev_st:
 		prev_st = st
@@ -1141,6 +1152,7 @@ func _process(d: float) -> void:
 		_u_actors(d)
 		life.tick(d)
 		cats.tick(d)
+		prod.tick(d)
 	if st == St.PLAY:
 		mark_t -= d
 		if mark_t <= 0.0:
@@ -1878,6 +1890,8 @@ func _u_warp(d: float) -> void:
 			toasts.append([_run_hint(), 6.0, "run"])
 		if map_id == "campus" and not _flag("seen_campus"):
 			start_dialog("campus_first")
+		elif S.has("lv") and not _flag("lv_said"):
+			start_dialog("lv_start")
 
 func start_dialog(id: String) -> void:
 	st = St.DIALOG
@@ -1926,6 +1940,8 @@ func _goto(id) -> void:
 		dnode = n
 		if str(n.get("cat", "")) != "":
 			cats.greet(str(n["cat"]), n.get("purr", false))
+		if n.has("prod"):
+			prod.poke(str(n["prod"]))
 		break
 	var t = dnode.get("t", "")
 	dpages = []
@@ -2004,7 +2020,7 @@ func _dialog_ok() -> void:
 func _u_dialog(d: float) -> void:
 	if _u_confirm():
 		return
-	hush_t = maxf(0.0, hush_t - d)
+	hush_t += d
 	if dpages.is_empty() or dpage >= dpages.size():
 
 		_tr("empty dialogue recovered at " + dnode_id)
@@ -2038,7 +2054,7 @@ func _u_dialog(d: float) -> void:
 		if auto_t > 1.2 + full * 0.035:
 			_dialog_ok()
 			return
-	if hush_t > 0.0 and not fx_off and (_just("ok") or _just("back")):
+	if _too_soon(hush_t) and (_just("ok") or _just("back")):
 		pass # still meant for the game that has just ended
 	elif _just("ok") or (dmode == "text" and _just("back")):
 		_dialog_ok()
@@ -2110,11 +2126,22 @@ func _do(action: String) -> void:
 		_hint(int(action.substr(5)))
 	elif action.begins_with("end:") and _revisiting():
 		_end_dialog()
+	elif action.begins_with("end:") and Story.Leaving.begins(S, action.substr(4)):
+		# It's decided. First there's the walk back to the ship; going aboard ends it.
+		S["lv"] = action.substr(4)
+		var at: Array = Story.Leaving.AT[S["lv"]]
+		st = St.PLAY
+		warp(at[0], at[1], at[2], at[3])
 	elif action.begins_with("end:"):
 		var world: String = action.substr(4)
+		Story.Leaving.over(S)
 		end_info = Story.world_ending(world, S)
 		S["loc"] = "space"
 		S[world + "_done"] = true
+		if world in Story.Kept.HEAVY:
+			S["star_light"] = "yes" # something lighter is suggested, once
+		else:
+			S.erase("star_light")
 		_close_world(world)
 		if not (world in Story.Small.PLACES or world in Story.Stations.PLACES or world in Story.Earth.PLACES or world in Story.Tessera.PLACES or world in Story.Went.PLACES or world in Story.Reach.PLACES or world in Story.Weekend.PLACES or world in Story.Clinker.PLACES or world in Story.Harbour.PLACES):
 			S["worlds"] = int(S.get("worlds", 0)) + 1
@@ -2316,6 +2343,8 @@ func draw_world(c: CanvasItem) -> void:
 							r2.position.x += wd - 1.0
 					c.draw_rect(r2, Color("c9a561"))
 	life.under(c)
+	if map_id == "wobs":
+		Story.Home.draw(c, S)
 	var list := []
 	for sp in M["sprites"]:
 		var r3 := Rect2(sp["x"], sp["y"], sp["w"], sp["h"])
@@ -2348,6 +2377,8 @@ func draw_world(c: CanvasItem) -> void:
 		elif e["kind"] == "npc":
 			if e.get("gfx", "") == "quill":
 				list.append([pos.y, "quill", pos + Vector2(0, -22 + sin(time * 3.0) * 2.0)])
+			elif e.get("gfx", "") == "prod":
+				pass # prod.gd draws it, below
 			elif e.get("gfx", "") == "cat":
 				list.append([pos.y + (a.get("off", Vector2.ZERO) as Vector2).y, "cat", a])
 			elif map_id == "hall" and e.get("id", "") in ["b_hale", "b_ok", "b_lind"]:
@@ -2357,6 +2388,7 @@ func draw_world(c: CanvasItem) -> void:
 				if a["walk"] > 0.0:
 					fr = int(a["walk"] / 0.18) % 4
 				list.append([pos.y, "char", _char(e["spr"]), pos, a["face"], fr])
+	list.append_array(prod.items())
 	var pf := 0
 	if walk_t > 0.0:
 		pf = int(walk_t / 0.13) % 4
@@ -2383,6 +2415,7 @@ func draw_world(c: CanvasItem) -> void:
 				_fig(c, it[2], Rect2(seat.x - 48.0 * scale, seat.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
 			"quill": _draw_quill(c, it[2])
 			"cat": cats.draw(c, it[2])
+			"prod": prod.draw(c, it[2])
 	life.over(c)
 	if map_id == "campus":
 		if _flag("sworn"):
@@ -2418,7 +2451,7 @@ func _u_aside(d: float) -> void:
 			aside = ""
 			aside_gap = ASIDE_GAP
 		return
-	if st != St.PLAY or sim_mode or fx_phase != 0 or _c("asides") == 0 or aside_gap > 0.0 or banner_t > 0.0:
+	if st != St.PLAY or sim_mode or S.has("lv") or fx_phase != 0 or _c("asides") == 0 or aside_gap > 0.0 or banner_t > 0.0:
 		return
 	aside_who = { }
 	var said := _overheard()
@@ -2923,6 +2956,13 @@ const STAR_TO := { "sedge_go": "sedge", "u_go": "oum", "k_go": "kiln", "h_go": "
 const STAR_AT := { "earth": [72, 160, "8fd0ff"], "tycho": [204, 112, "d9dee8"], "mags": [204, 208, "ffb37a"], "concord": [245, 154, "ffe2a8"], "oum": [269, 195, "d7a8ff"], "brink": [250, 69, "bfe9ff"], "went": [249, 250, "8d86b8"], "reach": [174, 34, "7fe0c8"], "weekend": [168, 262, "ffd27a"], "clinker": [344, 36, "b98cff"], "harbour": [476, 122, "e8c06a"], "ember": [291, 207, "ff9a6b"],
 	"exchange": [320, 112, "7fa8ff"], "halcyon": [296, 60, "6fe3dd"], "kiln": [367, 108, "ff7d5a"], "verdance": [362, 238, "9be08a"], "sedge": [404, 177, "a9d8a0"], "gala": [385, 49, "ffc46b"], "quiet": [397, 229, "c9c4ea"], "tessera": [577, 89, "c8f0d8"] }
 
+# What sort of trip it would be, in a word or two, and nothing about how it goes.
+const STAR_KIND := { "sedge": "An investigation", "oum": "An investigation, with an experiment in it", "kiln": "A serious one", "halcyon": "A mystery, and some deep water", "gala": "A contest, and a fair", "verdance": "A ruling to make", "earth": "A hearing", "tessera": "Quiet, and a long way",
+	"tycho": "A quiet visit", "brink": "A quiet visit", "ember": "An argument, with jokes", "quiet": "A quiet place, and a puzzle", "mags": "A rescue", "exchange": "An auction", "concord": "A meeting", "reach": "A friendly visit", "harbour": "A friendly visit", "weekend": "A day off", "clinker": "A friendly visit", "went": "A quiet visit" }
+
+func _star_kind(ch: Dictionary) -> String:
+	return "A visit, with nothing to settle" if str(ch.get("to", "")).begins_with("rv_go_") else str(STAR_KIND.get(_star_world(ch), ""))
+
 func _star_world(ch: Dictionary) -> String:
 	var to := str(ch.get("to", ""))
 	return to.substr(6) if to.begins_with("rv_go_") else str(STAR_TO.get(to, ""))
@@ -3047,6 +3087,7 @@ func _d_starmap(c: CanvasItem) -> void:
 	for k in ls.size():
 		c.draw_string(rfont, Vector2(34, 340 + k * (size + 4)), ls[k], HORIZONTAL_ALIGNMENT_LEFT, 580, size, C_TEXT)
 	_btn(c, Vector2(44, 374), "A", "Look closer" if STAR_AT.has(_star_world(ch)) else "Choose")
+	c.draw_string(font, Vector2(230, 378), _star_kind(ch), HORIZONTAL_ALIGNMENT_RIGHT, 376, 13, C_TEAL)
 
 func _tallest_choice(size: int) -> float:
 	var out := 0.0
@@ -3198,7 +3239,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.27.4"
+const VERSION := "1.28.0"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "tz_out"]
@@ -5139,6 +5180,8 @@ func _serving() -> String:
 	return p
 
 func _objective_line() -> String:
+	if S.has("lv"):
+		return "Back to the Wren, when you're ready"
 	var p := _serving()
 	return str(mdata[p]["title"]) if p != "" and mdata.has(p) else ""
 
@@ -5614,6 +5657,12 @@ func _objective_target() -> Dictionary:
 	pin_idle = false
 	serving = ""
 	serving_for = ""
+	if S.has("lv"): # it's decided, and only the ship is left
+		goal_now = { str(S["lv"]) + "_done": true }
+		for i in actors.size():
+			if str(actors[i]["e"].get("to", "")) == "ship":
+				return { "here": true, "pos": _actor_spot(i), "label": "Ship", "ent": i }
+		return { }
 	if queue.is_empty() or sim_mode:
 		return { }
 	serving_for = str(queue[0])
@@ -7722,6 +7771,7 @@ func _u_summary() -> void:
 		elif end_world in Story.Tessera.PLACES and not _flag("rolled2"):
 			S["rolled2"] = true
 			roll = 2
+	var home := "" if end_world in Story.Earth.PLACES or end_world in Story.Tessera.PLACES else end_world
 	var go := func ():
 		st = St.PLAY
 		_music(M["music"])
@@ -7729,4 +7779,8 @@ func _u_summary() -> void:
 		_save()
 		if roll > 0:
 			_start_roll(roll == 1)
+		elif not way_plain and home != "":
+			# one suggestion for the evening, and "no, thank you" is one of the answers
+			S["hm"] = home
+			start_dialog("hm_home")
 	_fade(go, 0.3)
