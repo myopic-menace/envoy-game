@@ -431,7 +431,7 @@ static func ending(s: Dictionary) -> Dictionary:
 		c.append(["sys", "Quillon's report to the council runs to ninety pages and one sentence that matters: 'The city is the other half of the instrument.' He has asked for the hollow in the old stone to be left empty, 'until whoever took the piece brings it back and explains themselves.'", "duet"])
 	if s.get("h_mask", false):
 		c.append(["sys", "On the harbourmaster's rack there are fifteen masks now. The fifteenth has a blue strap, and a shell tied to it. Tuck has not asked how the shell got there. He has mended the strap.", "halcyon_arrival"])
-	c.append(["noor", "{name}. I'm staying a month. Maybe two. Tell Kiran he owes me a mail run. And tell the Service what it said about the gardeners, exactly as it said it. Don't tidy it. They'll want to tidy it.", "halcyon_arrival"])
+	c.append(["noor", "{name}. I'm staying a month. Maybe two. Tell Kiran he owes me a mail run. And tell them at home what it said about the gardeners, exactly as it said it. Don't tidy it. They'll want to tidy it.", "halcyon_arrival"])
 	c.append(["quill", "Course laid in. 'We have helped too much. We will listen now.' I've put that next to our own sealed line, Ambassador. " + ("I thought of the one with the table. It had forty thousand years to find those words, and I don't believe that it knew somebody else had." if s.get("tessera_done", false) else "They are not the same sentence. I'd like to know which of us was right before I run out of ambassadors."), "space_transit"])
 	var lines := []
 	lines.append("Halcyon: " + title)

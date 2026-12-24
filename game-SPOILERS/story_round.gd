@@ -526,9 +526,12 @@ static func _mags(n: Dictionary) -> void:
 	_p(n, "ro_ot_f", "sys", "It takes an hour, and a folded ration label, and advice from nine separate people. When you've done, it wobbles a bit less, the other way. Otti sits down on it, and thinks, and puts a bowl in front of you. It's the best stew that you've ever earned.")
 	_p(n, "ro_ot_2", "otti", "You're all right till autumn. Eat. There's somebody in the bar wants to talk to you, and she won't come and say so; she'll just sit there with her coat on.")
 	# Wynn.
-	_b(n, "ro_wy", [["ro_wynn", "ro_wy_3"], ["tessera_done & !ro_wyt", "ro_wy_t"], ["ro_wyt", "ro_wy_go"], ["", "ro_wy_1"]])
+	_b(n, "ro_wy", [["ro_wynn", "ro_wy_3"], ["tessera_done & mr_wy_told & !ro_wyt", "ro_wy_tb"], ["tessera_done & !ro_wyt", "ro_wy_t"], ["ro_wyt", "ro_wy_go"], ["", "ro_wy_1"]])
 	_p(n, "ro_wy_1", "wynn", "You. I still hear it, you know, the water. It's got quieter. I've been taking the Marigold out as far as the near marker, by myself, with the cat. I get there, and I sit, and I come back. I've not told anyone. They've all been very careful to be looking the other way.", "ro_wy_go")
 	_p(n, "ro_wy_t", "wynn", "You've been there. I can tell. You've gone quiet in the same place that I have. ...Go on. I've wanted to know for a year. What was it all FOR?", "", [
+		["Somebody's still there, listening for them. With the glass.", "ro_wy_t1", ["ro_wyt"], "!tz_out==rest & !tz_out==stay"],
+		["It was built by people who didn't know how to stop helping.", "ro_wy_t2", ["ro_wyt"]]])
+	_p(n, "ro_wy_tb", "wynn", "You said there was somebody in, and I said not today. Well. It's today. I'm sitting still. Look, I've put both hands on the bar. ...Go on. What was it all FOR?", "", [
 		["Somebody's still there, listening for them. With the glass.", "ro_wy_t1", ["ro_wyt"], "!tz_out==rest & !tz_out==stay"],
 		["It was built by people who didn't know how to stop helping.", "ro_wy_t2", ["ro_wyt"]]])
 	_p(n, "ro_wy_t1", "wynn", "With the... Oh. Oh, no. I thought that it was a decoration. That was its EAR.", "ro_wy_t3")

@@ -18,7 +18,7 @@ const AND := [
 	{ "ns3": true, "weekend_done": true, "weekend": "people", "rb_any": true, "kc2": true, "msg_pref": "held", "mf": "refused", "ro_mitten": true, "ro_petrov": true, "kc3": true },
 	{ "ns3": true, "tz_out": "wait", "tessera_done": true, "reach_done": true, "reach": "tow", "earth_done": true, "ea_met_mum": true, "oum_done": true, "mf": "objected", "vd_e_gift": true, "ro_sale": "card" },
 	{ "ember": "share", "mags": "reported", "ro_knit": true },
-	{ "ns3": true, "mf": "kept", "tessera_done": true },
+	{ "ns3": true, "mf": "kept", "tessera_done": true, "mr_wy_told": true },
 ]
 
 func _t() -> void:

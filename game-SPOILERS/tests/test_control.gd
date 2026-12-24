@@ -114,6 +114,49 @@ func _t() -> void:
 	ok(talk_in < 1.0, "the talk box rises when a conversation opens")
 	await frames(40)
 	ok(talk_in == 1.0 and face_in == 1.0, "and settles")
+	# Pressing on and on doesn't answer the screen that turns up in the middle of it.
+	for b in [JOY_BUTTON_A, JOY_BUTTON_B]:
+		fresh()
+		_do("mini:walk>wn_done")
+		await frames(2)
+		await pad(b, 0)
+		ok(st == St.MINI and mini.phase == "intro", "an activity's first page can't be hurried past by accident")
+		await frames(40)
+		await pad(b, 0)
+		ok((st == St.PLAY) if b == JOY_BUTTON_B else (mini.phase == "play"), "and answers when it's been there a moment")
+	fresh()
+	_do("mini:walk>wn_done")
+	mini.phase = "play"
+	mini.done = true
+	mini.summary = "Done."
+	await frames(3)
+	ok(st == St.DIALOG and dnode_id == "_mg", "how it went is told")
+	await pad(JOY_BUTTON_A, 0)
+	await pad(JOY_BUTTON_A, 0)
+	ok(st == St.DIALOG and dnode_id == "_mg", "and stays up long enough to be read")
+	await frames(40)
+	await pad(JOY_BUTTON_A, 0)
+	await pad(JOY_BUTTON_A, 0)
+	ok(dnode_id != "_mg" or st != St.DIALOG, "but no longer than that")
+	fresh()
+	end_info = { "head": "", "title": "", "rows": [] }
+	st = St.SUMMARY
+	await frames(2)
+	await pad(JOY_BUTTON_B, 0)
+	ok(st == St.SUMMARY and fx_phase == 0, "the page at the end of a chapter doesn't quit at once")
+	# Coming to a new place can be hurried along, and still arrives.
+	fresh()
+	shown_loc = "space"
+	S["loc"] = "sedge"
+	warp("lume", 51, 47.3, "d")
+	ok(warp_travel, "a new place is announced")
+	while warp_t < 1.0:
+		await frames(1)
+	await pad(JOY_BUTTON_A, 0)
+	ok(st == St.WARP and warp_t >= 2.3, "A moves it along")
+	while st == St.WARP:
+		await frames(1)
+	ok(st == St.PLAY and map_id == "lume", "and there you are")
 	fx_off = true
 	print("DONE fails=%d" % fails)
 	await preload("res://tests/audio_cleanup.gd").finish(self)

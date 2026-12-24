@@ -792,6 +792,14 @@ func warp(id: String, tx: float, ty: float, face: String) -> void:
 func _esc_pauses() -> bool:
 	return st in [St.PLAY, St.DIALOG, St.CARDS] or (st == St.MINI and mini.phase != "intro")
 
+# A button being pressed again and again to get through something shouldn't also answer
+# the screen that comes up in the middle of it, where the same button starts, quits or skips.
+const BREATH := 0.45
+var hush_t := 0.0
+
+func _too_soon(since: float) -> bool:
+	return since < BREATH and not fx_off
+
 func _just(a: String) -> bool:
 	if fx_phase != 0:
 		return false
@@ -1114,6 +1122,7 @@ func _process(d: float) -> void:
 							Story.Den.keep(S, mini.kind, mini.points)
 					nodes["_mg"] = { "who": "odile" if sim_mode else "sys", "t": mini.summary, "to": mini_next }
 					start_dialog("_mg")
+					hush_t = BREATH
 	_u_talk_motion(d)
 	if st != prev_st:
 		prev_st = st
@@ -1856,6 +1865,8 @@ func _u_warp(d: float) -> void:
 			banner_t = 0.0
 			_sfx("sting_chapter", -10)
 			_rumble(0.2, 0.2, 0.3)
+	elif warp_travel and warp_t > 0.9 and warp_t < 2.3 and (_just("ok") or _just("back")):
+		warp_t = 2.3 # seen it: on with it
 	if warp_t > (3.2 if warp_travel else 0.6):
 		st = St.PLAY
 		if not warp_travel:
@@ -1993,6 +2004,7 @@ func _dialog_ok() -> void:
 func _u_dialog(d: float) -> void:
 	if _u_confirm():
 		return
+	hush_t = maxf(0.0, hush_t - d)
 	if dpages.is_empty() or dpage >= dpages.size():
 
 		_tr("empty dialogue recovered at " + dnode_id)
@@ -2026,7 +2038,9 @@ func _u_dialog(d: float) -> void:
 		if auto_t > 1.2 + full * 0.035:
 			_dialog_ok()
 			return
-	if _just("ok") or (dmode == "text" and _just("back")):
+	if hush_t > 0.0 and not fx_off and (_just("ok") or _just("back")):
+		pass # still meant for the game that has just ended
+	elif _just("ok") or (dmode == "text" and _just("back")):
 		_dialog_ok()
 	elif _just("tabl"):
 		_open_log(St.DIALOG)
@@ -3184,7 +3198,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.27.3"
+const VERSION := "1.27.4"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "tz_out"]
@@ -7688,6 +7702,8 @@ func _d_summary(c: CanvasItem) -> void:
 	_btns(c, 388, [["B", "Save and quit to title"], ["A", "Continue"]])
 
 func _u_summary() -> void:
+	if _too_soon(st_t):
+		return
 	if _just("back"):
 		var q := func ():
 			st = St.PLAY

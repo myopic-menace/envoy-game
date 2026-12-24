@@ -195,7 +195,7 @@ static func ending(_w: String, s: Dictionary) -> Dictionary:
 	var q := str(s.get("wd_quill", "later"))
 	var title: String = str({ "people": "Us, Then Themselves", "paper": "Released", "stay": "The Forty-Second", "left": "The Cushion" }.get(o, "The Cushion"))
 	if o == "people":
-		c.append(["sys", "It caused a tremendous fuss on Earth. There's a desk for Weekend at the Service now, and a flag, which took a year to choose. Their first message as a sovereign people was sent to every world on the list. It said, 'We've no message. How are you?'", "weekend_town"])
+		c.append(["sys", "It caused a tremendous fuss on Earth. There's a desk for Weekend now, and a flag, which took a year to choose. Their first message as a sovereign people was sent to every world on the list. It said, 'We've no message. How are you?'", "weekend_town"])
 	elif o == "paper":
 		c.append(["sys", "The Office of Equipment found that it had been wrong for sixty years, and that it had the paperwork to prove it. There were nine hundred units in the drawer. They were sent a form each. It was the longest queue that Doris ever put through, and she knew every one of them by the end.", "weekend_town"])
 	elif o == "stay":
