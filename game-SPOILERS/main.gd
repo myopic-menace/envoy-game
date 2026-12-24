@@ -51,7 +51,7 @@ const TRACKS := [
 	["med", "Mediation", "You hear what people are afraid to say."],
 	["eng", "Field Engineering", "You know how things are built, and what they cost to keep."],
 ]
-const TABS := ["Missions", "Worlds", "People", "Species", "Artifacts", "Records"]
+const TABS := ["Missions", "Worlds", "People", "Species", "Artifacts", "Records", Story.Log.TAB]
 
 enum St { TITLE, CREATE, CARDS, PLAY, DIALOG, CODEX, PAUSE, WARP, SUMMARY, MINI, OPTIONS, INFO, SAVES, LOG, MAP, JOURNEY, GALLERY, PHOTO, ROLL, NOTE, MENU, JOT, OPEN, BINDS }
 
@@ -621,6 +621,8 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 		var vd: Dictionary = S.get("vis", { })
 		vd[id] = 1
 		S["vis"] = vd
+		if id == "ship":
+			_quills_log()
 	_map_mood()
 	_lay_ground()
 	life.enter()
@@ -981,7 +983,8 @@ func _process(d: float) -> void:
 	beat = Time.get_ticks_msec()
 	_wake_check()
 	for i in toasts.size():
-		if st != St.DIALOG or i < toast_room:
+		# News waits until there's somewhere for it to be read. What's only true now doesn't.
+		if toasts[i].size() > 2 or (_toasts_shown() and i < (toast_room if st == St.DIALOG else 4)):
 			toasts[i][1] -= d
 	toasts = toasts.filter(func (t): return t[1] > 0)
 	saved_t = maxf(0.0, saved_t - d)
@@ -2051,6 +2054,13 @@ func _do(action: String) -> void:
 		st = St.MINI
 	elif action == "title":
 		_to_title()
+	elif action == "qlog":
+		_end_dialog()
+		tab_i = TABS.find(Story.Log.TAB)
+		j_sel = 0
+		cx_page = 0
+		codex_back = St.PLAY
+		st = St.CODEX
 	elif action.begins_with("warp:"):
 		var a := action.substr(5).split(",")
 		st = St.PLAY
@@ -2604,9 +2614,9 @@ func draw_ui(c: CanvasItem) -> void:
 		St.JOT: _d_jot(c)
 		St.BINDS: binds.draw(c)
 		St.OPEN: _d_open(c)
-	if st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE, St.OPTIONS, St.BINDS] or (st == St.CREATE and create_return):
-		var y := 28.0
-		for t in (toasts.slice(0, toast_room) if st == St.DIALOG else toasts.slice(maxi(0, toasts.size() - 4))):
+	if _toasts_shown():
+		var y := 28.0 if st in [St.PLAY, St.DIALOG, St.CREATE] else 2.0 # clear of the heading on a menu
+		for t in toasts.slice(0, toast_room if st == St.DIALOG else 4):
 			if banner_t > 0.0 and st == St.PLAY and y > 40.0 and y < 96.0:
 				y = 98.0 # the name of the place is there
 			if t.size() > 2 and t[2] == "run":
@@ -2618,6 +2628,9 @@ func draw_ui(c: CanvasItem) -> void:
 			_txt(c, Vector2(628 - w + 11, y + 17), t[0], 13, Color(C_TEXT, a))
 			y += 28
 	_d_overlays(c)
+
+func _toasts_shown() -> bool:
+	return st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE, St.OPTIONS, St.BINDS] or (st == St.CREATE and create_return)
 
 func _d_overlays(c: CanvasItem) -> void:
 	if not confirm.is_empty():
@@ -4063,14 +4076,14 @@ func _on_joy(_device: int, connected: bool) -> void:
 	if connected:
 		if joy_lost:
 			joy_lost = false
-			toasts.append(["Controller connected", 3.0])
+			toasts.append(["Controller connected", 3.0, "now"])
 		return
 	# With another controller still attached, a conversation can carry on.
 	if st == St.PLAY or (st in [St.DIALOG, St.CARDS, St.MINI] and Input.get_connected_joypads().is_empty()):
 		_open_pause(st)
 	joy_lost = Input.get_connected_joypads().is_empty()
 	if st != St.PAUSE:
-		toasts.append(["Controller disconnected", 5.0])
+		toasts.append(["Controller disconnected", 5.0, "now"])
 
 func _wake_check() -> void:
 	var now := Time.get_unix_time_from_system()
@@ -4589,6 +4602,17 @@ func _nw(id: String) -> void:
 	d[id] = 1
 	S["nw"] = d
 
+# Aboard, between one place and the next, Quill writes up the small things.
+func _quills_log() -> void:
+	var fresh := Story.Log.fresh(S, _cond)
+	if fresh.is_empty():
+		return
+	for id in fresh:
+		_nw(id)
+	if S[Story.Log.SEEN].size() >= 3:
+		S["ql_some"] = true
+	toasts.append(["Quill has written something down", 4.0])
+
 func _has_new(tab: String) -> bool:
 	var d: Dictionary = S.get("nw", { })
 	for id in d:
@@ -4597,6 +4621,8 @@ func _has_new(tab: String) -> bool:
 		if tab == "Missions" and mdata.has(id):
 			return true
 		if jdata.has(id) and jdata[id]["cat"] == tab:
+			return true
+		if tab == Story.Log.TAB and str(id).begins_with("ql_"):
 			return true
 	return false
 
@@ -6635,6 +6661,10 @@ func _codex_list() -> Array:
 				else:
 					part.append(it)
 			out.append_array(part)
+		return out
+	if tab == Story.Log.TAB:
+		for p in Story.Log.pages(_cond) if _flag("launched") else []:
+			out.append({ "id": p["id"], "title": p["title"], "text": p["text"], "sub": p["world"], "new": nw.has(p["id"]), "m": false, "grp": p["world"] })
 		return out
 	var order := []
 	var by := { }
