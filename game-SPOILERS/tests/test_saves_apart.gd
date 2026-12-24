@@ -5,6 +5,7 @@ const Game = preload("res://main.gd")
 var checks := 0
 var failures := 0
 var g: Node
+const SAVES := [0, 1, 2, 3, 4]
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -29,6 +30,14 @@ func _fresh() -> void:
 	g.set_process(false)
 	g.sim_mode = false
 
+func _press_slot(i: int) -> void:
+	g._refresh_saves()
+	g.saves_i = i
+	g.st = Game.St.SAVES
+	g.fx_phase = 0
+	g.virt = ["ok"]
+	g._u_saves()
+
 func run() -> void:
 	# As 1.24 left it: two games being played, and one gallery between them.
 	await _fresh()
@@ -40,11 +49,85 @@ func run() -> void:
 		check(g._save(), "Saved %d" % i)
 	for i in [1, 2, 3, 4]:
 		DirAccess.remove_absolute(g._gal_path(i))
+	DirAccess.remove_absolute(Game.GAL_APART)
 	_write(Game.GALLERY_FILE, { "scenes": ["campus_dawn", "string"], "music": ["title"], "seen": ["s:string"] })
 	await _fresh()
 	for i in 2:
 		g._set_slot(i)
-		check(g.gal["scenes"].size() == 2 and g.gal["seen"] == ["s:string"], "Both keep what they could see: %d" % i)
+		check(g.gal["scenes"].has("campus_dawn") and g.gal["scenes"].has("string") and g.gal["seen"].has("s:string") and not g.gal["scenes"].has("ceremony"), "Both keep what they could see: %d" % i)
+	# A new game in the first save, before anyone else's has been opened, leaves theirs alone.
+	for i in SAVES:
+		g._delete_slot(i)
+		for ext in ["", ".bak"]:
+			DirAccess.remove_absolute(g._gal_path(i) + ext)
+	for i in [1, 2]:
+		g._set_slot(i)
+		g._new_state()
+		g.S["intro_pending"] = false
+		check(g._save(), "Saved %d again" % i)
+	for i in SAVES:
+		DirAccess.remove_absolute(g._gal_path(i))
+	DirAccess.remove_absolute(Game.GAL_APART)
+	_write(Game.GALLERY_FILE, { "scenes": ["campus_dawn", "string"], "music": ["title"], "seen": ["s:string"] })
+	await _fresh()
+	g._set_slot(0)
+	g.ngp_on = false
+	g._begin_character()
+	check(not g.gal["scenes"].has("string"), "The new game starts with a bare wall")
+	for i in [1, 2]:
+		g._set_slot(i)
+		check(g.gal["scenes"].has("string"), "Save %d still has its pictures" % (i + 1))
+	# A game brought in from somewhere else brings its own pictures, or none.
+	var dest: String = g._docs_dir().path_join("envoy-save-%d.json")
+	g.saves_mode = "export"
+	g._refresh_saves()
+	_press_slot(1)
+	check(g._read_json(dest % 2) != null and g._read_json(dest % 2).has("gallery"), "The pictures go out with the save")
+	DirAccess.copy_absolute(dest % 2, dest % 4)
+	var plain: Dictionary = g._read_json(dest % 2)
+	plain.erase("gallery")
+	_write(dest % 5, plain)
+	g.saves_mode = "import"
+	for i in [3, 4]:
+		_press_slot(i)
+		check(g.saves_info[i]["ok"], "Imported %d" % i)
+		g._set_slot(i)
+		check(g.gal["scenes"].has("string") == (i == 3), "Its own pictures, or none: %d" % i)
+		check(g._load() and not g._read_json(g._slot_path(i)).has("gallery"), "It plays, and the pictures aren't left in it")
+		DirAccess.remove_absolute(dest % (i + 1))
+		g._delete_slot(i)
+	DirAccess.remove_absolute(dest % 2)
+	g._delete_slot(2)
+	for i in SAVES:
+		DirAccess.remove_absolute(g._gal_path(i) + ".bak")
+	_write(g._gal_path(0), { "scenes": ["campus_dawn", "string"], "music": ["title"], "seen": ["s:string"] })
+	g.gal_slot = -1
+	g._set_slot(1)
+	g._load_gallery()
+	# A gallery that 1.25.0 emptied is put back from what the save shows was seen, and no more.
+	var told := ""
+	for id in g.nodes:
+		if g.nodes[id].has("ch") and str(g.nodes[id].get("bg", "")) != "" and not id.begins_with("_"):
+			told = id
+			break
+	g._set_slot(3)
+	g._new_state()
+	g.S["intro_pending"] = false
+	g.S["ak"] = { g._line_key(told, g.nodes[told]["ch"][0]): 1 }
+	check(g._save(), "Saved one to mend")
+	_write(g._gal_path(3), { "scenes": [], "music": [], "seen": [] })
+	DirAccess.remove_absolute(g._gal_path(3) + ".bak")
+	DirAccess.remove_absolute(Game.GAL_APART)
+	await _fresh()
+	g._set_slot(3)
+	var pic: String = g._scene_name(str(g.nodes[told]["bg"]))
+	check(g.gal["scenes"].has(pic) and not g._gal_new("s:" + pic), "The picture is back: " + pic)
+	check(g.gal["scenes"].size() < 9 and not g.gal["scenes"].has("the_vote"), "Nothing that hasn't been seen: " + str(g.gal["scenes"]))
+	check(g.gal["music"].has("title"), "And the tune")
+	g._delete_slot(3)
+	DirAccess.remove_absolute(g._gal_path(3))
+	DirAccess.remove_absolute(g._gal_path(3) + ".bak")
+	g._set_slot(1)
 	# From here on each has their own.
 	g._gal_add("scenes", "ceremony")
 	if not g.gal["scenes"].has("ceremony"):
@@ -97,6 +180,21 @@ func run() -> void:
 	for id in g.mdata:
 		var about: String = g._first_sentence(str(g.mdata[id].get("text", "")))
 		check(about.length() > 10 and about.length() < 260, "Can be said in a sentence: %s: %s" % [id, about])
+		check(about.count(" '") + int(about.begins_with("'")) <= about.count("' ") + about.count("',") + int(about.ends_with("'")), "Doesn't stop half way through what somebody said: %s: %s" % [id, about])
+	# What can't be undone is marked, however far along the line it's settled.
+	g._new_state()
+	var gaps := []
+	for id in g.nodes:
+		for c in g.nodes[id].get("ch", []):
+			if not c.has("last") and g._settles(str(c.get("to", ""))) and not g._major(c):
+				gaps.append(id)
+	check(gaps.is_empty(), "Marked: " + str(gaps))
+	g.S["k_asha_yes"] = true
+	for c in g.nodes["k_decide"]["ch"]:
+		if c.get("to") == "k_o_read":
+			check(g._major(c), "It asks first when she has agreed")
+			g.S.erase("k_asha_yes")
+			check(not g._major(c), "Without her, the question that follows does the asking")
 	print("%d checks, failures=%d" % [checks, failures])
 	await preload("res://tests/audio_cleanup.gd").finish(g)
 	quit(1 if failures else 0)

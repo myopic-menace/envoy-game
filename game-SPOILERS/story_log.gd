@@ -133,7 +133,7 @@ const ENTRIES := [
 		["cs_seed", "The Ambassador showed Anouk how to press down the soil round a seed: one finger, and then the next. It's how the old one showed the small one, in the third ring. So that's four of them who do it like that. I'm watching to see how far it gets."]]],
 	["mx_jar", "The Exchange", "exchange_done", "Exact change", [
 		["mx_il_jar", "We asked about a visitor with a jar, and the First Desk had to lie down. It has got up again since. There's a form now, for people who don't owe anybody anything. It's blank. They're very proud of it."]]],
-	["mr_asked", "Mags's Reach", "mags_done", "Why not ask?", [
+	["mr_asked", "Mags' Rest", "mags_done", "Why not ask?", [
 		["mags==legit", "Mags had asked eleven times, in writing, and she'd kept the letters. The Ambassador put a name to the twelfth. I've been sending in forms for eighty years. I hadn't known that you could simply mean one."],
 		["mr_asked", "The Ambassador asked a smuggler why she didn't just ask for things. She sent us to look in a toolbox. I've thought of that toolbox a good deal. Ours is very full. I've begun leaving it open."]]],
 

@@ -120,7 +120,7 @@ static func star_big(s: Dictionary) -> String:
 			return "The star map. Two of the great requests are still pulsing, a little out of step with each other."
 		3:
 			return "The star map. Three great requests to go. You've begun to know the way by the gaps."
-	return "The star map. The lights pulse patiently." if int(s.get("worlds", 0)) == 0 else "The star map. One of the lights is steady now, and the others have closed up round it."
+	return "The star map. The lights pulse patiently." if int(s.get("worlds", 0)) == 0 else "The star map. One of the lights is steady now, and the others have closed up round it." if left >= 5 or int(s.get("worlds", 0)) == 1 else "The star map. Two of the lights are steady now. The others go on pulsing, and not one of them is in time."
 
 const SMALL := ["tycho", "brink", "ember", "quiet", "mags", "exchange", "concord", "reach", "weekend", "clinker", "harbour", "went"]
 static func star_small(s: Dictionary) -> String:

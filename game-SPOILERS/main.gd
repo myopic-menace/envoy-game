@@ -3316,6 +3316,7 @@ func _boot_extras() -> void:
 		mp.bus = "Music"
 	for i in 40:
 		motes.append([randf() * 320.0, randf() * 200.0, randf()])
+	_gal_apart()
 	_load_gallery()
 	_index_missions()
 	_apply_cfg()
@@ -3771,9 +3772,10 @@ func _without_history(txt: String) -> String:
 	if parser.parse(txt) != OK or _validated_save(parser.data) == null:
 		return ""
 	var d: Dictionary = parser.data
-	if not d["S"].has("snaps"):
+	if not d["S"].has("snaps") and not d.has("gallery"):
 		return txt
 	d["S"].erase("snaps")
+	d.erase("gallery")
 	return JSON.stringify(d)
 
 func _copy_slot(a: int, b: int) -> bool:
@@ -3925,6 +3927,8 @@ func _u_saves() -> void:
 				if not _replace_slot(i, txt if same else _without_history(txt), same):
 					_note(["The chapter could not be loaded", "", "Save %d was left as it was." % (i + 1)], St.SAVES)
 					return
+				if not full:
+					_gal_copy(clampi(int(chapter_file.get_file().get_slice("_", 2)) - 1, 0, SLOTS - 1), i)
 				_set_slot(i)
 				_continue_game()
 			if full:
@@ -3937,6 +3941,20 @@ func _u_saves() -> void:
 				var dir2 := DirAccess.open("user://")
 				var source := _read_slot(_slot_path(i))
 				var ok2: bool = dir2 != null and not source.is_empty() and dir2.copy(source["path"], dest) == OK
+				if ok2:
+					# The pictures go in the same file. Without them it's still a good save.
+					_save_gallery()
+					var whole: Dictionary = source["data"].duplicate()
+					whole["gallery"] = _gallery_data(_gal_path(i))
+					var words := JSON.stringify(whole)
+					var fw := FileAccess.open(dest + ".tmp", FileAccess.WRITE)
+					if fw != null:
+						fw.store_string(words)
+						fw.close()
+						if FileAccess.get_file_as_string(dest + ".tmp") == words:
+							dir2.rename(dest + ".tmp", dest)
+						else:
+							dir2.remove(dest + ".tmp")
 				_note(["Save exported" if ok2 else "The save could not be exported", "", dest], St.SAVES)
 		"import":
 			var src := _docs_dir().path_join("envoy-save-%d.json" % (i + 1))
@@ -3949,6 +3967,12 @@ func _u_saves() -> void:
 				var im := func ():
 					if not _replace_slot(i, _without_history(FileAccess.get_file_as_string(src))):
 						_note(["The file could not be imported", "", "Save %d was left as it was." % (i + 1)], St.SAVES)
+						return
+					var pics = d.get("gallery")
+					if pics is Dictionary and pics.get("scenes") is Array and pics.get("music") is Array:
+						_gal_put(i, pics)
+					elif not full:
+						_gal_put(i, {})
 				if full:
 					_ask("Replace Save %d%s with the imported file?" % [i + 1, who], im)
 				else:
@@ -4155,7 +4179,7 @@ func _open_report() -> void:
 
 # Each save has a gallery of its own, so that nobody is shown what somebody else has seen.
 # Until 1.24 there was one for all of them. It stays the first save's, and the others that
-# were already being played start from a copy of it.
+# were already being played were each given a copy of it, once (see _gal_apart).
 const GALLERY_FILE := "user://envoy_gallery.json"
 var gal_slot := -1
 
@@ -4174,14 +4198,104 @@ func _gallery_data(path: String) -> Dictionary:
 			return d
 	return {}
 
+# Every game that was being played when the galleries came apart gets its copy straight away,
+# before a new game in the first save can start that gallery again.
+const GAL_APART := "user://envoy_gallery_apart"
+func _gal_apart() -> void:
+	if FileAccess.file_exists(GAL_APART):
+		return
+	var from := GALLERY_FILE
+	var d := _gallery_data(from)
+	var older := _gallery_data(from + ".bak")
+	if not older.is_empty() and (d.is_empty() or older["scenes"].size() > d["scenes"].size()):
+		from += ".bak"
+		d = older
+	if not d.is_empty():
+		for i in range(1, SLOTS):
+			if _slot_info(i)["ok"] and _gallery_data(_gal_path(i)).is_empty() and _gallery_data(_gal_path(i) + ".bak").is_empty():
+				if DirAccess.copy_absolute(from, _gal_path(i)) != OK:
+					return # It'll be tried again next time.
+	_gal_back()
+	var f := FileAccess.open(GAL_APART, FileAccess.WRITE)
+	if f != null:
+		f.store_string("1")
+
+# 1.25.0 could empty a gallery. What each save shows that it has seen goes back on the wall.
+func _gal_back() -> void:
+	var back: RefCounted = null
+	for i in SLOTS:
+		var source := _read_slot(_slot_path(i))
+		if source.is_empty():
+			continue
+		if back == null:
+			back = preload("res://gallery_back.gd").new(nodes, maps, _line_key)
+		var d: Dictionary = source["data"]
+		var states := [d["S"]]
+		for lc in d["S"].get("snaps", []):
+			var ch = _read_json(_chapter_path(i, lc))
+			if ch is Dictionary and ch.get("S") is Dictionary:
+				states.append(ch["S"])
+		var lk = d.get("look", {})
+		var who := "_f" if lk is Dictionary and int(lk.get("avatar", 0)) == 1 and _has_her() else "_m"
+		var found: Dictionary = back.seen(states, _cards_seen)
+		var wall := _gallery_data(_gal_path(i))
+		if wall.is_empty():
+			wall = _gallery_data(_gal_path(i) + ".bak")
+		if wall.is_empty():
+			wall = { "scenes": [], "music": [] }
+		var had := JSON.stringify(wall)
+		var marked: Array = wall["seen"] if wall.get("seen") is Array else (wall["scenes"].map(func (x): return "s:" + str(x)) + wall["music"].map(func (x): return "m:" + str(x)))
+		for kind in ["scenes", "music"]:
+			for x in found[kind]:
+				var name := str(x)
+				if kind == "scenes":
+					name = str(SCENE_ALIAS.get(name, name))
+					if ResourceLoader.exists("res://hd/scene/%s.jpg" % (name + who)):
+						name += who
+					if not ResourceLoader.exists("res://hd/scene/%s.jpg" % name):
+						continue
+				elif not Story.Gallery.MUSIC.has(name):
+					continue
+				if not wall[kind].has(name):
+					wall[kind].append(name)
+					marked.append(kind.left(1) + ":" + name)
+		if JSON.stringify(wall) != had:
+			wall["seen"] = marked
+			_gal_put(i, wall)
+
+func _cards_seen(s: Dictionary) -> Array:
+	var out := []
+	if not s.get("intro_pending", false):
+		for t in Story.INTRO:
+			out.append(t[1])
+	if s.get("launched", false):
+		for card in Story.ending(s.duplicate(true)).get("cards", []):
+			if card.size() > 2:
+				out.append(card[2])
+	for w in MAJOR_KEYS:
+		if s.get(w + "_done", false):
+			for card in Story.world_ending(w, s.duplicate(true)).get("cards", []):
+				if card.size() > 2:
+					out.append(card[2])
+	return out
+
+# Puts a gallery (or an empty one) in a save, whatever was there before.
+func _gal_put(i: int, d: Dictionary) -> void:
+	_save_gallery()
+	var f := FileAccess.open(_gal_path(i), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(d if not d.is_empty() else { "scenes": [], "music": [], "seen": [] }))
+		f.close()
+	if gal_slot == i:
+		gal_dirty = false
+		_load_gallery()
+
 func _load_gallery() -> void:
 	gal_slot = slot
 	var path := _gal_path(slot)
 	var d := _gallery_data(path)
 	if d.is_empty():
 		d = _gallery_data(path + ".bak")
-		if d.is_empty() and slot > 0 and has_save:
-			d = _gallery_data(GALLERY_FILE)
 		if d.is_empty():
 			gal = { "scenes": [], "music": [] }
 			gal_dirty = false
@@ -4226,13 +4340,7 @@ func _gal_copy(a: int, b: int) -> void:
 	if a == b:
 		return
 	_save_gallery()
-	var from := _gal_path(a)
-	if _gallery_data(from).is_empty():
-		from = GALLERY_FILE # one that hasn't been opened since they were all in one
-	if not _gallery_data(from).is_empty():
-		DirAccess.copy_absolute(from, _gal_path(b))
-	if gal_slot == b:
-		_load_gallery()
+	_gal_put(b, _gallery_data(_gal_path(a)))
 
 func _save_gallery() -> void:
 	if not gal_dirty:
@@ -4935,8 +5043,24 @@ func _objective_about() -> String:
 	return _first_sentence(str(mdata[p].get("text", ""))) if p != "" and mdata.has(p) else ""
 
 func _first_sentence(t: String) -> String:
-	var end := t.find(". ")
-	return t.left(end + 1) if end > 0 else t
+	var quoted := false
+	for i in t.length() - 1:
+		var after := t[i + 1]
+		if t[i] == "'":
+			if not quoted:
+				quoted = i == 0 or t[i - 1] in [" ", "("]
+				continue
+			if not after in [" ", ",", ".", ";", ":", ")"]:
+				continue # an apostrophe, or a word that starts with one
+			quoted = false
+			if i == 0 or not t[i - 1] in [".", "!", "?"]:
+				continue
+		elif quoted or not t[i] in [".", "!", "?"]:
+			continue
+		# A very short one hasn't said anything yet.
+		if after == " " and i >= 30 and (i + 2 >= t.length() or t[i + 2] != t[i + 2].to_lower() or t[i + 2] == "'"):
+			return t.left(i + 1)
+	return t
 
 # A mission with a "done" condition completes by itself once that is true,
 # and can name the mission that follows it ("then"). One with an "until"
@@ -5522,10 +5646,36 @@ func _major(c: Dictionary) -> bool:
 		var at := t.find("=")
 		if at > 0 and (t.substr(0, at) in MAJOR_KEYS or t.substr(0, at) in LOCK_KEYS) and not t.substr(at + 1).is_valid_int():
 			return true
+	return _settles(str(c.get("to", "")))
+
+# Whether a line runs on to something that can't be undone with no other choice on the way.
+func _settles(id: String) -> bool:
+	for step in 60:
+		if id.begins_with("!mini:"):
+			id = id.get_slice(">", 1)
+		if not nodes.has(id):
+			return false
+		var n: Dictionary = nodes[id]
+		for s in n.get("set", []):
+			var k := str(s).get_slice("=", 0)
+			var v := str(s).substr(k.length() + 1)
+			if v != "" and (k in MAJOR_KEYS or k in LOCK_KEYS) and not v.is_valid_int() and str(S.get(k, "")) != v:
+				return true
+		if n.has("ch"):
+			return false
+		var next := str(n.get("to", ""))
+		for b in n.get("branch", []):
+			if _cond(str(b[0])):
+				next = str(b[1])
+				break
+		id = next
 	return false
 
 func _ckey(c: Dictionary) -> String:
-	return str(hash(dnode_id + "|" + str(c.get("t", ""))))
+	return _line_key(dnode_id, c)
+
+func _line_key(id: String, c: Dictionary) -> String:
+	return str(hash(id + "|" + str(c.get("t", ""))))
 
 func _pause_items() -> Array:
 	if pause_back == St.PLAY:
