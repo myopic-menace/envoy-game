@@ -510,25 +510,50 @@ var voice_last := 0
 func _load_settings() -> void:
 	cfg = CFG_DEF.duplicate()
 	binds.restore(null)
-	if FileAccess.file_exists("user://envoy_settings.json"):
-		var d = JSON.parse_string(FileAccess.get_file_as_string("user://envoy_settings.json"))
-		if typeof(d) == TYPE_DICTIONARY:
-			for k in CFG_DEF:
-				if d.has(k):
-					cfg[k] = int(d[k])
-			binds.restore(d.get("binds"))
-			if d.has("voice") and typeof(d["voice"]) == TYPE_BOOL:
-				cfg["voice"] = 8 if d["voice"] else 0
+	var d := _settings_in(SETTINGS_FILE)
+	if d.is_empty(): # cut short by a crash or a flat battery
+		d = _settings_in(SETTINGS_FILE + ".bak")
+	for k in CFG_DEF:
+		if d.has(k):
+			cfg[k] = int(d[k])
+	binds.restore(d.get("binds"))
+	if d.has("voice") and typeof(d["voice"]) == TYPE_BOOL:
+		cfg["voice"] = 8 if d["voice"] else 0
 	if world != null:
 		_apply_cfg()
 
+const SETTINGS_FILE := "user://envoy_settings.json"
+
+func _settings_in(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return { }
+	var parser := JSON.new() # quiet about a file that isn't whole
+	return parser.data if parser.parse(FileAccess.get_file_as_string(path)) == OK and parser.data is Dictionary else { }
+
+# The new settings are whole and on disk before they take the place of the old ones,
+# and the old ones stay behind as a spare.
+func _write_settings() -> bool:
+	var dir := DirAccess.open("user://")
+	if dir == null or dir.dir_exists(SETTINGS_FILE):
+		return false
+	var all := cfg.duplicate()
+	all["binds"] = binds.save()
+	var txt := JSON.stringify(all)
+	var tmp := SETTINGS_FILE + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(txt)
+	f.close()
+	if FileAccess.get_file_as_string(tmp) != txt:
+		return false
+	if not _settings_in(SETTINGS_FILE).is_empty():
+		dir.copy(SETTINGS_FILE, SETTINGS_FILE + ".bak")
+	return dir.rename(tmp, SETTINGS_FILE) == OK
+
 func _save_settings() -> void:
-	var f := FileAccess.open("user://envoy_settings.json", FileAccess.WRITE)
-	if f:
-		var all := cfg.duplicate()
-		all["binds"] = binds.save()
-		if f.store_string(JSON.stringify(all)):
-			return
+	if _write_settings():
+		return
 	if not toasts.any(func (t): return str(t[0]).begins_with("Settings not saved")):
 		toasts.append(["Settings not saved. Check space and permissions.", 6.0])
 
@@ -3147,7 +3172,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.27.0"
+const VERSION := "1.27.1"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "tz_out"]
@@ -6772,6 +6797,14 @@ func _has_more(node: String, sn: Dictionary) -> bool:
 			return true
 	return false
 
+# A page says only what you've found out, and more is written on it as you go.
+func _page_text(e: Dictionary) -> String:
+	var t := str(e["text"])
+	for m in e.get("more", []):
+		if _cond(m[0]):
+			t += " " + str(m[1])
+	return t
+
 func _codex_plain(c: CanvasItem, e: Dictionary) -> void:
 	_txt(c, Vector2(282, 86), e["title"], 18, C_AMBER)
 	if e["sub"] != "":
@@ -6952,7 +6985,7 @@ func _codex_list() -> Array:
 		if not by.has(g):
 			by[g] = []
 			order.append(g)
-		by[g].append({ "id": id, "title": str(e["title"]), "text": str(e["text"]), "sub": g, "new": nw.has(id), "m": false, "grp": "" if tab == "Worlds" else g })
+		by[g].append({ "id": id, "title": str(e["title"]), "text": _page_text(e), "sub": g, "new": nw.has(id), "m": false, "grp": "" if tab == "Worlds" else g })
 	for g in order:
 		out.append_array(by[g])
 	return out

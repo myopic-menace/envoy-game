@@ -95,6 +95,22 @@ func _t() -> void:
 	toasts.clear()
 	_save_settings()
 	ok(toasts.is_empty() and FileAccess.file_exists(set_file), "and are quiet when they can")
+	# A settings file that was cut short by a flat battery: the one before it is used.
+	cfg["tsize"] = 1
+	_save_settings()
+	_save_settings()
+	var cut := FileAccess.open(set_file, FileAccess.WRITE)
+	cut.store_string("{\"tsize\": ")
+	cut.close()
+	cfg["tsize"] = 0
+	_load_settings()
+	ok(cfg["tsize"] == 1, "settings come back from the spare")
+	_save_settings()
+	cfg["tsize"] = 0
+	_load_settings()
+	ok(cfg["tsize"] == 1, "and are whole again")
+	cfg = CFG_DEF.duplicate()
+	_save_settings()
 	fail_saves = true
 	st = St.PLAY
 	ok(not _save() and not toasts.is_empty(), "nor does a save")
