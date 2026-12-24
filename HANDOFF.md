@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (what do you think, 1.29.0)
+- Changed: the two entries below are released together in 1.29.0, so all ten of Everett's picks from `reviews/chatgpt-design.md` are in. Also: people who move about in `prod.gd` wait for the player instead of walking into them, and the layout check now looks at a translation once it's solved.
+- Next: feel and fixes. 45 suites.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (new twists for the small games, for the next release)
 - Changed: `games_again.gd` holds what keeps a second go from being the first one over again. A translation can ask for more than a meaning (`how` on a puzzle: `gap`, `say`, `pick`, `order`; none means reading), Kiran's runs have their own legs and loads (`RUNS`), and Noor's extra walls have their own lines (`WALLS`). Which one it is comes from where the activity goes next (`_again` in `minigames.gd`). `way` on a leg is a current that goes round the rocks. A flight that has been learned starts at its second leg (`first`), is judged as though all three had been flown, and is nobody's record. In a debate somebody on the floor says what the answer did (`ROOM`, one line for each answer, in the order they are written). No new save keys, and every threshold in the story is the same.
 - Tests: 42 suites. `test_small` plays all of it (`twice`). `tests/small_player.gd` can read, so `hands.gd` and the layout walk use it.

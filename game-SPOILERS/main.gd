@@ -3239,7 +3239,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.28.0"
+const VERSION := "1.29.0"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "tz_out"]
@@ -7627,9 +7627,9 @@ func _d_create(c: CanvasItem) -> void:
 			if key == "track":
 				desc_y = y
 			y += 36.0
-		_wrap(c, Vector2(48, y + 4), 350, TRACKS[look["track"]][2], 14, C_DIM)
+		_wrap(c, Vector2(48, y + 1), 350, TRACKS[look["track"]][2], 14, C_DIM)
 		var clothes_hint := "Outfits are cosmetic. Field suits are worn when required." if rows.has("outfit") else "The field suit is for worlds where the air won't have you."
-		_wrap(c, Vector2(48, y + 44), 366, clothes_hint, 12, C_DIM)
+		_wrap(c, Vector2(48, y + 46), 366, clothes_hint, 12, C_DIM)
 		var bsel := create_row == rows.size() - 1
 		_hit(Rect2(48, 334, 150, 32), "create", rows.size() - 1)
 		c.draw_rect(Rect2(48, 334, 150, 32), C_AMBER if bsel else Color(1, 1, 1, 0.1))
