@@ -152,7 +152,7 @@ static func missions() -> Dictionary:
 	return {
 		"rankings": { "title": "Selection Day", "text": "The final rankings are posted on the board by the fountain, in the middle of campus. Everyone will be there." },
 		"hall": { "title": "Stand before the Board", "text": "The Selection Board sits in the Great Hall, at the north end of campus. Candidates go in when they are ready. Once you go in, the morning is over, so finish anything you want to finish first." },
-		"tomas": { "opt": true, "steps": ["sawB", "sawLog"], "title": "Tomas's dying bed", "text": "Tomas Adeyemi's thesis specimens are in the greenhouse, east of the fountain. One of three beds is dying and he doesn't know why." },
+		"tomas": { "opt": true, "steps": ["sawB", "sawLog"], "title": "Tomas's dying bed", "text": "Tomas Adeyemi's thesis specimens are in the greenhouse, south-east of the fountain. One of three beds is dying and he doesn't know why." },
 		"ines": { "opt": true, "steps": ["knows_ines"], "done": "ines | vault_told", "until": "interviewed", "title": "Two in the morning", "text": "Someone used a candidate's key to enter the Archive vault last night. Archivist Brandt hasn't reported it yet." },
 		"wren": { "title": "The Wren", "text": "Your ship is on the landing field, in the south-east corner of campus. Quill is waiting. So is everything else." },
 		"launch": { "steps": ["relic_set"], "title": "First light", "text": "Look around your ship. When you're ready, take the helm." },
@@ -237,7 +237,7 @@ static func hint(s: Dictionary) -> String:
 	if not s.get("on_ship", false):
 		return "The landing field is in the south-east corner of campus, past the greenhouse. The gate should be open now."
 	if not s.get("relic_set", false):
-		return "The cradle aft was built for exactly one thing, and it's in your pocket."
+		return "Put the fragment in the cradle aft. It was built for exactly that."
 	return "The helm is forward, under the big screens. I'll be here. I'm always here."
 
 static func nodes() -> Dictionary:

@@ -445,7 +445,7 @@ static func nodes() -> Dictionary:
 	n["u_council_0"] = { "who": "sys", "bg": "oum_council", "set": ["u_in_council"], "t": "The council stones fill. Sennah on one side with the Keepers, Tavi on the other with the students, and everyone else in between, which in Lowtide is most people.", "to": "u_council_1" }
 	n["u_council_1"] = { "who": "sennah", "bg": "oum_council", "t": [
 		"The sky person has walked our shore and wishes to speak. We will hear it.",
-		"Ambassador. What is making our water forget itself?"], "to": "u_council_q" }
+		"Ambassador. We have all heard our own voices. Now we would hear yours."], "to": "u_council_q" }
 	n["u_council_q"] = { "who": "sennah", "bg": "oum_council", "t": "What is making our water forget itself?", "ch": [
 		{ "t": "The lamps. The moss can't rest in constant light.", "if": "u_obs_lamps", "to": "u_c_lamps" },
 		{ "t": "Runoff from the salt works.", "if": "u_heard_theory | u_obs_salt", "last": "!u_test & !u_obs_lamps & !u_obs_salt", "to": "u_c_salt" },
