@@ -5658,6 +5658,7 @@ func _objective_target() -> Dictionary:
 	serving = ""
 	serving_for = ""
 	if S.has("lv"): # it's decided, and only the ship is left
+		goal_now = { str(S["lv"]) + "_done": true }
 		for i in actors.size():
 			if str(actors[i]["e"].get("to", "")) == "ship":
 				return { "here": true, "pos": _actor_spot(i), "label": "Ship", "ent": i }
