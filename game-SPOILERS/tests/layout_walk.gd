@@ -92,6 +92,8 @@ func talk() -> void:
 			for k in dchoices.size(): # the list moves on as you go down it
 				dsel = k
 				await see()
+			if not _star_mode() and dlg_gap < 0.0:
+				print("FAIL the answers cover what was said: %s, by %d" % [id, int(-dlg_gap)])
 
 # ---- the cards that open and close a place, and the page that adds it up ---------------
 # How each one reads depends on what was done there, so a good many ways are tried.

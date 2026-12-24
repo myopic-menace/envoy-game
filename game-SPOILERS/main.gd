@@ -133,6 +133,7 @@ var tick_n := 0
 var tab_i := 0
 var j_sel := 0
 var toasts := []
+var dlg_gap := 0.0 # between the answers and the words they answer
 var toast_room := 4 # how many fit above the words in a conversation; the rest wait
 var warp_t := 0.0
 var warp_to := []
@@ -2925,6 +2926,12 @@ func _d_starmap(c: CanvasItem) -> void:
 		c.draw_string(rfont, Vector2(34, 340 + k * (size + 4)), ls[k], HORIZONTAL_ALIGNMENT_LEFT, 580, size, C_TEXT)
 	_btn(c, Vector2(44, 374), "A", "Look closer" if STAR_AT.has(_star_world(ch)) else "Choose")
 
+func _tallest_choice(size: int) -> float:
+	var out := 0.0
+	for ch in dchoices:
+		out = maxf(out, size + 9.0 + (_fit_lines(rfont, str(ch["t"]), CHOICE_W, size).size() - 1) * (size + 4.0))
+	return out
+
 func _d_dialog(c: CanvasItem) -> void:
 	toast_room = 4
 	if _star_mode():
@@ -2946,6 +2953,11 @@ func _d_dialog(c: CanvasItem) -> void:
 	var full: String = dpages[dpage]
 	var th := _rich(null, Vector2.ZERO, tw, full, 0, size, C_TEXT)
 	var bh := maxf(108.0, head + th + 12.0)
+	# A long speech in large text gives way a little if there'd be no room for even one answer above it.
+	while dmode == "choice" and size > 13 and _tallest_choice(size) + CHOICE_FOOTER + 20.0 > 388.0 - bh:
+		size -= 1
+		th = _rich(null, Vector2.ZERO, tw, full, 0, size, C_TEXT)
+		bh = maxf(108.0, head + th + 12.0)
 	var box := Rect2(16, 388 - bh, 608, bh)
 	var ba: float = BOXA[clampi(_c("boxa"), 0, 3)]
 	var lift := Vector2(0, (1.0 - _ease(talk_in)) * 26.0)
@@ -2995,6 +3007,7 @@ func _d_dialog(c: CanvasItem) -> void:
 		c.draw_set_transform(Vector2(0, (1.0 - _ease(pick_in)) * 12.0))
 		_panel_a(c, r, maxf(ba, 0.9))
 		toast_room = clampi(int((r.position.y - 26.0) / 28.0), 0, 4)
+		dlg_gap = box.position.y - r.end.y
 		var ak: Dictionary = S.get("ak", { })
 		var y := r.position.y + 6
 		for i in range(page.x, page.y):
