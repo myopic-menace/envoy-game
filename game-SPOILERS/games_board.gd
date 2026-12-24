@@ -138,7 +138,7 @@ func update(g, d: float) -> void:
 		return
 	if not filling:
 		var way := Input.get_axis("up", "down")
-		if absf(way) > 0.2:
+		if absf(way) > 0.05: # the stick has had its dead middle taken off already
 			hand = clampf(hand + way * 95.0 * d, LANE.position.y + R + 2.0, LANE.end.y - R - 2.0)
 		if main._just("ok"):
 			filling = true

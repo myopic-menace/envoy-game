@@ -272,6 +272,6 @@ func slide(b, relaxed: bool) -> Array:
 			best = y
 	if absf(best - b.hand) > 5.0:
 		ready = 0
-		return [Vector2(0, signf(best - b.hand) * minf(0.6, 0.25 + absf(best - b.hand) / 80.0)), false, false, ""]
+		return [Vector2(0, signf(best - b.hand) * minf(0.6, 0.35 + absf(best - b.hand) / 80.0)), false, false, ""]
 	ready += 1
 	return [Vector2.ZERO, ready > 24, false, ""]
