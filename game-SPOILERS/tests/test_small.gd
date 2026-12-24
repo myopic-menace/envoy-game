@@ -57,7 +57,7 @@ func play(k: String, relaxed := false) -> Dictionary:
 	return { "done": m.done, "result": m.result, "said": said.keys(), "points": m.points }
 
 func _t() -> void:
-	var need := { "pilot": 1, "land": 1, "shoals": 30, "skiff": 25, "walk": 1, "dive": 1, "cook": 3, "pack": 8, "catch": 60, "hats": 5, "floor": 6, "cues": 18, "board": 70 }
+	var need := { "pilot": 1, "land": 1, "shoals": 30, "skiff": 25, "walk": 1, "dive": 1, "cook": 3, "pack": 8, "catch": 60, "hats": 5, "floor": 6, "cues": 18, "board": 70, "drift": 2, "slip": 7 }
 	for k in need:
 		for relaxed in [false, true]:
 			var r := await play(k, relaxed)

@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (find it out yourself, not released yet)
+- Changed: three ideas from the design review (1, 2 and 3). There's something to look at before the first interview, always optional. Two investigations ask what you think, let you pick what would test it, and let you change your mind; nothing waits on being right. In two places, something you've learned lets you show a person instead of telling them, as a small game. All of it is in `story_try.gd`, `games_drift.gd` and `games_slip.gd` in `game-SPOILERS/`. No plot changes. Every save key is new (`tr_*`), so older saves carry on. No version or changelog change: it goes out with the next release.
+- Tests: 43 suites. New: `test_try` walks every guess and every answer. `test_small` plays the two new games.
+- Next: the release thread takes it in.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (no hurry, 1.27.4)
 - Changed: a button pressed over and over no longer answers the screen that comes up in the middle of it (`BREATH`, `_too_soon` and `hush_t` in `main.gd`): a small game's first page, its result, and the page at the end of a chapter. The name of a new place can be skipped with A or B. More lines know what was settled elsewhere; the details are in `game-SPOILERS/`.
 - Tests: 42 suites. `test_control` covers the buttons, `test_first_meeting` the lines.
