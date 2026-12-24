@@ -8,6 +8,7 @@ var lag := 0.0 # how long the hands take, in seconds
 var shake := 0.0 # how far out a well-meant press can be
 var err := 0.0
 var turn := 0.0
+var ready := 0
 
 # Answers [stick, holding A, holding brake, a button to tap or ""].
 func want(m) -> Array:
@@ -28,6 +29,10 @@ func want(m) -> Array:
 			return hats(m.part)
 		"floor":
 			return hop(m.part)
+		"cues":
+			return noise(m.part)
+		"board":
+			return slide(m.part, m._relaxed())
 	return [Vector2.ZERO, false, false, ""]
 
 func _circle(rate: float) -> Vector2:
@@ -207,6 +212,16 @@ func hats(p) -> Array:
 		return [Vector2.ZERO, false, false, "ok" if p.sel == at else ("right" if at > p.sel else "left")]
 	return [Vector2.ZERO, false, false, ""]
 
+# Reads the word before the ring, finds that noise on the table, and makes it.
+func noise(p) -> Array:
+	var i: int = p.open()
+	if i >= 0 and p.state == "read" and p.at >= p.toks[i][2] - 0.1 + err:
+		for k in p.table:
+			if p.table[k] == p.toks[i][3]:
+				err = randf_range(-shake, shake)
+				return [Vector2.ZERO, false, false, k]
+	return [Vector2.ZERO, false, false, ""]
+
 const WAYS := { "left": Vector2i(-1, 0), "right": Vector2i(1, 0), "up": Vector2i(0, -1), "down": Vector2i(0, 1) }
 func hop(p) -> Array:
 	var still := [Vector2.ZERO, false, false, ""]
@@ -226,3 +241,37 @@ func hop(p) -> Array:
 			how = far
 			best = w
 	return [Vector2.ZERO, false, false, best]
+
+# Shuffleboard: what's still wanted, shared out over the discs that are left, down a clear line.
+func slide(b, relaxed: bool) -> Array:
+	if b.sliding or b.over > 0.0:
+		ready = 0
+		return [Vector2.ZERO, false, false, ""]
+	var need: int = b.EVEN - b.total()
+	var each := clampi(int(round(float(need) / b.left / 2.0)) * 2, 0, 10)
+	if b.left == 1:
+		each = clampi(need, 0, 10)
+	var to := 250.0
+	for z in b.ZONES:
+		if z[2] == each:
+			to = (z[0] + z[1]) / 2.0
+	if b.filling:
+		var aim: float = (to - b.START - b.NEAR) / (b.FAR - b.NEAR)
+		return [Vector2.ZERO, b.power + lag * (0.42 if relaxed else 0.62) < aim and b.up, false, ""]
+	var best: float = b.hand
+	var room := -1.0
+	for i in 15:
+		var y: float = b.LANE.position.y + 16.0 + i * 10.0
+		var gap := 60.0
+		for q in b.discs:
+			if q[0].x < to + 28.0:
+				gap = minf(gap, absf(q[0].y - y))
+		gap = minf(gap, 34.0) - absf(y - b.hand) * 0.01
+		if gap > room:
+			room = gap
+			best = y
+	if absf(best - b.hand) > 5.0:
+		ready = 0
+		return [Vector2(0, signf(best - b.hand) * minf(0.6, 0.25 + absf(best - b.hand) / 80.0)), false, false, ""]
+	ready += 1
+	return [Vector2.ZERO, ready > 24, false, ""]

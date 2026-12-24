@@ -180,6 +180,21 @@ func run() -> void:
 	for id in g.mdata:
 		var about: String = g._first_sentence(str(g.mdata[id].get("text", "")))
 		check(about.length() > 10 and about.length() < 260, "Can be said in a sentence: %s: %s" % [id, about])
+		check(about.count(" '") + int(about.begins_with("'")) <= about.count("' ") + about.count("',") + int(about.ends_with("'")), "Doesn't stop half way through what somebody said: %s: %s" % [id, about])
+	# What can't be undone is marked, however far along the line it's settled.
+	g._new_state()
+	var gaps := []
+	for id in g.nodes:
+		for c in g.nodes[id].get("ch", []):
+			if not c.has("last") and g._settles(str(c.get("to", ""))) and not g._major(c):
+				gaps.append(id)
+	check(gaps.is_empty(), "Marked: " + str(gaps))
+	g.S["k_asha_yes"] = true
+	for c in g.nodes["k_decide"]["ch"]:
+		if c.get("to") == "k_o_read":
+			check(g._major(c), "It asks first when she has agreed")
+			g.S.erase("k_asha_yes")
+			check(not g._major(c), "Without her, the question that follows does the asking")
 	print("%d checks, failures=%d" % [checks, failures])
 	await preload("res://tests/audio_cleanup.gd").finish(g)
 	quit(1 if failures else 0)

@@ -150,6 +150,9 @@ const SAID := {
 	"clinker_plain": [["", "It's the best lightning that I've ever been frightened of."]],
 	"clinker_hollow": [["", "It's quite cosy in here, for a hole."]],
 	"clinker_field": [["", "I'm keeping very still. It seems to be what one does here."]],
+	"harbour_street": [["", "I've been leaning on this lamp post. They all came over to see if I was comfortable."]],
+	"harbour_set": [["", "It's tuned to exactly nothing. I tried it either side. They've got it dead in the middle."]],
+	"harbour_nine": [["", "There's only one real thing in this kitchen, and somebody has just put the lid back on it."]],
 }
 
 const AGAIN := {

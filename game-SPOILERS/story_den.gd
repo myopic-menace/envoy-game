@@ -31,10 +31,12 @@ const GAMES := {
 	"hats": ["Where's Dab?", "DAB'S PARENT", 5, "%d of 5"],
 	"catch": ["Hold the basket", "SISI", 85, "%d in the hundred"],
 	"floor": ["The floor is lava", "PELL", 12, "%d pieces"],
+	"cues": ["The noises", "CRACKLE", 21, "%d of 22"],
+	"board": ["Shuffleboard", "EVERYBODY", 100, "%d in the hundred"],
 }
 const SLATES := {
 	"table": ["At the table", ["tumble", "tray", "darts", "carry", "radio", "pack", "hats"]],
-	"band": ["With the band", ["waltz", "march", "slowair", "hum"]],
+	"band": ["In company", ["waltz", "march", "slowair", "hum", "cues", "board"]],
 	"out": ["Out of doors", ["skiff", "shoals", "walk", "dive", "cook", "catch", "floor"]],
 }
 
@@ -63,7 +65,7 @@ static func remember(s: Dictionary) -> void:
 		if s.has("mg_" + k) or (k == "tumble" and s.has("mg_tumblep")):
 			s["pl_" + k] = true
 	# The locker, the basket, the hats and the chalk came along later than some journeys did.
-	for q in [["pack", "launched"], ["catch", "sedge"], ["hats", "oum"], ["floor", "kiln"]]:
+	for q in [["pack", "launched"], ["catch", "sedge"], ["hats", "oum"], ["floor", "kiln"], ["cues", "harbour_done"], ["board", "weekend_done"]]:
 		if s.get(q[1], false):
 			s["pl_" + q[0]] = true
 	if Improved.played(s, GAMES.keys()).size() >= 3:
@@ -123,7 +125,7 @@ static func nodes() -> Dictionary:
 	var rows := [
 		{ "t": "That one again.", "if": "den_last", "to": "!again" },
 		{ "t": "Something at the table.", "if": _any(SLATES["table"][1]), "to": "den_table_l" },
-		{ "t": "Something with the band.", "if": _any(SLATES["band"][1]), "to": "den_band_l" },
+		{ "t": "Something in company.", "if": _any(SLATES["band"][1]), "to": "den_band_l" },
 		{ "t": "Something out of doors.", "if": _any(SLATES["out"][1]), "to": "den_out_l" },
 		{ "t": "One of your improvements.", "if": _any(Improved.GAMES.keys()), "to": "den_impr" },
 		{ "t": "Three, out of the hat.", "if": "den_three", "to": "!evening" },
@@ -168,6 +170,12 @@ static func nodes() -> Dictionary:
 	_say(n, "floor", "pell", "TWELVE? I told everybody. Nobody believed me, so I drew it. You're the one with the big feet. I've put it on the wall, by the door.",
 		"All twelve. I turned the deck heating up, for the atmosphere. I've turned it down again now. It was a poor idea.",
 		"It's the seams that light up first. If you wait for the square, you've waited too long.")
+	_say(n, "board", "gerald", "A hundred in the hundred! That's what we've all got! I read it out from the bandstand, and nobody cheered, because it's precisely what everybody expected of you. We were so proud.",
+		"Level with everyone, and not a point in it. I once finished nine hundred and four ahead. I still think about it at night.",
+		"A little out. They'll have moved the whole town over to match you by the morning. They're very good about it.")
+	_say(n, "cues", "crackle", "Twenty-ONE? I only ever got twenty-one because I SNEEZED! Do you want to be the rain on Sundays? You can be the rain on Sundays!",
+		"I was moved, Ambassador. I'd been doing the voices, and I had to stop for a moment, at the cup.",
+		"There was a horse in the kitchen again. I've grown rather fond of it. I think that we should give it a name.")
 	_say(n, "carry", "quill", "I haven't told anybody, Ambassador. One doesn't, there. But next time that they're in range, I'm going to leave a full cup on the sill, very level, where it might be noticed.",
 		"Not a drop. I had a cloth ready. I've put it away again, where you couldn't see me do it.",
 		"The floor's known worse. It's known stew.")
