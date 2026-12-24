@@ -89,9 +89,6 @@ const SCENES := {
 	"weekend_band": ["The Band", "The tuba came in early. The tuba has always come in early."],
 	"clinker_storm": ["A World with a Scarf On", "We landed on the only flat bit. It was very proud of it."],
 	"clinker_field": ["The Field", "They have all of them got names. I asked."],
-	"harbour_moon": ["A Row of Front Doors", "I'd know it anywhere. I have never been there in my life."],
-	"harbour_quarter": ["A Quarter to Seven", "Nobody coughed. I should like to put that on record."],
-	"harbour_door": ["And There, on the Step", "Three knocks. There's a gap before the last of them."],
 	"clinker_oh": ["Oh", "That was the first word. I thought it a very good one."],
 }
 
@@ -128,6 +125,5 @@ const MUSIC := {
 	"went": ["The Went", "They'd deny that it's music."],
 	"reach": ["The Third Opinion", "One of them objects to the ending."],
 	"weekend": ["Weekend", "All forty-one of them, and nobody in charge."],
-	"harbour": ["Harbour Street", "It stops one bar before the end. It always has."],
 	"clinker": ["Clinker", "Mostly thunder. They know it by heart."],
 }

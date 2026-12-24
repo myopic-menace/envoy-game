@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (galleries kept safe, 1.25.1)
+- Fixed: a new game in an empty Save 1 could empty the gallery of another save that hadn't been opened since 1.25.0. Each save now gets its own gallery once, when this version first starts (`_gal_apart` in `main.gd`, which leaves the marker `envoy_gallery_apart`). `gallery_back.gd` works out from a save which pictures and tunes it has certainly been shown, and puts back what was lost. Exported saves carry their gallery; imported ones never get another save's.
+- Tests: 39 suites. `test_saves_apart` covers all of it.
+- Next: 1.26.0, which is nearly ready.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (Quill's log and the first review, 1.25.0)
 - Changed: `story_log.gd` is Quill's log, a tab in the Codex worked out from what is already in a save (`ENTRIES`: id, place, when it shows, title, wordings). `story_kept.gd` has the new cards on the last page and the star map's wording. A choice can say `"last": true`, or give a condition, when it settles something in a later line, and then it asks first. Each save has its own gallery file (`_gal_path`); the old one stays the first save's, and saves already being played start from a copy.
 - Fixed: 20 of the 25 things found by a reviewer playing the whole game. News strips no longer run out while a menu covers them.

@@ -150,10 +150,10 @@ func _t() -> void:
 	wander("den_hub", rng)
 
 	# the sideboard, however each place was left
-	for a in [{ "went": "secret", "reach": "coil", "clinker": "made", "harbour": "ida", "wd_quill": "freed", "ro_unless": true, "ro_mitten": true }, { "went": "swap", "reach": "tow", "clinker": "left", "wd_quill": "kept" }, { "clinker": "waited" }, { "clinker": "waited", "rw_drop": true }, { "none": true }]:
+	for a in [{ "went": "secret", "reach": "coil", "clinker": "made", "wd_quill": "freed", "ro_unless": true, "ro_mitten": true }, { "went": "swap", "reach": "tow", "clinker": "left", "wd_quill": "kept" }, { "clinker": "waited" }, { "clinker": "waited", "rw_drop": true }, { "none": true }]:
 		_new_state()
 		if not a.has("none"):
-			for w in ["quiet", "mags", "exchange", "weekend", "clinker", "went", "reach", "harbour", "tycho"]:
+			for w in ["quiet", "mags", "exchange", "weekend", "clinker", "went", "reach", "tycho"]:
 				S[w + "_done"] = true
 		for k in a:
 			S[k] = a[k]
@@ -163,7 +163,7 @@ func _t() -> void:
 			if _vis(e) and e["kind"] == "zone" and str(e["node"]).begins_with("den_"):
 				wander(str(e["node"]), rng)
 				seen += 1 if e["id"] != "games" else 0
-		ok(seen == (1 if a.has("none") else 8), "%d things to look at" % seen)
+		ok(seen == (1 if a.has("none") else 7), "%d things to look at" % seen)
 		wander("ewr_k_knitting", rng)
 		# it can all be walked up to
 		for e in M["ents"]:

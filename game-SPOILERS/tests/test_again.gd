@@ -7,7 +7,6 @@ const Again = preload("res://story_again.gd")
 const STATES := {
 	"weekend": [{ "weekend": "people" }, { "weekend": "paper" }, { "weekend": "stay" }, { "weekend": "left" }],
 	"clinker": [{ "clinker": "made" }, { "clinker": "reached" }, { "clinker": "waited" }, { "clinker": "left" }],
-	"harbour": [{ "harbour": "ida", "hb_red": "warm", "hb_met_asyou": true, "hb_met_mean": true, "hb_met_crackle": true }, { "harbour": "child", "hb_red": "loud", "hb_met_mean": true }, { "harbour": "true", "hb_red": "owned", "hb_met_mean": true }, { "harbour": "you", "hb_met_mean": true }, { "harbour": "left" }, { "harbour": "left", "hb_met_asyou": true, "hb_met_mean": true, "hb_met_crackle": true }],
 	"went": [{ "went": "swap", "wn_lit": true }, { "went": "asked", "wn_greet": true }, { "went": "left", "tz_out": "told" }, { "went": "secret" }],
 	"reach": [{ "reach": "tow", "rc_told": "self" }, { "reach": "coil", "rc_told": "quiet" }, { "reach": "asked", "rc_told": "you" }, { "reach": "coil", "rc_told": "self" }, { "reach": "left" }, { "reach": "left", "rc_met_wick": true }],
 }

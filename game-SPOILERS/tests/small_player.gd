@@ -28,8 +28,6 @@ func want(m) -> Array:
 			return hats(m.part)
 		"floor":
 			return hop(m.part)
-		"cues":
-			return noise(m.part)
 	return [Vector2.ZERO, false, false, ""]
 
 func _circle(rate: float) -> Vector2:
@@ -207,16 +205,6 @@ func hats(p) -> Array:
 	elif p.state == "pick" and p.at > 0.25 + lag:
 		var at: int = p.spots.find(eye)
 		return [Vector2.ZERO, false, false, "ok" if p.sel == at else ("right" if at > p.sel else "left")]
-	return [Vector2.ZERO, false, false, ""]
-
-# Reads the word before the ring, finds that noise on the table, and makes it.
-func noise(p) -> Array:
-	var i: int = p.open()
-	if i >= 0 and p.state == "read" and p.at >= p.toks[i][2] - 0.1 + err:
-		for k in p.table:
-			if p.table[k] == p.toks[i][3]:
-				err = randf_range(-shake, shake)
-				return [Vector2.ZERO, false, false, k]
 	return [Vector2.ZERO, false, false, ""]
 
 const WAYS := { "left": Vector2i(-1, 0), "right": Vector2i(1, 0), "up": Vector2i(0, -1), "down": Vector2i(0, 1) }

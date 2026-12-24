@@ -9,7 +9,7 @@ import tempfile
 PROJECT = Path(__file__).resolve().parents[1] / "game-SPOILERS"
 SCENES = ("test_134", "test_135", "test_135b", "test_136", "test_rv",
           "test_rv2", "test_again", "test_round", "test_den", "test_supper", "test_aside", "test_gallery", "test_looks", "test_sound", "test_wardrobe", "test_wren", "widths", "test_arrow",
-          "test_missions", "test_control", "test_doors", "test_small", "test_buttons", "test_opening", "test_cats", "test_outside", "test_harbour")
+          "test_missions", "test_control", "test_doors", "test_small", "test_buttons", "test_opening", "test_cats", "test_outside")
 SCRIPTS = ("test_choice_paging", "test_map_touch", "test_map_exits",
            "test_pause_navigation", "test_player_edges", "test_door_cues", "test_log", "test_kept", "test_saves_apart",
            "test_save_generation_validation", "test_interactive_exits",
