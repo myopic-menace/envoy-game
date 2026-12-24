@@ -71,6 +71,7 @@ const Reach = preload("res://story_reach.gd")
 const Weekend = preload("res://story_weekend.gd")
 const Clinker = preload("res://story_clinker.gd")
 const Harbour = preload("res://story_harbour.gd")
+const Leaving = preload("res://story_leaving.gd")
 const Way = preload("res://story_way.gd")
 const Quarter = preload("res://story_quarter.gd")
 const Again = preload("res://story_again.gd")
@@ -184,6 +185,8 @@ static func journal() -> Dictionary:
 	}
 
 static func hint(s: Dictionary) -> String:
+	if s.has("lv"):
+		return Leaving.hint(s)
 	if str(s.get("loc", "")) == "sedge":
 		return Sedge.hint(s)
 	if str(s.get("loc", "")) == "oum":
@@ -759,8 +762,13 @@ static func nodes() -> Dictionary:
 		"The carved line on its surface is a short arc: one small piece of a spiral, cut off at both ends, plainly meant to continue."], "to": "cradle_3" }
 	n["cradle_3"] = { "who": "quill", "t": "They all do that. Nobody knows why. I've stopped finding it unsettling, which is itself a little unsettling.", "to": "" }
 	n["cradle_done"] = { "who": "sys", "t": "The fragment glows in its cradle, patient as a pilot light.", "to": "" }
-	n["e_starmap"] = { "branch": [["loc==space & earth==withdraw & !lawn_later", "lawn_later"], ["loc==space", "starmap_fly"], ["loc==sedge", "starmap_here"], ["loc==oum", "u_starmap"], ["loc==kiln", "k_starmap"], ["loc==halcyon", "h_starmap"], ["loc==gala", "g_starmap"], ["loc==verdance", "vd_starmap"], ["loc==tycho", "ty_starmap"], ["loc==quiet", "qm_starmap"], ["loc==brink", "bk_starmap"], ["loc==ember", "em_starmap"], ["loc==concord", "cs_starmap"], ["loc==exchange", "mx_starmap"], ["loc==mags", "mr_starmap"], ["loc==earth", "ea_starmap"], ["loc==tessera", "tz_starmap"], ["loc==went", "wn_starmap"], ["loc==reach", "rc_starmap"], ["loc==weekend", "wd_starmap"], ["loc==clinker", "ck_starmap"], ["loc==harbour", "hb_starmap"], ["loc==r_sedge", "rv_starmap"], ["loc==r_oum", "rv_starmap"], ["loc==r_kiln", "rv_starmap"], ["loc==r_halcyon", "rv_starmap"], ["loc==r_gala", "rv_starmap"], ["loc==r_verdance", "rv_starmap"], ["loc==r_weekend", "rv_starmap"], ["loc==r_clinker", "rv_starmap"], ["loc==r_harbour", "rv_starmap"], ["loc==r_went", "rv_starmap"], ["loc==r_reach", "rv_starmap"], ["loc==r_tycho", "rv_starmap"], ["loc==r_brink", "rv_starmap"], ["loc==r_ember", "rv_starmap"], ["loc==r_quiet", "rv_starmap"], ["loc==r_mags", "rv_starmap"], ["loc==r_exchange", "rv_starmap"], ["loc==r_concord", "rv_starmap"], ["", "starmap_look"]] }
+	n["e_starmap"] = { "branch": [["loc==space & earth==withdraw & !lawn_later", "lawn_later"], ["loc==space & star_light==yes", "star_light"], ["loc==space", "starmap_fly"], ["loc==sedge", "starmap_here"], ["loc==oum", "u_starmap"], ["loc==kiln", "k_starmap"], ["loc==halcyon", "h_starmap"], ["loc==gala", "g_starmap"], ["loc==verdance", "vd_starmap"], ["loc==tycho", "ty_starmap"], ["loc==quiet", "qm_starmap"], ["loc==brink", "bk_starmap"], ["loc==ember", "em_starmap"], ["loc==concord", "cs_starmap"], ["loc==exchange", "mx_starmap"], ["loc==mags", "mr_starmap"], ["loc==earth", "ea_starmap"], ["loc==tessera", "tz_starmap"], ["loc==went", "wn_starmap"], ["loc==reach", "rc_starmap"], ["loc==weekend", "wd_starmap"], ["loc==clinker", "ck_starmap"], ["loc==harbour", "hb_starmap"], ["loc==r_sedge", "rv_starmap"], ["loc==r_oum", "rv_starmap"], ["loc==r_kiln", "rv_starmap"], ["loc==r_halcyon", "rv_starmap"], ["loc==r_gala", "rv_starmap"], ["loc==r_verdance", "rv_starmap"], ["loc==r_weekend", "rv_starmap"], ["loc==r_clinker", "rv_starmap"], ["loc==r_harbour", "rv_starmap"], ["loc==r_went", "rv_starmap"], ["loc==r_reach", "rv_starmap"], ["loc==r_tycho", "rv_starmap"], ["loc==r_brink", "rv_starmap"], ["loc==r_ember", "rv_starmap"], ["loc==r_quiet", "rv_starmap"], ["loc==r_mags", "rv_starmap"], ["loc==r_exchange", "rv_starmap"], ["loc==r_concord", "rv_starmap"], ["", "starmap_look"]] }
 	# The Service has been closed, and there are still people waiting for a visit.
+	n["star_light"] = { "branch": [["!gala_done", "star_light_g"], ["!tycho_done", "star_light_t"], ["worlds>=1 & !harbour_done", "star_light_h"], ["", "star_light_r"]] }
+	n["star_light_g"] = { "who": "quill", "set": ["star_light=said"], "t": "That was a heavy one, Ambassador. I'm not going to say anything wise about it. There's a fair on, at Gala, if you'd care to be shouted at by somebody cheerful.", "to": "starmap_fly" }
+	n["star_light_t"] = { "who": "quill", "set": ["star_light=said"], "t": "That was a heavy one, Ambassador. There's a short call on the list from Tycho Relay. They'd like a visitor. That's the whole of the message. I thought that it might be about the right size.", "to": "starmap_fly" }
+	n["star_light_h"] = { "who": "quill", "set": ["star_light=said"], "t": "That was a heavy one, Ambassador. Among the smaller lights there's somebody who only says, 'Do come in.' I've listened to it several times. I don't think that they want anything.", "to": "starmap_fly" }
+	n["star_light_r"] = { "who": "quill", "set": ["star_light=said"], "t": "That was a heavy one, Ambassador. We might go back to somewhere that we know, before the next. Nobody would need us to settle anything. I find that I should like that.", "to": "starmap_fly" }
 	n["lawn_later"] = { "branch": [["sedge_done & oum_done & kiln_done & halcyon_done & gala_done & verdance_done & tycho_done & quiet_done & brink_done & ember_done & concord_done & exchange_done & mags_done & went_done & reach_done & weekend_done & clinker_done & harbour_done", "lawn_later_t"], ["", "lawn_later_1"]] }
 	n["lawn_later_t"] = { "who": "quill", "set": ["lawn_later"], "t": [
 		"About the Academy lawn, Ambassador. They've cut the bolts to size, and they wrote to ask when it would suit us. I said that we had one more call to make. They asked who from. I said that nobody had called. It was that sort of call.",
@@ -812,6 +820,7 @@ static func nodes() -> Dictionary:
 	n.merge(Weekend.nodes())
 	n.merge(Clinker.nodes())
 	n.merge(Harbour.nodes())
+	n.merge(Leaving.nodes())
 	n.merge(Again.nodes())
 	n.merge(Round.nodes())
 	n.merge(Den.nodes())

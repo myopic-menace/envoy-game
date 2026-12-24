@@ -398,7 +398,7 @@ static func nodes() -> Dictionary:
 		"In the middle of the biggest garden there was a piece of black glass, set in like a seed. I cut it out. I sold it to the Varr for a reactor coil, and this station has heat because of it.",
 		"And I haven't wanted the stick since. Something there was still looking after the place. I don't know what for."], "to": "mr_wy_l" }
 	n["mr_wy_l"] = { "branch": [["tessera_done & !ro_wyt", "mr_wy_been"], ["", ""]] }
-	n["mr_wy_been"] = { "who": "sys", "t": "Wynn turns the glass round on the bar, a quarter turn at a time. You could tell them. You've been up that street.", "ch": [
+	n["mr_wy_been"] = { "who": "sys", "t": "Wynn turns the glass round on the bar, a quarter turn at a time. You could say something. You've been up that street.", "ch": [
 		{ "t": "I've been. There's somebody in.", "set": ["mr_wy_told"], "to": "mr_wy_been2" },
 		{ "t": "Leave it for now.", "to": "" }] }
 	n["mr_wy_been2"] = { "who": "wynn", "t": "...In. All that time I was sawing. ...No. Don't tell me. Not today. If you tell me it was angry I'll not sleep, and if you tell me it wasn't I'll not sleep either. Come back when I can sit still for it. Then I'll ask you.", "to": "" }
