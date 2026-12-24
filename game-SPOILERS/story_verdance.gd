@@ -59,7 +59,9 @@ static func nodes() -> Dictionary:
 		"Somebody below is waving both arms. Further off, at the tree line, something that is not somebody, or is, sits very still and watches you land."], "to": "vd_go4" }
 	n["vd_go4"] = { "who": "quill", "t": [
 		"Camp Fern. Four people, six years. And across the stream to the south, a blue tent: the Meridian's surveyor. If you rule that nobody lives here, he may start cutting.",
-		"I'd like it noted that I have an opinion already, and that I formed it in four seconds from one glance out of the canopy. I mention it because that is exactly the problem."], "to": "" }
+		"I'd like it noted that I have an opinion already, and that I formed it in four seconds from one glance out of the canopy. I mention it because that is exactly the problem."], "to": "vd_go5" }
+	n["vd_go5"] = { "branch": [["earth==withdraw", "vd_go5_w"], ["", ""]] }
+	n["vd_go5_w"] = { "who": "quill", "t": "And yes, the Service that asked for this ruling has since been closed. I looked it up. Article 9 doesn't say who has to want it. It only says that an ambassador signs. You're an ambassador.", "to": "" }
 	n["vd_hatch"] = { "who": "sys", "t": "The boarding hatch. Warm wet air, dripping, a hundred kinds of small noise. Under it all, at the edge of seeing, slow pulses of light in the leaves.", "ch": [
 		{ "t": "Step outside.", "to": "!warp:fern,30,41.3,u" },
 		{ "t": "Stay aboard.", "to": "" }] }

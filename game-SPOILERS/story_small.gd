@@ -130,7 +130,8 @@ static func nodes() -> Dictionary:
 		"Six days. You count back to what you were doing six days ago, and whether you'd have done it as well."], "to": "ty_ha_decide" }
 	n["ty_ha_decide"] = { "who": "halima", "t": "So. The box arrives in a month. It will pass every message the instant it lands, the way the manual says. What do I do about that, Ambassador?", "ch": [
 		{ "t": "Make it a rule. Senders and ambassadors choose, in advance.", "set": ["tycho=rule"], "to": "ty_d_rule" },
-		{ "t": "Tell the Service everything. Let them decide.", "set": ["tycho=told"], "to": "ty_d_told" },
+		{ "t": "Tell Earth everything. Let them decide.", "if": "earth==withdraw", "set": ["tycho=told"], "to": "ty_d_told" },
+		{ "t": "Tell the Service everything. Let them decide.", "if": "!earth==withdraw", "set": ["tycho=told"], "to": "ty_d_told" },
 		{ "t": "Teach the box to do what you did.", "set": ["tycho=taught"], "to": "ty_d_taught" },
 		{ "t": "Say nothing. Let it end with you.", "set": ["tycho=kept"], "to": "ty_d_kept" }] }
 	n["ty_d_rule"] = { "who": "halima", "t": "...A tick-box. 'Hold hard news until I'm done: yes, no.' Eleven years of lying awake, and it could have been a tick-box. Yes. Then it's theirs to choose and not mine to guess. I'll draft it tonight. I'll put my two hundred and fourteen in the annex, so they know why.", "to": "ty_pref" }
@@ -394,10 +395,10 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 		var o := str(s.get("tycho", "kept"))
 		if o == "rule":
 			title = "The Tick-Box"
-			c.append(["sys", "It is in the next edition of the manual, as Annex D. 'Hold hard news until my work is done: yes / no.' Two hundred and fourteen cases are attached, with the names removed. Nobody at the Service can read them straight through.", scene])
+			c.append(["sys", "It is in the next edition of the manual, as Annex D. 'Hold hard news until my work is done: yes / no.' Two hundred and fourteen cases are attached, with the names removed. " + ("Whoever is left to print it" if s.get("earth", "") == "withdraw" else "Nobody at the Service") + (" can't read them straight through." if s.get("earth", "") == "withdraw" else " can read them straight through."), scene])
 		elif o == "told":
 			title = "On the Record"
-			c.append(["sys", "The Service calls it tampering, in writing, and in the same letter extends her posting by a year 'to supervise the transition'. Nobody in the building is willing to be the one who decides what the box should do.", scene])
+			c.append(["sys", ("The office that is closing the Service" if s.get("earth", "") == "withdraw" else "The Service") + " calls it tampering, in writing, and in the same letter extends her posting by a year 'to supervise the transition'. Nobody in the building is willing to be the one who decides what the box should do.", scene])
 		elif o == "taught":
 			title = "The Box That Decides"
 			c.append(["sys", "The box arrives. It holds its first message in its second week: four days, exactly as the rules say. Nobody lies awake over it. Halima reads the log from her chair, and can't decide whether that is what she wanted.", scene])
@@ -419,7 +420,7 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 		elif o == "left":
 			title = "Now We Listen"
 			c.append(["sys", "One glove-print in the dust, beside a fragment nobody took. The door closes on it. If the builders ever come back to count, they will find the number right.", "vault_opens"])
-			c.append(["quill", "I've filed the coordinates under a name of my own, and no flag. If the Service asks, I'll tell them. I don't think I'll volunteer. I believe that's what the wall meant.", "space_transit"])
+			c.append(["quill", "I've filed the coordinates under a name of my own, and no flag. If anybody asks, I'll tell them. I don't think I'll volunteer. I believe that's what the wall meant.", "space_transit"])
 		elif o == "unread":
 			title = "The Open Door"
 			c.append(["sys", "You saw the niches, and the light, and went no further. The door closed behind you without complaint. It will open again for anyone who carries a piece of it.", scene])

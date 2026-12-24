@@ -80,7 +80,9 @@ static func nodes() -> Dictionary:
 		{ "t": "Stay aboard.", "to": "" }] }
 	n["k_helm"] = { "who": "quill", "t": "We don't leave while the request stands, Ambassador. This one more than most.", "to": "" }
 	n["k_starmap"] = { "who": "sys", "t": "Kiln fills the map: a dark world laced with orange. North of the city's light there is a wide patch with no light in it at all.", "to": "" }
-	n["k_comms"] = { "who": "sys", "t": "The long-range set. Nothing new. You draft a line to the Service, 'Arrived Kiln, all well', and find you don't want to send the second half yet.", "to": "" }
+	n["k_comms"] = { "branch": [["earth==withdraw", "k_comms_w"], ["", "k_comms_1"]] }
+	n["k_comms_w"] = { "who": "sys", "t": "The long-range set. Nothing new. You draft a line to the Service, 'Arrived Kiln, all well', and remember that there's nobody at that desk now. You find that you want to send it anyway. You don't want to send the second half yet.", "to": "" }
+	n["k_comms_1"] = { "who": "sys", "t": "The long-range set. Nothing new. You draft a line to the Service, 'Arrived Kiln, all well', and find you don't want to send the second half yet.", "to": "" }
 	n["k_qs"] = { "branch": [["", "ek_quill"]] }
 	n["ek_quill"] = { "who": "quill", "t": "I'm keeping my voice down, Ambassador. It seems to be that sort of visit.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },

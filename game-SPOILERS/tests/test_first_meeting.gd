@@ -221,7 +221,7 @@ func _orders() -> void:
 	ok(_opens("tz_o_wait3") == "tz_end" and _opens("e_cradle") == "cradle_gone", "none when there aren't any")
 	# A closed Service, and calls still to make.
 	_at({ "loc": "space", "earth": "withdraw" })
-	ok(_through("e_starmap") == ["lawn_later", "starmap_fly"], "she says why you're still flying")
+	ok(_through("e_starmap") == ["lawn_later_1", "starmap_fly"], "she says why you're still flying")
 	ok(_opens("e_starmap") == "starmap_fly", "once")
 	_at({ "loc": "space" })
 	ok(_opens("e_starmap") == "starmap_fly", "and not at all otherwise")
@@ -248,6 +248,32 @@ func _orders() -> void:
 			said.append(c["to"])
 	ok("mx_ma_been" in said and not "mx_ma_tess" in said, "the auctioneer hears that you've been")
 	ok(_opens("eqm_ring") == "qm_ring_been", "you know the sixth picture")
+	ok(_opens("mx_starmap") == "mx_starmap_t" and _opens("mx_sale_l") == "mx_sale_2", "and so does the map")
+	g.S["mx_ma_been"] = true
+	ok(_opens("mx_sale_l") == "mx_sale_2b", "it's read out as it now stands")
+	for id in ["mx_sale_2", "mx_sale_2b"]:
+		ok(g.nodes[id]["ch"].size() == 4, "with the same four answers")
+	ok(_opens("mr_wy_l") == "mr_wy_been", "the pilot is told")
+	ok(_opens("ro_wy") == "ro_wy_t", "or asks later")
+	g.S["mr_wy_told"] = true
+	ok(_opens("ro_wy") == "ro_wy_tb", "and remembers that they put it off")
+	# What's left where the river turns, and whose it was.
+	for t in [["ea_lent", "dais_left_l"], ["tz_cutting", "dais_left_c"], ["", "dais_left_1"]]:
+		_at({ })
+		if t[0] != "":
+			g.S[t[0]] = true
+		ok(_opens("dais_left2") == t[1], "left behind: " + str(t[0]))
+	# With the Service closed, nobody speaks as if it were open.
+	for closed in [false, true]:
+		_at({ "earth": "withdraw" if closed else "guest" })
+		ok(_opens("cs_comms") == ("cs_comms_w" if closed else "cs_comms_1"), "a letter")
+		ok(_opens("k_comms") == ("k_comms_w" if closed else "k_comms_1"), "a draft")
+		for t in [["ty_ha_decide", "ty_d_told"], ["mr_ma_hold", "mr_d_report"]]:
+			var open_to := []
+			for c in g.nodes[t[0]]["ch"]:
+				if g._cond(str(c.get("if", ""))) and str(c["to"]).begins_with(t[1]):
+					open_to.append(str(c["to"]))
+			ok(open_to.size() == 1, "one of each answer: " + str(t[0]))
 	_at({ })
 	ok(_opens("qm_wall_q") == "qm_wall_done2", "nor whose words those are")
 	ok(_opens("eqm_ring") == "qm_ring_new" and _opens("qm_ring_q") == "qm_ring_q3", "or you don't")

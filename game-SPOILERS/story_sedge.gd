@@ -692,7 +692,11 @@ static func nodes() -> Dictionary:
 		{ "t": "Leave the fragment where it belongs.", "set": ["reg=left", "frag_gone", "src_done"], "to": "dais_left" },
 		{ "t": "Take the fragment back.", "set": ["reg=primed", "src_done"], "to": "dais_primed" }] }
 	n["dais_left"] = { "who": "quill", "t": [
-		"Regulator at full function. Four hundred and twelve days, to the day, for as long as that glass lasts. Which on the evidence is a very long time.",
+		"Regulator at full function. Four hundred and twelve days, to the day, for as long as that glass lasts. Which on the evidence is a very long time."], "to": "dais_left2" }
+	n["dais_left2"] = { "branch": [["ea_lent", "dais_left_l"], ["tz_cutting", "dais_left_c"], ["", "dais_left_1"]] }
+	n["dais_left_l"] = { "who": "quill", "t": "The cradle on the Wren will be empty. That was Noor's loan, Ambassador, and now it's keeping a river on time. I'll write and tell her. I expect she'll want to know everything about it. I expect she'll ask in capitals.", "to": "" }
+	n["dais_left_c"] = { "who": "quill", "t": "The cradle on the Wren will be empty. That was cut for us in a garden, Ambassador, by somebody who came up to your knee. Now it's keeping a river on time. I think that they'd approve. They like a thing to be looked after.", "to": "" }
+	n["dais_left_1"] = { "who": "quill", "t": [
 		"The cradle on the Wren will be empty. I'll note that the fifth ambassador gave away the Service's only piece of the puzzle to keep a river on time. I'll note it without comment. The comment is: hm."], "to": "" }
 	n["dais_primed"] = { "who": "quill", "t": [
 		"It keeps a charge. The pulse is holding without the fragment. I estimate decades before it falters again. Two or three Ilu lifetimes. One Korr afternoon.",

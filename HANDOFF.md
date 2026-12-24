@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (no hurry, 1.27.4)
+- Changed: a button pressed over and over no longer answers the screen that comes up in the middle of it (`BREATH`, `_too_soon` and `hush_t` in `main.gd`): a small game's first page, its result, and the page at the end of a chapter. The name of a new place can be skipped with A or B. More lines know what was settled elsewhere; the details are in `game-SPOILERS/`.
+- Tests: 42 suites. `test_control` covers the buttons, `test_first_meeting` the lines.
+- Next: more polish.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (any order, part two, 1.27.3)
 - Changed: later scenes know what earlier ones settled when places are played in an unusual order. The details are in `game-SPOILERS/`; `LEND` in `story_earth.gd` is the one shared condition, and `_load` in `main.gd` brings older saves into line. `NO_SECOND` in `main.gd` lists things that change, which must not use the fixed second look in `second.json`.
 - Tests: 42 suites. `test_first_meeting` covers the odd orders (`_orders`).

@@ -102,6 +102,8 @@ func start(k: String, m) -> void:
 func update(d: float) -> bool:
 	t += d
 	if phase == "intro":
+		if main._too_soon(t):
+			return false
 		if main._just("ok"):
 			main._sfx("ok", -8)
 			phase = "play"

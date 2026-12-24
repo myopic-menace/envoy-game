@@ -30,7 +30,7 @@ static func journal() -> Dictionary:
 		"mx_w": { "cat": "Worlds", "world": "The Meridian Exchange", "title": "The Meridian Exchange", "text": "A Varr station shaped like a star and lit like a jeweller's window. Everything here is for sale and nothing is out of place. The Exchange accepts three instruments: scrip, title, and undertaking." },
 		"mx_p_maris": { "cat": "People", "world": "Varr Meridian", "title": "Auctioneer Maris", "text": "Elderly, grey-crested, exquisite manners, a gavel. Has sold moons. Has never before been offered an ambassador's word as currency, and would rather like to be." },
 		"mx_p_ilve": { "cat": "People", "world": "Varr Meridian", "title": "Clerk Ilve", "text": "A junior clerk of the Exchange, young, anxious, carrying more ledgers than arms. Reads the consignment papers, which nobody else does." },
-		"mx_r_tessera": { "cat": "Records", "world": "The Meridian Exchange", "title": "Tessera", "text": "A world off the lanes: three peaks under a ringed sun. Uninhabited. It was not always. There are terraces there, and waterworks, and gardens in rings, and nobody in any of them. Lot 9 was cut out of the middle of one." },
+		"mx_r_tessera": { "cat": "Records", "world": "The Meridian Exchange", "title": "Tessera", "text": "A world off the lanes: three peaks under a ringed sun. Uninhabited. It was not always. There are terraces there, and waterworks, and gardens in rings, and nobody in any of them. Lot 9 was cut out of the middle of one.", "more": [["tessera_done", "'Uninhabited' was the catalogue's word. Somebody was in."], ["mx_ma_been", "The catalogue has been put right, in ink."]] },
 		"mr_w": { "cat": "Worlds", "world": "Mags' Rest", "title": "Mags' Rest", "text": "An independent station: patched hull plates, mismatched modules, solar sails, strings of lights, tomatoes in ration tins. Poor, proud, warm. Not a world, not a colony, and not on anybody's list." },
 		"mr_p_mags": { "cat": "People", "world": "Mags' Rest", "title": "Old Mags", "text": "Runs the station. Welding goggles on her forehead, a patchwork coat. Wrote to 'any ship', and got an ambassador.", "more": [["mr_r_list", "Has written to the Outreach Service eleven times. Has eleven replies, all the same."]] },
 		"mr_p_flea": { "cat": "People", "world": "Mags' Rest", "title": "Flea", "text": "In charge of the corridor. Sells star charts, genuine, drawn from life, all of them with a treasure on. Carries a toolbox, and is particular about who looks in it." },
@@ -78,7 +78,9 @@ static func nodes() -> Dictionary:
 		{ "t": "Stay aboard.", "to": "" }] }
 	n["cs_helm"] = { "who": "quill", "t": "She asked for the pleasure of your company, Ambassador. I don't think we can leave before she has had it.", "to": "" }
 	n["cs_starmap"] = { "who": "sys", "t": "Concord on the map: a gold ring. Beside it, for the first time on this chart, a small blue star that is not a place. It is a ship. Hers.", "to": "" }
-	n["cs_comms"] = { "who": "sys", "t": "The long-range set. The Service, six days old: 'We understand the Meridian's envoy has asked to meet you. We have no instructions. We have a great deal of curiosity.'", "to": "" }
+	n["cs_comms"] = { "branch": [["earth==withdraw", "cs_comms_w"], ["", "cs_comms_1"]] }
+	n["cs_comms_w"] = { "who": "sys", "t": "The long-range set. Director Okonkwo, six days old: 'I understand that the Meridian's envoy has asked to meet you. There's nobody left here to give you instructions. I find that I'm not worried. I am extremely curious.'", "to": "" }
+	n["cs_comms_1"] = { "who": "sys", "t": "The long-range set. The Service, six days old: 'We understand the Meridian's envoy has asked to meet you. We have no instructions. We have a great deal of curiosity.'", "to": "" }
 	n["cs_qs"] = { "who": "quill", "t": "Yes, Ambassador? I have been entered as 'equipment'. I'm rising above it.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
@@ -153,7 +155,7 @@ static func nodes() -> Dictionary:
 	n["cs_th_h_ok"] = { "who": "thessaly", "bg": "two_envoys", "t": "On Halcyon young Orlo sold nothing, and came home asking what a song would pay in. I have given him a ship and told him to go and find out. It is the first interesting question a factor has asked me in a decade.", "to": "cs_th_2" }
 	n["cs_th_2"] = { "who": "thessaly", "bg": "two_envoys", "t": [
 		"You think we are the villains of your story. We arrive. We price. We buy.",
-		"Consider. We always pay. We never stay. And we have never once told a people what they ought to want. Can your Service say the same?"], "ch": [
+		"Consider. We always pay. We never stay. And we have never once told a people what they ought to want. Can your people say the same?"], "ch": [
 		{ "t": "No. We can't. It's what keeps me awake.", "set": ["th_r+1", "th_honest"], "to": "cs_th_honest" },
 		{ "t": "We go where we are asked.", "to": "cs_th_asked" },
 		{ "t": "You'd have cut down a forest with people in it.", "if": "verdance_done & !verdance==cleared", "set": ["th_accuse"], "to": "cs_th_accuse" },
@@ -195,7 +197,9 @@ static func nodes() -> Dictionary:
 		{ "t": "Step outside, onto the dock.", "to": "!warp:vdock,12,6.8,d" },
 		{ "t": "Stay aboard.", "to": "" }] }
 	n["mx_helm"] = { "who": "quill", "t": "The sale hasn't been held, Ambassador. I don't think they'll begin without you. I am fairly sure that is the point.", "to": "" }
-	n["mx_starmap"] = { "who": "sys", "t": "The Exchange on the map: a blue star. And, far off the lanes, a faint mark the map did not have yesterday. Quill has added it from the catalogue. It has no light on it. It is only a name: Tessera.", "to": "" }
+	n["mx_starmap"] = { "branch": [["tessera_done", "mx_starmap_t"], ["", "mx_starmap_1"]] }
+	n["mx_starmap_t"] = { "who": "sys", "t": "The Exchange on the map: a blue star. And, far off the lanes, a light with a note beside it. Quill has copied in the catalogue's entry for Tessera: 'Uninhabited.' It has been crossed out, once, very neatly. Beside it, in small letters: 'In.'", "to": "" }
+	n["mx_starmap_1"] = { "who": "sys", "t": "The Exchange on the map: a blue star. And, far off the lanes, a faint mark the map did not have yesterday. Quill has added it from the catalogue. It has no light on it. It is only a name: Tessera.", "to": "" }
 	n["mx_comms"] = { "who": "sys", "t": "The long-range set. Noor, twelve days old: 'A CATALOGUE? They're SELLING one? {name}, do not let it go to someone's mantelpiece. I don't care what it costs. ...We haven't got any money, have we. As a species.'", "to": "" }
 	n["mx_qs"] = { "who": "quill", "t": "Ambassador. Three people have asked my price. I said I'd have to ask you. I didn't care for the pause afterwards.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
@@ -264,16 +268,25 @@ static func nodes() -> Dictionary:
 		{ "t": "Open the sale.", "to": "mx_sale_0" },
 		{ "t": "Not yet.", "to": "" }] }
 	n["mx_sale_0"] = { "branch": [["mx_ke | u_met_kesh | exchange_done", "mx_sale_1"], ["", "mx_sale_1n"]] }
-	n["mx_sale_1n"] = { "who": "sys", "t": "The auction room fills without a sound. Forty Varr, seated by rank. Three rows back, a lamp trader called Kesh is sitting with a paddle on his knee. Maris ascends the dais as if it had been built round her.", "to": "mx_sale_2" }
-	n["mx_sale_1"] = { "who": "sys", "t": "The auction room fills without a sound. Forty Varr, seated by rank. Kesh, three rows back, with a paddle. Maris ascends the dais as if it had been built round her.", "to": "mx_sale_2" }
+	n["mx_sale_1n"] = { "who": "sys", "t": "The auction room fills without a sound. Forty Varr, seated by rank. Three rows back, a lamp trader called Kesh is sitting with a paddle on his knee. Maris ascends the dais as if it had been built round her.", "to": "mx_sale_l" }
+	n["mx_sale_1"] = { "who": "sys", "t": "The auction room fills without a sound. Forty Varr, seated by rank. Kesh, three rows back, with a paddle. Maris ascends the dais as if it had been built round her.", "to": "mx_sale_l" }
+	n["mx_sale_l"] = { "branch": [["mx_ma_been", "mx_sale_2b"], ["", "mx_sale_2"]] }
 	n["mx_sale_2"] = { "who": "maris", "t": "Lot 9. Glass, spiral-cut, dark. Luminous on handling. Origin, Tessera. I have four thousand. Five. Five and a half, at the back. The Ambassador?", "ch": [
 		{ "t": "I challenge the lot. No salvage licence.", "if": "mx_irregular", "last": true, "to": "mx_s_impound" },
+		{ "t": "I bid an undertaking. One favour, owed by me.", "last": true, "to": "mx_s_marker" },
+		{ "t": "Before you bid: let me tell you what it is.", "last": true, "to": "mx_s_told" },
+		{ "t": "Say nothing. Let it go.", "last": true, "to": "mx_s_sold" }] }
+	n["mx_sale_2b"] = { "who": "maris", "t": "Lot 9. Glass, spiral-cut, dark. Luminous on handling. Origin, Tessera. Inhabited. ...Yes; I did say inhabited. It is in ink. I have four thousand. Five. Five and a half, at the back. The Ambassador?", "ch": [
+		{ "t": "I challenge the lot. No salvage licence.", "if": "mx_irregular", "last": true, "to": "mx_s_impound_b" },
 		{ "t": "I bid an undertaking. One favour, owed by me.", "last": true, "to": "mx_s_marker" },
 		{ "t": "Before you bid: let me tell you what it is.", "last": true, "to": "mx_s_told" },
 		{ "t": "Say nothing. Let it go.", "last": true, "to": "mx_s_sold" }] }
 	n["mx_s_impound"] = { "who": "maris", "set": ["exchange=impound"], "t": [
 		"...A challenge. On the papers. From a party of standing. I must ask the room's patience; I have not said the next words in forty years and I wish to get them right.",
 		"The lot is impounded. It goes under the Exchange's seal until a rightful claimant appears. From Tessera, I gather, none will. So it will sit, unsold, unowned, in a locked room. Is that what the Ambassador wanted?"], "to": "mx_s_impound2" }
+	n["mx_s_impound_b"] = { "who": "maris", "set": ["exchange=impound"], "t": [
+		"...A challenge. On the papers. From a party of standing. I must ask the room's patience; I have not said the next words in forty years and I wish to get them right.",
+		"The lot is impounded. It goes under the Exchange's seal until a rightful claimant appears. I would once have told you that none could. You have been and met one. So it will sit in a locked room, unsold, and it will wait to be asked for. Is that what the Ambassador wanted?"], "to": "mx_s_impound2" }
 	n["mx_s_impound2"] = { "who": "quill", "t": "Not on a mantelpiece. Not in a ring. And not, I notice, in our pocket. I think that may be the most honest place for it, Ambassador. Nobody has it.", "to": "!end:exchange" }
 	n["mx_s_marker"] = { "who": "maris", "set": ["exchange=marker", "frag_lot", "marker_owed"], "t": [
 		"An undertaking. From an ambassador of Earth. Does the room wish to bid against that? ...I thought not. Nobody here can price it, and my people do not bid against what they cannot price.",
@@ -322,13 +335,15 @@ static func nodes() -> Dictionary:
 		{ "t": "Why not just ask for them?", "if": "!mr_asked", "set": ["mr_asked"], "to": "mr_ma_ask" },
 		{ "t": "Put you on the list. You are a polity. I say so.", "if": "mr_letters", "last": true, "to": "mr_d_legit" },
 		{ "t": "I saw six people, and nothing else.", "last": true, "to": "mr_d_quiet" },
-		{ "t": "It has to be reported. I'm sorry.", "last": true, "to": "mr_d_report" },
+		{ "t": "It has to be reported. I'm sorry.", "if": "!earth==withdraw", "last": true, "to": "mr_d_report" },
+		{ "t": "It has to be reported. I'm sorry.", "if": "earth==withdraw", "last": true, "to": "mr_d_report_w" },
 		{ "t": "I need to think.", "to": "" }] }
 	n["mr_ma_ask"] = { "who": "mags", "t": "Ask. HAH. Go and find Flea, in the corridor, and ask her what she keeps in her toolbox. Then come back and tell me to ask.", "to": "" }
 	n["mr_d_legit"] = { "who": "mags", "set": ["mags=legit"], "t": [
 		"...You can do that? Just say it? Eleven letters, and all it wanted was somebody standing here to say 'that's a place, and people live in it'?",
 		"Then say it in writing, and put your name where I can see it. And put the forty crates on it as the first delivery, back-dated, so your man with the clipboard can stop looking. Flea! Fetch the box. We're a polity. No, I don't know what it means either."], "to": "!end:mags" }
 	n["mr_d_quiet"] = { "who": "mags", "set": ["mags=quiet"], "t": "Then you saw right. Six people. I'll remember it; I've a long memory and a short list of ambassadors. But mind: next time we need medicine, we'll have to steal it again. You've been kind. You haven't changed anything.", "to": "!end:mags" }
+	n["mr_d_report_w"] = { "who": "mags", "set": ["mags=reported"], "t": "Then report it. All of it. And whoever's left at your end to read it, when they ask why somebody would steal bandages, tell them that as well. I'll not have Wynn take it alone; put my name on. Spell it right. M, A, G, S. There isn't any more of it.", "to": "!end:mags" }
 	n["mr_d_report"] = { "who": "mags", "set": ["mags=reported"], "t": "Then report it. All of it. And when your Service asks why somebody would steal bandages, tell them that as well. I'll not have Wynn take it alone; put my name on. Spell it right. M, A, G, S. There isn't any more of it.", "to": "!end:mags" }
 	n["mr_ma_done"] = { "who": "mags", "t": "Still here? There's stew. Otti will have saved you some. She saves everybody some. It's how we know who's missing.", "to": "" }
 	n["emr_tumm"] = { "branch": [["mr_rescued", "mr_tu_after"], ["mr_met_mags", "mr_tu_go"], ["", "mr_tu_1"]] }
@@ -381,7 +396,12 @@ static func nodes() -> Dictionary:
 	n["mr_wy_why"] = { "who": "wynn", "set": ["j:mx_r_tessera"], "t": [
 		"Last run, I went somewhere off the lanes. Three peaks, a sun with a ring. I'd heard there was salvage. There was a city. Terraces. Water still running in the channels. Gardens, planted in circles, weeded. WEEDED. And nobody. Not a bone. Not a shoe.",
 		"In the middle of the biggest garden there was a piece of black glass, set in like a seed. I cut it out. I sold it to the Varr for a reactor coil, and this station has heat because of it.",
-		"And I haven't wanted the stick since. Something there was still looking after the place. I don't know what for."], "to": "" }
+		"And I haven't wanted the stick since. Something there was still looking after the place. I don't know what for."], "to": "mr_wy_l" }
+	n["mr_wy_l"] = { "branch": [["tessera_done & !ro_wyt", "mr_wy_been"], ["", ""]] }
+	n["mr_wy_been"] = { "who": "sys", "t": "Wynn turns the glass round on the bar, a quarter turn at a time. You could tell them. You've been up that street.", "ch": [
+		{ "t": "I've been. There's somebody in.", "set": ["mr_wy_told"], "to": "mr_wy_been2" },
+		{ "t": "Leave it for now.", "to": "" }] }
+	n["mr_wy_been2"] = { "who": "wynn", "t": "...In. All that time I was sawing. ...No. Don't tell me. Not today. If you tell me it was angry I'll not sleep, and if you tell me it wasn't I'll not sleep either. Come back when I can sit still for it. Then I'll ask you.", "to": "" }
 	n["mr_wy_crates"] = { "who": "wynn", "set": ["mr_wy_c"], "t": "That was me. Forty crates off your wheel station, between one manifest and the next. Easiest lift of my life. Nobody there has ever had anything stolen; they don't know what it looks like. If you're reporting it, report me. Mags only said yes.", "to": "" }
 	n["mr_wy_again"] = { "who": "wynn", "t": "I'll fly again. Not yet. When I've stopped hearing the water.", "to": "" }
 	n["emr_bunks"] = { "branch": [["mr_rescued", "mr_bk_b"], ["", "mr_bk_a"]] }
@@ -453,7 +473,9 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 		var o := str(s.get("mags", "quiet"))
 		if o == "legit":
 			title = "A Recognised Polity"
-			c.append(["sys", "It takes one page. 'I, the undersigned, having stood in it, find Mags' Rest to be a place where people live.' The Service has no form for that. It files it under 'worlds', for want of anywhere else.", scene])
+			c.append(["sys", "It takes one page. 'I, the undersigned, having stood in it, find Mags' Rest to be a place where people live.' " + ("What's left of the Service" if s.get("earth", "") == "withdraw" else "The Service") + " has no form for that. It files it under 'worlds', for want of anywhere else.", scene])
+			if s.get("earth", "") == "withdraw":
+				c.append(["sys", "The relief desk turns out to be in another building. The Service was closed. Nobody has told the relief desk, and it has decided not to ask.", scene])
 			c.append(["sys", "The first relief pallet arrives marked in gold. Flea reads the manifest aloud to the whole corridor, including the part number. There is a twelfth letter in her toolbox now. It doesn't say 'regrets'.", scene])
 		elif o == "reported":
 			title = "Reported"
