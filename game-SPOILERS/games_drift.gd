@@ -220,7 +220,7 @@ func _bank(g, c: CanvasItem, side: int) -> void:
 			if q >= stop:
 				break
 			q = minf(stop, q + 14.0)
-		var out := -2.0 if side < 0 else 642.0
+		var out := -20.0 if side < 0 else 660.0
 		for e in [stop, y]:
 			pts.append(Vector2(out, e - cam))
 			uvs.append(Vector2(0.0 if side < 0 else 1.0, (e - base) / 640.0))
@@ -239,7 +239,7 @@ func _bank(g, c: CanvasItem, side: int) -> void:
 
 func _edge(y: float, side: int) -> float:
 	# it opens out as it reaches the sea
-	return mid(y) + side * (HALF + 260.0 * pow(clampf((y - LONG + 170.0) / 130.0, 0.0, 1.0), 2.0))
+	return clampf(mid(y) + side * (HALF + 260.0 * pow(clampf((y - LONG + 170.0) / 130.0, 0.0, 1.0), 2.0)), -10.0, 650.0)
 
 func draw(g, c: CanvasItem) -> void:
 	var main = g.main
@@ -298,7 +298,8 @@ func draw(g, c: CanvasItem) -> void:
 		c.draw_arc(hand, 15.0, 0, TAU, 32, Color(0.05, 0.08, 0.2, 0.7), 5.0, true)
 		c.draw_arc(hand, 15.0, -PI / 2.0, -PI / 2.0 + TAU * full, 32, Color("ffd27a") if wet <= 0.0 else Color(1, 1, 1, 0.8), 2.6, true)
 		c.draw_circle(hand, 2.6, Color("ffd27a"), true, -1.0, true)
-	g._hud(c, "To the sea: %d paces" % ceili(maxf(0.0, LONG - hats[0][0].y) / 25.0), "Your hat: %s" % ["first", "second", "last"][place() - 1])
+	var far := ceili(maxf(0.0, LONG - hats[0][0].y) / 25.0)
+	g._hud(c, "To the sea: %d pace%s" % [far, "" if far == 1 else "s"] if far > 0 else "Out to sea", "Your hat: %s" % ["first", "second", "last"][place() - 1])
 	main._foot(c, main._gtxt("%s: reach   {A}: splash, and push the hats away from you" % g._steer_word()))
 	g._d_bits(c)
 	g._d_said(c, true)
