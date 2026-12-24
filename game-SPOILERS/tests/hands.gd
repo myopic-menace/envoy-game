@@ -364,7 +364,7 @@ func activity() -> void:
 	if shots != "" and frames - mini_t > 150:
 		await shoot("play-" + m.kind)
 	match m.kind:
-		"pilot", "land", "skiff", "shoals", "walk", "dive", "cook":
+		"pilot", "land", "skiff", "shoals", "walk", "dive", "cook", "pack", "catch", "hats", "floor":
 			await hands_steer()
 			await f()
 		"debate", "gdebate", "fdebate":

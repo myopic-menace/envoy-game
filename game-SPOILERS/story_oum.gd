@@ -124,8 +124,19 @@ static func nodes() -> Dictionary:
 	n["u_dab_greet3"] = { "who": "dab", "t": "It means 'I trust you enough to stop watching you.' But you've only got the two...", "to": "u_dab_greet4" }
 	n["u_dab_greet4"] = { "who": "quill", "set": ["j:u_greet"], "t": "Close the left. Close the right. Then I'll dim my lens. Between us we have three. I've been part of worse diplomatic compromises.", "to": "" }
 	n["u_dab_again"] = { "who": "dab", "t": "Keeper Sennah is at the council stones. Straight up the path. Don't forget the eyes!", "to": "" }
-	n["u_dab_proud"] = { "who": "dab", "t": "Everyone's saying the sky person has manners! I taught you that. Tell them I taught you.", "to": "" }
-	n["u_dab_oops"] = { "who": "dab", "t": "You didn't do the eyes, did you. She told everybody you tried to sell her your arm.", "to": "" }
+	n["u_dab_proud"] = { "who": "dab", "t": "Everyone's saying the sky person has manners! I taught you that. Tell them I taught you.", "ch": [
+		{ "t": "Why have you got so many hats?", "if": "!mg_hats & loc==oum", "to": "u_hats_1" },
+		{ "t": "I'll tell them.", "to": "" }] }
+	n["u_hats_1"] = { "who": "dab", "t": "They're not mine! They're everybody's! You can fit a whole person in one. I go under, and then we all run about, and you've got to say which is me. NOBODY ever gets it. Do you want to not get it?", "ch": [
+		{ "t": "I'd love to not get it.", "to": "!mini:hats>u_hats_2" },
+		{ "t": "Not just now.", "to": "" }] }
+	n["u_hats_2"] = { "branch": [["mg_hats>=4", "u_hats_w"], ["", "u_hats_l"]] }
+	n["u_hats_w"] = { "who": "dab", "t": "You're really good at it. Is it because there's only two of them? Do they get the bits that the other one would've had? ...I'm going to try it with one shut.", "to": "u_hats_q" }
+	n["u_hats_l"] = { "who": "dab", "t": "It's all right. Grown-ups can't do it. My parent can't do it, and I'm IN there going 'I'm in here'.", "to": "u_hats_q" }
+	n["u_hats_q"] = { "who": "quill", "t": "One of those hats had nobody in it, Ambassador. I counted the feet. I'm not going to mention it to the Keeper. I only wanted somebody else to know.", "to": "" }
+	n["u_dab_oops"] = { "who": "dab", "t": "You didn't do the eyes, did you. She told everybody you tried to sell her your arm.", "ch": [
+		{ "t": "What are all those hats for?", "if": "!mg_hats & loc==oum", "to": "u_hats_1" },
+		{ "t": "I'll do better.", "to": "" }] }
 	n["u_dab_shore"] = { "who": "dab", "set": ["u_dab_shore"], "t": [
 		"The tide's right out! Did you see? You can get UNDER the Old Shore when it's like this. East, along the water, where the rock goes dark.",
 		"We're not allowed. I go all the time. There's a room. It hums. Don't tell my parent. Don't tell Keeper Sennah. Don't tell anyone, I've told everyone."], "to": "" }

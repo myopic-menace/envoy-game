@@ -194,6 +194,20 @@ static func nodes() -> Dictionary:
 
 
 	n["e_sisi"] = { "branch": [["gift>=2", "sisi_after"], ["gift>=1", "sisi_gift"], ["", "sisi_1"]] }
+	n["sisi_v1"] = { "who": "sys", "set": ["sisi_left"], "t": "Sisi is standing next to your bunk. The hatch was shut. She doesn't seem to have thought that it applied to her.", "to": "sisi_v2" }
+	n["sisi_v2"] = { "who": "sisi", "t": "I knocked! Then I came in. I RAN. You walk so slowly. Is this your whole house? Where's the rest of it?", "ch": [
+		{ "t": "That's all there is.", "to": "sisi_v3a" },
+		{ "t": "Did anybody say you could come in?", "to": "sisi_v3b" }] }
+	n["sisi_v3a"] = { "who": "sisi", "t": "But you're so BIG. Do you fold?", "to": "sisi_v4" }
+	n["sisi_v3b"] = { "who": "sisi", "t": "The floating one did! I said 'Can I come in?' and I came in, and it said 'Good morning'.", "to": "sisi_v3c" }
+	n["sisi_v3c"] = { "who": "quill", "t": "I did say 'Good morning'. I've gone over it since, and I can see how it was taken.", "to": "sisi_v4" }
+	n["sisi_v4"] = { "who": "sisi", "t": "I've looked at everything. The bed's good. The chair goes round. There's a button that goes BEEP, and then the floating one says 'Please'. What does THIS one do?", "ch": [
+		{ "t": "That's the lights.", "to": "sisi_v5a" },
+		{ "t": "That records my reports.", "to": "sisi_v5b" }] }
+	n["sisi_v5a"] = { "who": "sys", "t": "The lights go off. The lights go on. This continues for longer than you would have thought there was any more to learn from it.", "to": "sisi_v6" }
+	n["sisi_v5b"] = { "who": "sys", "t": "She leans right in. 'HELLO. I'm SISI. I'm ONE. The chair goes round.' She lets go of the button. In a few weeks' time it will be on the Director's desk, and it'll be the clearest report that she's had all year.", "to": "sisi_v6" }
+	n["sisi_v6"] = { "who": "sisi", "t": "I've got to go now, I've got the whole rest of the day. It's a good house. It's got no smell, though. I'll bring you one.", "to": "sisi_v7" }
+	n["sisi_v7"] = { "who": "quill", "t": "She's gone off with a teaspoon, Ambassador, and there's a pebble where it was. I believe that we've traded.", "to": "" }
 	n["sisi_1"] = { "who": "sisi", "set": ["j:p_sisi"], "t": [
 		"You're the tall slow one! Are you old? You LOOK old. I'm one. I'm going to be Speaker when I'm eight.",
 		"My best friend is a Korr. He's forty and he's STILL not grown up. He says when he's big he'll show me the top of the mountain. I'll be so old by then. Like six."], "to": "" }
@@ -202,7 +216,20 @@ static func nodes() -> Dictionary:
 		"Wait. Wait there. Take him this. It's my grandmother's bead. She was his friend first. She died when I was little. Last spring.",
 		"Tell him it's for his string. Tell him I said he has to come and get the next one himself."], "to": "" }
 	n["sisi_after"] = { "who": "sisi", "t": "Did you give him the bead? Did he do the thing where he goes quiet for ages? That means he likes it.", "to": "" }
-	n["e_sell_a"] = { "who": "ilu", "t": "Fish! Fresh this morning. That one's from yesterday, I sell it as an antique. You want a flood cake? No flood in it. It's just the name now.", "to": "" }
+	n["e_sell_a"] = { "branch": [["loc==sedge & !mg_catch", "sell_a0"], ["loc==sedge & sell_a_told", "sell_a_again"], ["", "sell_a"]] }
+	n["sell_a0"] = { "who": "ilu", "t": "Fish! Fresh this morning. That one's from yesterday, I sell it as an antique. You've got two hands. Are you using them?", "ch": [
+		{ "t": "Not just now. What do you need?", "to": "sell_a1" },
+		{ "t": "I'm afraid so.", "to": "sell_a" }] }
+	n["sell_a1"] = { "who": "ilu", "t": "Hold this basket. That's my boat, there, and she's full, and I've got until the sun's over the pole. I'll throw. You catch. If it's got claws, that's Pinch, she's not for sale.", "ch": [
+		{ "t": "Ready.", "to": "!mini:catch>sell_a2" },
+		{ "t": "Perhaps later.", "to": "" }] }
+	n["sell_a2"] = { "branch": [["mg_catch>=80", "sell_a_w"], ["mg_catch>=45", "sell_a_m"], ["", "sell_a_l"]] }
+	n["sell_a_w"] = { "who": "ilu", "set": ["sell_a_told"], "t": "The whole boat! I've never sold a whole boat before breakfast. What do I do NOW? I've got the entire rest of the day. I'm going to sit down. I've always wondered about it.", "to": "sell_a_q" }
+	n["sell_a_m"] = { "who": "ilu", "set": ["sell_a_told"], "t": "Good hands! Wet, but good. My mother caught for me, and I caught for her mother. You're the first who's been taller than the boat.", "to": "sell_a_q" }
+	n["sell_a_l"] = { "who": "ilu", "set": ["sell_a_told"], "t": "Some for the basket and some for the river. That's only fair, it's the river's boat as well. Come back tomorrow! No? Come back in a bit, then!", "to": "sell_a_q" }
+	n["sell_a_q"] = { "who": "quill", "t": "You've a fish in your pocket, Ambassador. I'd have said so sooner, but it seemed settled.", "to": "" }
+	n["sell_a_again"] = { "who": "ilu", "t": "My catcher! Look, everybody, it's my catcher! ...They're not looking. They've got fish to sell. You want a flood cake? Free. No flood in it. It's just the name now.", "to": "" }
+	n["sell_a"] = { "who": "ilu", "t": "Fish! Fresh this morning. That one's from yesterday, I sell it as an antique. You want a flood cake? No flood in it. It's just the name now.", "to": "" }
 	n["e_sell_b"] = { "who": "ilu2", "t": "Is it true your people live eighty floods? EIGHTY? What do you do with it all?", "ch": [
 		{ "t": "Mostly we put things off.", "to": "sell_b1" },
 		{ "t": "We're still working that out.", "to": "sell_b2" }] }

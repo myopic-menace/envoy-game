@@ -20,6 +20,14 @@ func want(m) -> Array:
 			return float_about(m)
 		"cook":
 			return cook(m.cook)
+		"pack":
+			return pack(m.part)
+		"catch":
+			return basket(m.part)
+		"hats":
+			return hats(m.part)
+		"floor":
+			return hop(m.part)
 	return [Vector2.ZERO, false, false, ""]
 
 func _circle(rate: float) -> Vector2:
@@ -145,3 +153,72 @@ func cook(k) -> Array:
 				air += f[1]
 			return [Vector2.ZERO, k.amount + air < 0.72 - lag * 0.3 + err * 0.3, false, ""]
 	return still
+
+# One way of getting everything into the locker: thing -> [corner, turns].
+const PACK := { 0: [Vector2i(0, 0), 0], 5: [Vector2i(4, 0), 0], 1: [Vector2i(0, 1), 0], 4: [Vector2i(2, 1), 0], 3: [Vector2i(2, 2), 0], 2: [Vector2i(0, 3), 0], 6: [Vector2i(4, 2), 0], 7: [Vector2i(4, 3), 0], 8: [Vector2i(5, 4), 0] }
+
+func pack(p) -> Array:
+	if p.hand < 0:
+		return [Vector2.ZERO, false, false, ""]
+	var to: Array = PACK[p.hand]
+	if p.turns != to[1]:
+		return [Vector2.ZERO, false, false, "journal"]
+	var off: Vector2i = to[0] - p.corner
+	if off.x != 0:
+		return [Vector2.ZERO, false, false, "right" if off.x > 0 else "left"]
+	if off.y != 0:
+		return [Vector2.ZERO, false, false, "down" if off.y > 0 else "up"]
+	return [Vector2.ZERO, false, false, "ok"]
+
+func basket(p) -> Array:
+	var first = null
+	var claws = null
+	for q in p.air:
+		var due: float = (1.0 - q[3]) * q[4]
+		if q[0] == "crab":
+			if due < 0.7:
+				claws = q[2].x
+		elif first == null or due < first[1]:
+			first = [q[2].x, due]
+	var to: float = first[0] if first != null else p.x
+	if claws != null and absf(claws - to) < 50.0:
+		to = claws + (60.0 if to >= claws else -60.0)
+	var off: float = to - p.x - p.vx * (lag + 0.08)
+	return [Vector2(clampf(off / 30.0, -1.0, 1.0), 0.0) if absf(off) > 8.0 else Vector2.ZERO, false, false, ""]
+
+var blink := 0.0 # how often the eyes lose what they're following
+
+# Follows the hat, and loses it now and then.
+var eye := -1
+var swaps := -1
+func hats(p) -> Array:
+	if p.state == "show":
+		eye = p.dab
+	elif p.state == "mix" and p.left != swaps:
+		swaps = p.left
+		if randf() < blink * p.round:
+			eye = p.spots[p.swap[randi() % 2]]
+	elif p.state == "pick" and p.at > 0.25 + lag:
+		var at: int = p.spots.find(eye)
+		return [Vector2.ZERO, false, false, "ok" if p.sel == at else ("right" if at > p.sel else "left")]
+	return [Vector2.ZERO, false, false, ""]
+
+const WAYS := { "left": Vector2i(-1, 0), "right": Vector2i(1, 0), "up": Vector2i(0, -1), "down": Vector2i(0, 1) }
+func hop(p) -> Array:
+	var still := [Vector2.ZERO, false, false, ""]
+	if p.hop < 1.0 or p.over > 0.0:
+		return still
+	var best := ""
+	var how := 99.0
+	var bad: Array = p.warm if p.beat > 0.12 else []
+	if not p.warm.has(p.me) or p.beat < 0.12:
+		how = absf(p.chalk.x - p.me.x) + absf(p.chalk.y - p.me.y)
+	for w in WAYS:
+		var q: Vector2i = p.me + WAYS[w]
+		if q.x < 0 or q.y < 0 or q.x >= p.W or q.y >= p.H or bad.has(q) or p.hot.has(q):
+			continue
+		var far := absf(p.chalk.x - q.x) + absf(p.chalk.y - q.y)
+		if far < how:
+			how = far
+			best = w
+	return [Vector2.ZERO, false, false, best]

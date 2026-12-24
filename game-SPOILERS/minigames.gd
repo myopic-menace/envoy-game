@@ -6,6 +6,12 @@ const Story = preload("res://story.gd")
 const Cook = preload("res://games_cook.gd")
 const Race = preload("res://games_race.gd")
 const Fix = preload("res://games_fix.gd")
+# Games that keep themselves to themselves: each has begin, update and draw.
+const PARTS := {
+	"pack": preload("res://games_pack.gd"), "catch": preload("res://games_catch.gd"),
+	"hats": preload("res://games_hats.gd"), "floor": preload("res://games_floor.gd"),
+}
+var part = null
 
 var main
 var kind := ""
@@ -38,6 +44,10 @@ const INTRO := {
 	"dive": ["The descent", "Three of Quillon's recorders hang on lines in the kelp. Read each one, then return to the bell.\n\n{steer}: suit jets (uses air).\nHold {brake}: brake (uses more).\n{A} at a recorder: see to it. Each one needs something different.\n\nThe big bubbles are good air. Swim through them."],
 	"cook": ["The Great Pot", "Six steps to a stew, and each one is a different thing to do. It says what at the top.\n\nIt only takes {A} and {steer}. There's time. A step that goes wrong is still stew.\n\nOdo gets louder. Do not look at Odo."],
 	"skiff": ["The Canyon Run", "Three gates, and the third is the line. First one down wins.\n\n{steer} left and right: steer. You keep drifting.\n{steer} up: lean into it. Down: ease off.\nHold {A}: brake hard.\n\nThe pale streaks are wind: get into them. Go through a gate too fast and you'll be wearing it. The rocks do not move for anyone."],
+	"pack": ["The locker", "Nine things that people have given you, and one locker.\n\n{steer}: move what you're holding.\n{X}: turn it round. {A}: put it there, or pick it up again.\n{L1} and {R1}: hold something else.\n\nPut one thing down on top of another and they'll change places. It does all go in. Quill has done the sum."],
+	"catch": ["Hold the basket", "She's got a boat full of fish and a very short morning. She throws them. You catch them.\n\n{steer} left and right: run.\n\nThe rings on the boards show where the next one's coming down. If it has claws, let it go by. If it's her lunch, don't."],
+	"hats": ["Where's Dab?", "Dab goes under a hat, and then all the hats run about.\n\nKeep your eye on the right one. Two eyes, if two is all you've got.\n\n{steer} left and right: choose. {A}: lift it.\n\nFive rounds. They get quicker. So do the feet."],
+	"floor": ["The floor is lava", "You know this one. In Anvil the floor's only warm, but they've never let that stop them.\n\n{steer}: hop.\n\nWhen a square starts to glow, get off it. Pick up the chalk while you're there. Twelve pieces, or until the bell goes.\n\nPell's never been caught. Hopping where Pell hops isn't cheating."],
 	"tumble": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nThere's a trick to it, and Vesh knows it. Watch what he says when he's pleased.\n\nLeft and right: how many. {A}: take them."],
 	"tumblep": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nThere's a trick to it, and Tik has had sixty years to learn it. Listen to the grumbling.\n\nLeft and right: how many. {A}: take them."],
 	"gdebate": ["The Speaking", "The motion: 'The canyon wall is unregistered ground, and may be claimed.'\nFactor Vesh speaks for. You speak against.\n\nAnswer what he actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
@@ -74,7 +84,11 @@ func start(k: String, m) -> void:
 	said_gap = 0.0
 	bits = []
 	flash = 0.0
-	call("_s_" + k)
+	part = PARTS[k].new() if PARTS.has(k) else null
+	if part != null:
+		part.begin(self)
+	else:
+		call("_s_" + k)
 
 func update(d: float) -> bool:
 	t += d
@@ -95,7 +109,10 @@ func update(d: float) -> bool:
 	if _can_skip() and main._just("hint"):
 		_skip()
 		return true
-	call("_u_" + kind, d)
+	if part != null:
+		part.update(self, d)
+	else:
+		call("_u_" + kind, d)
 	if done and points < 0:
 		points = result
 	return done
@@ -207,7 +224,13 @@ func _skip() -> void:
 			result = 3
 		"debate", "fdebate":
 			result = maxi(result, 3)
-		"waltz", "march", "slowair", "carry", "darts", "tray":
+		"pack":
+			result = 6
+		"hats":
+			result = 3
+		"floor":
+			result = 6
+		"waltz", "march", "slowair", "carry", "darts", "tray", "catch":
 			result = 60
 		_:
 			result = maxi(result, 2)
@@ -229,7 +252,7 @@ func _intro_text() -> String:
 	var steer := "Arrow keys" if main.kb_mode else "Left stick"
 	# Esc cancels menus via _just(), but held braking reads the back action.
 	var brake: String = "X" if main.kb_mode else main._gl("B")
-	return main._gtxt(str(INTRO[_intro_id()][1]).replace("{steer}", steer).replace("{brake}", brake))
+	return main._gtxt(str(INTRO[_intro_id()][1]).replace("{steer}", steer).replace("{brake}", brake).replace("{X}", main._gl("X")).replace("{L1}", main._gl("L1")).replace("{R1}", main._gl("R1")))
 
 # With Large Text on, the biggest size up to three more than usual at which the
 # words still fit in the room there is for them.
@@ -242,7 +265,10 @@ func _size(s: String, w: float, h: float, base: int) -> int:
 	return base
 
 func draw(c: CanvasItem) -> void:
-	call("_d_" + kind, c)
+	if part != null:
+		part.draw(self, c)
+	else:
+		call("_d_" + kind, c)
 	if phase == "intro":
 		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.08, 0.16, 0.72))
 		var words := _intro_text()

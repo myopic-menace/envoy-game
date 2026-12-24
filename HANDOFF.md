@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (four new small games, 1.22.0)
+- Changed: four new optional small games, in the stretches of the story with the least to play. Each is one file (`games_pack.gd`, `games_catch.gd`, `games_hats.gd`, `games_floor.gd`) with `begin`, `update` and `draw`, listed in `PARTS` in `minigames.gd`; a new one needs a line there, in `INTRO`, in `_skip`, and in `story_den.gd`. Their pictures are `hd/spr/fun_*.png`, made by the script in `art/results/small-games-SPOILERS/`.
+- Tests: 32 suites, random players, and older saves played to the end. `small_player.gd` can play the new ones.
+- Next: an audit of the whole game from several sides (first half hour, menus, places, breaking it on purpose, sound, words).
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (small games and five saves, 1.21.0)
 - Changed: Everett asked for the small games to be more fun, and for five saves. New files beside `minigames.gd`: `games_cook.gd`, `games_race.gd` and `games_fix.gd`. In `minigames.gd`, `say` lets somebody comment during a game and `burst` throws a few sparks. `SLOTS` in `main.gd` is 5; saves 1 to 3 are the same files as before.
 - Tests: 32 suites, one of them new (`test_small`), and older saves played to the end. `tests/small_games.gd` plays each game many times with slow hands, to see how hard it is; `tests/small_player.gd` is the player, and `hands.gd` uses it too.

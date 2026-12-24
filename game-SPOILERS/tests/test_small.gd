@@ -16,7 +16,7 @@ func _ready() -> void:
 	_t.call_deferred()
 
 func let_go() -> void:
-	for a in ["left", "right", "up", "down", "ok", "back"]:
+	for a in ["left", "right", "up", "down", "ok", "back", "journal"]:
 		Input.action_release(a)
 
 # Plays one through. Hands that take a fifth of a second to do as they're told.
@@ -57,7 +57,7 @@ func play(k: String, relaxed := false) -> Dictionary:
 	return { "done": m.done, "result": m.result, "said": said.keys(), "points": m.points }
 
 func _t() -> void:
-	var need := { "pilot": 1, "land": 1, "shoals": 30, "skiff": 25, "walk": 1, "dive": 1, "cook": 3 }
+	var need := { "pilot": 1, "land": 1, "shoals": 30, "skiff": 25, "walk": 1, "dive": 1, "cook": 3, "pack": 8, "catch": 60, "hats": 5, "floor": 6 }
 	for k in need:
 		for relaxed in [false, true]:
 			var r := await play(k, relaxed)
