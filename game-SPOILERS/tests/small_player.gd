@@ -251,7 +251,7 @@ func slide(b, relaxed: bool) -> Array:
 	var each := clampi(int(round(float(need) / b.left / 2.0)) * 2, 0, 10)
 	if b.left == 1:
 		each = clampi(need, 0, 10)
-	var to := 250.0
+	var to := 285.0 # short of the numbers, and well clear of a push too small to count
 	for z in b.ZONES:
 		if z[2] == each:
 			to = (z[0] + z[1]) / 2.0
