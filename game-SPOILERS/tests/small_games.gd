@@ -27,7 +27,7 @@ func _run() -> void:
 	g.set_process(false)
 	var env := func(k: String, other: String) -> String: return OS.get_environment(k) if OS.has_environment(k) else other
 	var lag := float(env.call("ENVOY_SMALL_LAG", "0.2"))
-	for k in env.call("ENVOY_SMALL", "pilot,land,shoals,skiff,walk,dive,cook").split(","):
+	for k in env.call("ENVOY_SMALL", "pilot,land,shoals,skiff,walk,dive,cook,pack,catch,hats,floor").split(","):
 		for relaxed in [false, true]:
 			g._new_state()
 			g.cfg["diff"] = 1 if relaxed else 0

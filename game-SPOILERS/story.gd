@@ -126,6 +126,8 @@ static func fmt(t: String, s: Dictionary) -> String:
 		t = t.replace("{line}", "'" + str(Wren.LINES.get(str(s.get("sup_line", "")), "")) + "'")
 	if t.begins_with("{slate:"):
 		return Den.slate(s, t.substr(7).trim_suffix("}"))
+	if t.find("{pack_note}") >= 0:
+		t = t.replace("{pack_note}", " There's a second locker, next to it. The notice on the door says 'DO NOT', in very neat capitals." if int(s.get("mg_pack", 0)) >= 9 else "")
 	return t.replace("{home}", HOME.get(str(s.get("origin", "earth")), "Earth")).replace("{name}", str(s.get("name", "Ev")))
 
 static func missions() -> Dictionary:
@@ -691,7 +693,7 @@ static func nodes() -> Dictionary:
 	n["qs_adv_f"] = { "who": "quill", "t": "You swore to leave them freer. Be sure it's their idea of free, and not yours in their clothes. I mention it once. I'll mention it again.", "to": "" }
 	n["e_bunk"] = { "branch": [["loc==oum", "u_bunk"], ["", "bunk_home"]] }
 	n["bunk_home"] = { "who": "sys", "t": "A narrow bunk, already made. Somebody has left a folded blanket on it, the Service grey, and tucked into the fold is a mango from the refectory.", "to": "" }
-	n["e_locker"] = { "who": "sys", "t": "Your field suit hangs in the locker: for the worlds where the air won't have you.", "ch": [
+	n["e_locker"] = { "who": "sys", "t": "Your field suit hangs in the locker: for the worlds where the air won't have you.{pack_note}", "ch": [
 		{ "t": "Change outfit.", "to": "!creator" },
 		{ "t": "Close the locker.", "to": "" }] }
 	n["e_shipbooks"] = { "who": "sys", "t": "A shelf the last ambassador left full. Poetry, a manual on river engineering with furious notes in the margins, and a children's book in a script you can't read. Yet.", "to": "" }
@@ -724,11 +726,19 @@ static func nodes() -> Dictionary:
 	n["hatch_ask"] = { "who": "sys", "t": "The boarding hatch. The landing field is just below.", "ch": [
 		{ "t": "Step outside.", "to": "!warp:campus,53,57.3,d" },
 		{ "t": "Stay aboard.", "to": "" }] }
-	n["e_helm"] = { "branch": [["loc==sedge", "helm_sedge"], ["loc==oum", "u_helm"], ["loc==kiln", "k_helm"], ["loc==halcyon", "h_helm"], ["loc==gala", "g_helm"], ["loc==verdance", "vd_helm"], ["loc==tycho", "ty_helm"], ["loc==quiet", "qm_helm"], ["loc==brink", "bk_helm"], ["loc==ember", "em_helm"], ["loc==concord", "cs_helm"], ["loc==exchange", "mx_helm"], ["loc==mags", "mr_helm"], ["loc==earth", "ea_helm"], ["loc==tessera", "tz_helm"], ["loc==went", "wn_helm"], ["loc==reach", "rc_helm"], ["loc==weekend", "wd_helm"], ["loc==clinker", "ck_helm"], ["loc==r_sedge", "rv_helm"], ["loc==r_oum", "rv_helm"], ["loc==r_kiln", "rv_helm"], ["loc==r_halcyon", "rv_helm"], ["loc==r_gala", "rv_helm"], ["loc==r_verdance", "rv_helm"], ["loc==r_weekend", "rv_helm"], ["loc==r_clinker", "rv_helm"], ["loc==r_went", "rv_helm"], ["loc==r_reach", "rv_helm"], ["loc==r_tycho", "rv_helm"], ["loc==r_brink", "rv_helm"], ["loc==r_ember", "rv_helm"], ["loc==r_quiet", "rv_helm"], ["loc==r_mags", "rv_helm"], ["loc==r_exchange", "rv_helm"], ["loc==r_concord", "rv_helm"], ["launched", "helm_flying"], ["!on_ship", "helm_early"], ["", "helm_1"]] }
+	n["e_helm"] = { "branch": [["loc==sedge", "helm_sedge"], ["loc==oum", "u_helm"], ["loc==kiln", "k_helm"], ["loc==halcyon", "h_helm"], ["loc==gala", "g_helm"], ["loc==verdance", "vd_helm"], ["loc==tycho", "ty_helm"], ["loc==quiet", "qm_helm"], ["loc==brink", "bk_helm"], ["loc==ember", "em_helm"], ["loc==concord", "cs_helm"], ["loc==exchange", "mx_helm"], ["loc==mags", "mr_helm"], ["loc==earth", "ea_helm"], ["loc==tessera", "tz_helm"], ["loc==went", "wn_helm"], ["loc==reach", "rc_helm"], ["loc==weekend", "wd_helm"], ["loc==clinker", "ck_helm"], ["loc==r_sedge", "rv_helm"], ["loc==r_oum", "rv_helm"], ["loc==r_kiln", "rv_helm"], ["loc==r_halcyon", "rv_helm"], ["loc==r_gala", "rv_helm"], ["loc==r_verdance", "rv_helm"], ["loc==r_weekend", "rv_helm"], ["loc==r_clinker", "rv_helm"], ["loc==r_went", "rv_helm"], ["loc==r_reach", "rv_helm"], ["loc==r_tycho", "rv_helm"], ["loc==r_brink", "rv_helm"], ["loc==r_ember", "rv_helm"], ["loc==r_quiet", "rv_helm"], ["loc==r_mags", "rv_helm"], ["loc==r_exchange", "rv_helm"], ["loc==r_concord", "rv_helm"], ["launched", "helm_flying"], ["!on_ship", "helm_early"], ["!pack_seen", "helm_pk"], ["", "helm_1"]] }
+	n["helm_pk"] = { "who": "quill", "set": ["pack_seen"], "t": "One small matter, Ambassador, before we go. There's luggage. It's all over the floor of your cabin. I've counted nine things, and every one of them's a present, and there's only the one locker.", "ch": [
+		{ "t": "Let's get it packed.", "to": "!mini:pack>helm_pk_a" },
+		{ "t": "We can climb over it.", "to": "helm_pk_no" }] }
+	n["helm_pk_no"] = { "who": "quill", "t": "Then I'll put it in the hold, and we'll never see any of it again until we need the space. It's how the last ambassador did it. I still don't know what's in there.", "to": "helm_1" }
+	n["helm_pk_a"] = { "branch": [["mg_pack>=9", "helm_pk_w"], ["", "helm_pk_l"]] }
+	n["helm_pk_w"] = { "who": "quill", "t": "It shut. I've been aboard for four ambassadors, and I've never heard that click before. I'd like to put a notice on the door, if I may. I had thought of 'DO NOT'.", "to": "helm_1" }
+	n["helm_pk_l"] = { "who": "quill", "t": "The locker's shut, and the hold has the rest. I think that's fair. I've put my own things in there, too. I've got a cloth.", "to": "helm_1" }
 	n["helm_flying"] = { "who": "quill", "t": "We're under way, Ambassador. The star map is to port of the helm. Nothing happens until you choose.", "to": "" }
 	n["helm_early"] = { "who": "sys", "t": "The helm. It can wait until you've said hello to your crew.", "to": "" }
 	n["helm_1"] = { "who": "sys", "t": "The pilot's seat fits as if it has been waiting. Through the forward screens: the landing field, the lake, the Hall, and a small crowd that will not go home until you've gone.", "ch": [
 		{ "t": "Take her up.", "to": "helm_2" },
+		{ "t": "Pack the locker first.", "if": "!mg_pack", "to": "!mini:pack>helm_pk_a" },
 		{ "t": "Not yet. One more look around.", "to": "" }] }
 	n["helm_2"] = { "who": "quill", "set": ["md:launch"], "t": "Drive is warm. Field is clear. Bex is waving with both arms, which is either goodbye or a warning; I've chosen to read it as goodbye.", "to": "!end" }
 	n.merge(Sedge.nodes())

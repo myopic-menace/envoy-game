@@ -180,9 +180,19 @@ static func nodes() -> Dictionary:
 		"I asked Tutor why the top of the map's empty and she said there's nothing to draw. But if people lived there, there were houses. You can draw a house that isn't there any more. I do it all the time."], "to": "k_pell_2" }
 	n["k_pell_2"] = { "who": "pell", "t": "I found a thing in the canal. By the bridge, where it's shallow and cool. Tutor says it's a toy. It's not a toy. It's got writing that isn't writing. Do you want it? You're a finder. You found US.", "ch": [
 		{ "t": "I'll look after it.", "set": ["k_bead", "j:k_a_bead", "m:k_m_pell"], "to": "k_pell_3" },
-		{ "t": "You keep it safe.", "to": "" }] }
+		{ "t": "You keep it safe.", "to": "" },
+		{ "t": "What's the chalk for?", "if": "!mg_floor & loc==kiln", "to": "k_floor_1" }] }
 	n["k_pell_3"] = { "who": "pell", "t": "If you find out whose it is, tell them I didn't steal it. It was just there. Things are just there, sometimes, and nobody says why.", "to": "" }
-	n["k_pell_after"] = { "who": "pell", "t": "If the highland people chose to go, why did they leave their beds? Our book has a picture. There are beds in it. You don't leave your bed. I asked. Tutor went quiet for a really long time.", "to": "" }
+	n["k_pell_after"] = { "who": "pell", "t": "If the highland people chose to go, why did they leave their beds? Our book has a picture. There are beds in it. You don't leave your bed. I asked. Tutor went quiet for a really long time.", "ch": [
+		{ "t": "What's the chalk for?", "if": "!mg_floor & loc==kiln", "to": "k_floor_1" },
+		{ "t": "I'd have asked too.", "to": "" }] }
+	n["k_floor_1"] = { "who": "pell", "t": "It's for the yard. You throw it down, and then the floor's lava, and you've got to get it back. The floor IS lava, if you go down far enough. That's why it's a good game. Do they have it where you're from?", "ch": [
+		{ "t": "We do. Ours is a carpet.", "to": "!mini:floor>k_floor_2" },
+		{ "t": "Another time.", "to": "" }] }
+	n["k_floor_2"] = { "branch": [["mg_floor>=12", "k_floor_w"], ["", "k_floor_l"]] }
+	n["k_floor_w"] = { "who": "pell", "t": "You got ALL of it! Tutor gives us two sticks a season and I've lost nine. Here. That one's yours. It's not a very good bit. It's a good bit if you hold it like this.", "to": "k_floor_q" }
+	n["k_floor_l"] = { "who": "pell", "t": "You left some. It's all right, that's where the next game starts. Your feet are really big. Did anybody ever tell you? I thought somebody should.", "to": "k_floor_q" }
+	n["k_floor_q"] = { "who": "quill", "t": "I float, Ambassador. I've been waiting for you to notice, since roughly the second hop. I would have been insufferable at it.", "to": "" }
 	n["ek_map"] = { "who": "sys", "set": ["k_saw_map"], "t": "The wall map of the Concord. Anvil, the canals, the lowland towns, the passes, all drawn with love. North of the city the parchment is simply bare. Not labelled 'empty'. Not labelled at all.", "to": "" }
 	n["ek_books"] = { "who": "sys", "t": "A shelf of identical history books, forty of them, one per desk. Chapter nine: 'The Year of the Flow.' It is two pages long. Chapter eight, on canal law, is thirty.", "to": "" }
 	n["ek_drawings"] = { "who": "sys", "t": "Children's drawings. A mountain, a crystal, a creature that may be a goat. Tucked behind the goat, signed PELL in large letters, is another. It shows a row of houses with nobody in them and a big question mark in the sky.", "to": "" }

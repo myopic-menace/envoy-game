@@ -25,11 +25,15 @@ const GAMES := {
 	"walk": ["Hull repair", "QUILL", 40, "%d left in the tank"],
 	"dive": ["The descent", "QUILLON", 40, "%d left in the tank"],
 	"cook": ["The Great Pot", "ODO", 5, "%d of 6"],
+	"pack": ["The locker", "BEX", 210, "%d seconds", 300],
+	"hats": ["Where's Dab?", "DAB'S PARENT", 5, "%d of 5"],
+	"catch": ["Hold the basket", "SISI", 85, "%d in the hundred"],
+	"floor": ["The floor is lava", "PELL", 12, "%d pieces"],
 }
 const SLATES := {
-	"table": ["At the table", ["tumble", "tray", "darts", "carry", "radio"]],
+	"table": ["At the table", ["tumble", "tray", "darts", "carry", "radio", "pack", "hats"]],
 	"band": ["With the band", ["waltz", "march", "slowair", "hum"]],
-	"out": ["Out of doors", ["skiff", "shoals", "walk", "dive", "cook"]],
+	"out": ["Out of doors", ["skiff", "shoals", "walk", "dive", "cook", "catch", "floor"]],
 }
 
 # The story has two ways into some of these. They are the same game.
@@ -56,6 +60,10 @@ static func remember(s: Dictionary) -> void:
 	for k in GAMES:
 		if s.has("mg_" + k) or (k == "tumble" and s.has("mg_tumblep")):
 			s["pl_" + k] = true
+	# The locker, the basket, the hats and the chalk came along later than some journeys did.
+	for q in [["pack", "launched"], ["catch", "sedge"], ["hats", "oum"], ["floor", "kiln"]]:
+		if s.get(q[1], false):
+			s["pl_" + q[0]] = true
 
 # Where a game that was played here goes when it's over.
 static func after(s: Dictionary, kind: String, points: int) -> String:
@@ -136,6 +144,18 @@ static func nodes() -> Dictionary:
 	_say(n, "darts", "dolores", "You've beaten PETROV? Nobody's ever beaten Petrov! He's never even been in the ROOM! HA! I'm ringing the bell! ...We've not got a bell! I'm hitting the HOPPER!",
 		"That's Petrov beaten twice. I've written to him at Concord to break the news. He has replied that he doesn't play darts. I thought that it was very dignified.",
 		"The wall has been extremely good about it.")
+	_say(n, "pack", "bex", "Quill sent me the time. I've read it to the whole workshop, and then I went and tried it again with my own sock drawer. You've got a gift, Ambassador. It's not a USEFUL gift. But it's a gift.",
+		"All in, and the door shut. I timed the door as well. It resisted for less long than usual.",
+		"Bex does the umbrella first, Ambassador. I've seen her. She doesn't look at it. She just knows.")
+	_say(n, "hats", "dabp", "Five. FIVE. I've lived in the same house as that child for years, and I've never once had five. Which hat do you look at? No. Don't tell me. I'd have to start winning.",
+		"Five out of five. I do the hats myself, Ambassador, with five saucers. I'd like it known that I tried very hard.",
+		"I ought to say that it's five saucers and a sugar lump. If you listen for the lump, you'll do rather better.")
+	_say(n, "catch", "sisi", "You beat me? You BEAT me? But you're so SLOW! Do it again! Do it when I'm watching! I'm always watching!",
+		"Hardly a fish on the floor. I say 'fish'. I've been throwing you rolled-up socks. I thought that you'd rather not know.",
+		"The rings on the floor are the thing, Ambassador. Look at the ring, and leave the fish to look after itself.")
+	_say(n, "floor", "pell", "TWELVE? I told everybody. Nobody believed me, so I drew it. You're the one with the big feet. I've put it on the wall, by the door.",
+		"All twelve. I turned the deck heating up, for the atmosphere. I've turned it down again now. It was a poor idea.",
+		"It's the seams that light up first. If you wait for the square, you've waited too long.")
 	_say(n, "carry", "quill", "I haven't told anybody, Ambassador. One doesn't, there. But next time that they're in range, I'm going to leave a full cup on the sill, very level, where it might be noticed.",
 		"Not a drop. I had a cloth ready. I've put it away again, where you couldn't see me do it.",
 		"The floor's known worse. It's known stew.")
