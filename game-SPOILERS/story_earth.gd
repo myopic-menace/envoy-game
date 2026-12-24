@@ -129,7 +129,7 @@ static func nodes() -> Dictionary:
 
 	n["ea_go"] = { "who": "quill", "t": [
 		"Earth. Nineteen days. The Assembly has been recalled a season early. One motion to send fifty of you. One to send none. They want the only ambassador they have to stand in the middle and be asked.",
-		"I should say this plainly. When they vote, the year is over. Any light still pulsing on this map will be answered by somebody else. Or by nobody."], "ch": [
+		"I should say this plainly. When they vote, the year is over. Any light still pulsing on this map will stay lit, and we can go to it afterwards. But they'll judge you on what's in the log by then, and not on what you were about to do."], "ch": [
 		{ "t": "Set the course for home.", "to": "ea_go2" },
 		{ "t": "Not yet. There are lights still pulsing.", "to": "" }] }
 	n["ea_go2"] = { "who": "sys", "bg": "homecoming", "set": ["loc=earth", "tally:earth", "j:ea_w", "m:ea_m", "mus:earth"], "t": [
@@ -285,9 +285,14 @@ static func nodes() -> Dictionary:
 		{ "t": "I go. It's their world.", "set": ["ea_creed=guest"], "to": "ea_q3_guest" },
 		{ "t": "I stay until the harm is past. Then I go.", "set": ["ea_creed=guardian"], "to": "ea_q3_guard" },
 		{ "t": "I go. I leave the door open, and I tell them so.", "set": ["ea_creed=bridge"], "to": "ea_q3_bridge" }] }
-	n["ea_q3_guest"] = { "who": "ok", "t": "Twenty years, Proctor. I shall be unbearable at dinner.", "to": "ea_hear_end" }
-	n["ea_q3_guard"] = { "who": "hale", "t": "Thank you. I lost a city by being patient about a dam. I have never been certain where the line was. Now there are two of us.", "to": "ea_hear_end" }
-	n["ea_q3_bridge"] = { "who": "ok", "t": "...Neither of us thought of that. In twenty years. Write it down, Assessor. Not in the record. On the wall.", "to": "ea_hear_end" }
+	n["ea_q3_guest"] = { "who": "ok", "t": "Twenty years, Proctor. I shall be unbearable at dinner.", "to": "ea_q3_then" }
+	n["ea_q3_guard"] = { "who": "hale", "t": "Thank you. I lost a city by being patient about a dam. I have never been certain where the line was. Now there are two of us.", "to": "ea_q3_then" }
+	n["ea_q3_bridge"] = { "who": "ok", "t": "...Neither of us thought of that. In twenty years. Write it down, Assessor. Not in the record. On the wall.", "to": "ea_q3_then" }
+	# They asked nearly the same thing on Selection Day.
+	n["ea_q3_then"] = { "branch": [["creed==bridge & ea_creed==bridge", "ea_q3_wrote"], ["creed==guest & ea_creed==guest", "ea_q3_same"], ["creed==guardian & ea_creed==guardian", "ea_q3_same"], ["creed", "ea_q3_turned"], ["", "ea_hear_end"]] }
+	n["ea_q3_wrote"] = { "who": "hale", "t": "You said as much in the Great Hall, a year ago. 'I tell the people it's going to fall on.' I asked you to write and tell me if it worked. You never did. I looked, every post. ...I see. You were bringing it by hand.", "to": "ea_hear_end" }
+	n["ea_q3_same"] = { "who": "lind", "t": "For the record, that is what the Ambassador told this Board on Selection Day, almost to the word. I had assumed that a year would change it. I have been an assessor for a long time, and I do like to be wrong now and then. It keeps the wrists supple.", "to": "ea_hear_end" }
+	n["ea_q3_turned"] = { "who": "ok", "t": "That isn't what you told us on Selection Day. I have the note here, in my own hand. No, don't explain it. The Proctor and I have been waiting for twenty years to see one of us do that.", "to": "ea_hear_end" }
 	n["ea_hear_end"] = { "who": "lind", "set": ["ea_heard"], "t": "That is all. The Speaker will call you when the floor is ready. For what it is worth, and it is not in the record: welcome home.", "to": "" }
 	n["eea_bench"] = { "who": "sys", "t": "The public bench. Empty. The Board sits in private. A folded paper star has been left on it all the same, the kind children make.", "to": "" }
 

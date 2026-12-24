@@ -258,10 +258,10 @@ static func nodes() -> Dictionary:
 		{ "t": "Not yet.", "to": "" }] }
 	n["mx_sale_1"] = { "who": "sys", "t": "The auction room fills without a sound. Forty Varr, seated by rank. Kesh, three rows back, with a paddle. Maris ascends the dais as if it had been built round her.", "to": "mx_sale_2" }
 	n["mx_sale_2"] = { "who": "maris", "t": "Lot 9. Glass, spiral-cut, dark. Luminous on handling. Origin, Tessera. I have four thousand. Five. Five and a half, at the back. The Ambassador?", "ch": [
-		{ "t": "I challenge the lot. No salvage licence.", "if": "mx_irregular", "to": "mx_s_impound" },
-		{ "t": "I bid an undertaking. One favour, owed by me.", "to": "mx_s_marker" },
-		{ "t": "Before you bid: let me tell you what it is.", "to": "mx_s_told" },
-		{ "t": "Say nothing. Let it go.", "to": "mx_s_sold" }] }
+		{ "t": "I challenge the lot. No salvage licence.", "if": "mx_irregular", "last": true, "to": "mx_s_impound" },
+		{ "t": "I bid an undertaking. One favour, owed by me.", "last": true, "to": "mx_s_marker" },
+		{ "t": "Before you bid: let me tell you what it is.", "last": true, "to": "mx_s_told" },
+		{ "t": "Say nothing. Let it go.", "last": true, "to": "mx_s_sold" }] }
 	n["mx_s_impound"] = { "who": "maris", "set": ["exchange=impound"], "t": [
 		"...A challenge. On the papers. From a party of standing. I must ask the room's patience; I have not said the next words in forty years and I wish to get them right.",
 		"The lot is impounded. It goes under the Exchange's seal until a rightful claimant appears. From Tessera, I gather, none will. So it will sit, unsold, unowned, in a locked room. Is that what the Ambassador wanted?"], "to": "mx_s_impound2" }
@@ -311,9 +311,9 @@ static func nodes() -> Dictionary:
 		"You got them. All six. I'll say thank you once, and I'll mean it, and then we'll talk about what Tumm found when he opened her hold. Because I can see you've seen it.",
 		"Forty crates. Your seal. Medicines. 'Lost in transit' from your tidy wheel station. Wynn lifted them. I knew. I'd do it again. So: what does an ambassador do about that?"], "ch": [
 		{ "t": "Why not just ask for them?", "if": "!mr_asked", "set": ["mr_asked"], "to": "mr_ma_ask" },
-		{ "t": "Put you on the list. You are a polity. I say so.", "if": "mr_letters", "to": "mr_d_legit" },
-		{ "t": "I saw six people, and nothing else.", "to": "mr_d_quiet" },
-		{ "t": "It has to be reported. I'm sorry.", "to": "mr_d_report" },
+		{ "t": "Put you on the list. You are a polity. I say so.", "if": "mr_letters", "last": true, "to": "mr_d_legit" },
+		{ "t": "I saw six people, and nothing else.", "last": true, "to": "mr_d_quiet" },
+		{ "t": "It has to be reported. I'm sorry.", "last": true, "to": "mr_d_report" },
 		{ "t": "I need to think.", "to": "" }] }
 	n["mr_ma_ask"] = { "who": "mags", "t": "Ask. HAH. Go and find Flea, in the corridor, and ask her what she keeps in her toolbox. Then come back and tell me to ask.", "to": "" }
 	n["mr_d_legit"] = { "who": "mags", "set": ["mags=legit"], "t": [

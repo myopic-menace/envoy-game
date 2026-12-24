@@ -108,7 +108,5 @@ func run() -> void:
 		g.j_sel = i
 		g._nw(g._codex_list()[i]["id"])
 	print("QUILL'S LOG: %d checks, failures=%d" % [checks, failures])
-	g.queue_free()
-	for i in 3:
-		await process_frame
+	await preload("res://tests/audio_cleanup.gd").finish(g)
 	quit(1 if failures else 0)

@@ -71,6 +71,7 @@ const Again = preload("res://story_again.gd")
 const Round = preload("res://story_round.gd")
 const Den = preload("res://story_den.gd")
 const Log = preload("res://story_log.gd")
+const Kept = preload("res://story_kept.gd")
 const Improved = preload("res://story_improved.gd")
 const Aside = preload("res://story_aside.gd")
 const Gallery = preload("res://story_gallery.gd")
@@ -96,9 +97,9 @@ static func world_ending(w: String, s: Dictionary) -> Dictionary:
 		return Earth.ending(w, s)
 	if w in Tessera.PLACES:
 		var e: Dictionary = Tessera.ending(w, s)
-		# The small places, just before the last two cards.
+		# The big worlds and then the small ones, just before the last two cards.
 		var cards: Array = e["cards"]
-		for bit in Supper.echo(s) + Again.echo(s):
+		for bit in Kept.cards(s) + Supper.echo(s) + Again.echo(s):
 			cards.insert(cards.size() - 2, bit)
 		return e
 	if w in Went.PLACES:
@@ -126,6 +127,10 @@ static func fmt(t: String, s: Dictionary) -> String:
 		return t
 	if t.find("{line}") >= 0:
 		t = t.replace("{line}", "'" + str(Wren.LINES.get(str(s.get("sup_line", "")), "")) + "'")
+	if t == "{star_big}":
+		return Kept.star_big(s)
+	if t == "{star_small}":
+		return Kept.star_small(s)
 	if t.begins_with("{slate:"):
 		return Den.slate(s, t.substr(7).trim_suffix("}"))
 	if t.find("{pack_note}") >= 0:
@@ -577,7 +582,12 @@ static func nodes() -> Dictionary:
 		"I still have the rubbing. I'm going to find out what that spiral is. If you see it out there before I do, I expect to hear about it at once. I'm told I should learn patience. I've read about it."], "to": "" }
 
 
-	n["interview_gate"] = { "who": "ok", "t": [
+	# Straight up the hill without a word to anyone: she'd sooner say so than let the morning go.
+	n["interview_gate"] = { "branch": [["!met_tomas & !met_ines & !iv_early", "iv_early"], ["", "iv_start"]] }
+	n["iv_early"] = { "who": "ok", "set": ["iv_early"], "t": "Candidate {name}. You're early. I ought to say that once you sit down, the morning's over. There's a young man in the greenhouse having a bad day with a flowerbed, and Candidate Varga didn't sleep, and isn't telling anybody why. We don't mind waiting. The Proctor has brought a sandwich.", "ch": [
+		{ "t": "I'm ready now.", "to": "iv_start" },
+		{ "t": "I'll come back.", "to": "" }] }
+	n["iv_start"] = { "who": "ok", "t": [
 		"Candidate {name}. Come forward.",
 		"You know Proctor Hale. This is Assessor Lindqvist, from the Assembly. We have your scores. We wrote them. We'd like to hear what isn't in them."], "to": "iv_origin" }
 	n["iv_origin"] = { "branch": [["origin", "iv_origin_known"], ["", "iv_origin_ask"]] }
@@ -791,7 +801,7 @@ static func ending(s: Dictionary) -> Dictionary:
 	var c: Array = [
 		["sys", "The Wren lifts. The Cradle Campus becomes a garden, then a green thumbprint on the Rift, then weather.", "launch"],
 		["sys", "Somewhere below, a letter from " + HOME.get(str(s.get("origin", "earth")), "home") + ("," if str(s.get("origin", "")) in ["mars", "luna"] else "") + " is being read again by someone who will pretend they weren't crying.", "launch"],
-		["quill", ("Five worlds" if s.get("saw_map", false) else "Four worlds") + " waiting, Ambassador. Nineteen days from anyone who can tell you what to do. I have always thought that was the best thing about this work, and the worst.", "space_transit"],
+		["quill", "Five worlds waiting, Ambassador. Nineteen days from anyone who can tell you what to do. I have always thought that was the best thing about this work, and the worst.", "space_transit"],
 		["sys", "In its cradle aft, a piece of dark glass glows a little brighter as Earth falls behind. Neither of you notices. Not yet.", "space_transit"],
 	]
 	var lines := []
@@ -799,5 +809,6 @@ static func ending(s: Dictionary) -> Dictionary:
 	lines.append("Ines Varga: " + { "self": "sworn in beside you", "report": "deferred a year, on your word", "silent": "dismissed; you kept her secret" }.get(ines, "dismissed from the Service"))
 	lines.append("Tomas: " + { "self": "found the answer himself", "given": "saved, without knowing why", "wrong": "trusted the wrong answer", "left": "left to it" }.get(str(s.get("tomas", "")), "asked for help, and left to it" if s.get("met_tomas", false) else "never met"))
 	lines.append("Your creed: " + { "guest": "their world, their answer", "guardian": "people in danger come first", "bridge": "tell the people it falls on" }.get(str(s.get("creed", "")), "unspoken"))
-	lines.append("Codex entries: %d of %d" % [s.get("j", []).size(), journal().size()])
+	var own := journal()
+	lines.append("Codex entries: %d of %d" % [s.get("j", []).filter(func (id) -> bool: return own.has(id)).size(), own.size()])
 	return { "cards": c, "lines": lines }

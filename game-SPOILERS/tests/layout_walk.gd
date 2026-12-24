@@ -263,7 +263,7 @@ func menus() -> void:
 			binds.sel = i
 			await see()
 		st = St.TITLE
-		for q in ["Delete Save 5 (%s)? This cannot be undone." % LONG, "New Game Plus: start with the Codex you have already filled in?", "This is a choice that lasts.\n\n\"%s\"" % "Something long enough to need a second line, and then a little more after that, to be sure."]:
+		for q in ["Delete Save 5 (%s)? This cannot be undone." % LONG, "New Game Plus: start with the Codex that Ambassador %s filled in? It gives the whole story away. Choose No if this is your first time." % LONG, "This is a choice that lasts.\n\n\"%s\"" % "Something long enough to need a second line, and then a little more after that, to be sure."]:
 			_ask(q, func (): pass)
 			await see()
 		confirm.clear()

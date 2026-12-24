@@ -336,6 +336,8 @@ func step() -> String:
 			S["mg_" + mini.kind] = mini.result
 			nodes["_mg"] = { "who": "sys", "t": mini.summary, "to": mini_next }
 			start_dialog("_mg")
+		St.CODEX:
+			st = St.PLAY # Quill has handed over the log to read
 		St.PLAY:
 			var urgent := _quill_urgent()
 			if urgent != "":

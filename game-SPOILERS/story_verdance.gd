@@ -312,15 +312,15 @@ static func nodes() -> Dictionary:
 		"Thane lays the concession on the desk, squares it, and sets the pen beside the empty line."], "to": "vd_ru_2" }
 	n["vd_ru_2"] = { "who": "thane", "t": "Ambassador. Under Article 9 of the Open Worlds Convention: are the inhabitants of Verdance persons?", "ch": [
 		{ "t": "They are people.", "to": "vd_ru_yes" },
-		{ "t": "I can't be sure. I find a serious unresolved indication.", "to": "vd_ru_stay" },
+		{ "t": "I can't be sure. I find a serious unresolved indication.", "last": "vd_stay_ok", "to": "vd_ru_stay" },
 		{ "t": "On the evidence, I can't find that they are.", "to": "vd_ru_no" }] }
 	n["vd_ru_yes"] = { "who": "thane", "t": "Then I must ask what any appeal will ask. On what ground, principally?", "ch": [
-		{ "t": "They speak of the absent. Untouched recordings.", "if": "vd_e_lang", "to": "vd_ru_clean" },
-		{ "t": "They teach. I watched an old one correct a pupil.", "if": "vd_e_lesson", "to": "vd_ru_clean" },
-		{ "t": "They mourn. Carried stones; a vigil at dusk.", "if": "vd_e_vigil", "to": "vd_ru_clean" },
-		{ "t": "Dr Lindholm's conversations with one of them.", "if": "vd_t_lind & !vd_lind_clean", "to": "vd_ru_taint_l" },
-		{ "t": "They knock at the mess window, and wait to be asked.", "if": "vd_t_bao", "to": "vd_ru_taint_b" },
-		{ "t": "I've seen them. I know what I saw.", "to": "vd_ru_hunch" }] }
+		{ "t": "They speak of the absent. Untouched recordings.", "if": "vd_e_lang", "last": true, "to": "vd_ru_clean" },
+		{ "t": "They teach. I watched an old one correct a pupil.", "if": "vd_e_lesson", "last": true, "to": "vd_ru_clean" },
+		{ "t": "They mourn. Carried stones; a vigil at dusk.", "if": "vd_e_vigil", "last": true, "to": "vd_ru_clean" },
+		{ "t": "Dr Lindholm's conversations with one of them.", "if": "vd_t_lind & !vd_lind_clean", "last": true, "to": "vd_ru_taint_l" },
+		{ "t": "They knock at the mess window, and wait to be asked.", "if": "vd_t_bao", "last": true, "to": "vd_ru_taint_b" },
+		{ "t": "I've seen them. I know what I saw.", "last": true, "to": "vd_ru_hunch" }] }
 	n["vd_ru_clean"] = { "branch": [["vd_ev>=3", "vd_ru_solid"], ["", "vd_ru_thin"]] }
 	n["vd_ru_solid"] = { "who": "thane", "set": ["verdance=recognised"], "t": [
 		"Unprompted. Unrewarded. Recorded, and corroborated by two things more. ...Yes. I've looked for the gap in that for the length of this sentence, and I can't find one.",
