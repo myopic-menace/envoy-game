@@ -122,7 +122,9 @@ static func nodes() -> Dictionary:
 	n["cs_an_plant"] = { "who": "anouk", "t": "Like this? Press the soil round it? ...Why did you show me it like that, one finger at a time? ...Somebody showed you. I see. I'll do it exactly like that. I'll write and tell you what it does.", "to": "" }
 	n["cs_an_keep"] = { "who": "anouk", "t": "No. Of course. Some things aren't specimens. I'll keep the pot ready.", "to": "" }
 	n["cs_an_again"] = { "who": "anouk", "t": "It's put up one leaf. It glows at dusk, and only when I'm not looking straight at it. I've stopped looking straight at it.", "to": "" }
-	n["ecs_stall"] = { "who": "sys", "t": "A market stall: tea, fruit, seedlings in cups. Nothing has a price on it. A card says: 'Take what you need. Leave the cup.' After Ember, you find you rather miss the tin.", "to": "" }
+	n["ecs_stall"] = { "branch": [["ember_done", "cs_stall_e"], ["", "cs_stall"]] }
+	n["cs_stall"] = { "who": "sys", "t": "A market stall: tea, fruit, seedlings in cups. Nothing has a price on it. A card says: 'Take what you need. Leave the cup.' You look round for somebody to thank, and there isn't anyone.", "to": "" }
+	n["cs_stall_e"] = { "who": "sys", "t": "A market stall: tea, fruit, seedlings in cups. Nothing has a price on it. A card says: 'Take what you need. Leave the cup.' After Ember, you find you rather miss the tin.", "to": "" }
 	n["ecs_cargo"] = { "who": "sys", "t": "Cargo for the couriers, stacked and tagged. One pallet is marked RELIEF in gold. Its manifest lists nine worlds. You read the list twice, looking for a name that isn't a world.", "to": "" }
 	n["ecs_bed"] = { "who": "sys", "t": "Guest quarters. A real bunk, a real blanket, a plant. On the table a card in the Station Chief's hand: 'Sleep. That is an order, and I am aware I can't give you one.'", "to": "" }
 	n["ecs_blue"] = { "who": "sys", "t": "Through the corridor window: the Meridian ship in its berth. Not one scuff on it. A single Varr in a plain coat is polishing a gold fitting that was already polished.", "to": "" }
@@ -223,13 +225,18 @@ static func nodes() -> Dictionary:
 		"Ambassador. Maris; I have the gavel. Do sit. I have sold moons from that chair. It is very comfortable; people agree to things in it.",
 		"Lot 9. You will have been told that your people have no money. This is true, and of no consequence. The Exchange accepts three instruments: scrip; title; and undertaking. A promise, from someone whose promise has a market. Yours has. I looked it up."], "to": "mx_ma_hub" }
 	n["mx_ma_hub"] = { "who": "maris", "t": "How may the Exchange assist?", "ch": [
-		{ "t": "Where is Tessera?", "if": "!tessera", "to": "mx_ma_tess" },
+		{ "t": "Where is Tessera?", "if": "!tessera & !tessera_done", "to": "mx_ma_tess" },
+		{ "t": "Your catalogue says that Tessera is uninhabited. I've been.", "if": "tessera_done & !mx_ma_been", "to": "mx_ma_been" },
 		{ "t": "Who else is bidding?", "if": "!mx_ma_who", "set": ["mx_ma_who"], "to": "mx_ma_who" },
 		{ "t": "Open the sale.", "to": "mx_gate" },
 		{ "t": "Not yet.", "to": "" }] }
 	n["mx_ma_tess"] = { "who": "maris", "set": ["tessera", "j:mx_r_tessera"], "t": [
 		"Off the lanes. Three peaks, a ringed sun. Uninhabited: I have that in writing, or I could not sell from it. There are terraces. Waterworks. Gardens, in rings. All very well kept, I am told, for a place with nobody in it.",
 		"The lot was cut from the centre of one such garden. I do not ask why a garden should have glass at its centre. I ask only whether the consignor was entitled to cut."], "to": "mx_ma_tess2" }
+	n["mx_ma_been"] = { "who": "maris", "set": ["mx_ma_been", "j:mx_r_tessera"], "t": [
+		"I have that in writing, Ambassador. 'Uninhabited.' I could not sell from it otherwise. ...You have stood in it. You are telling me that there is somebody to be stood in front of.",
+		"Then the catalogue is wrong, and I do not print a wrong catalogue. It will say, 'Origin, Tessera. Inhabited.' I shall be asked for my source, and I shall say that I have one."], "to": "mx_ma_been2" }
+	n["mx_ma_been2"] = { "who": "quill", "t": "She changed it in ink, Ambassador. I'd been wondering how I was going to stand quietly next to that word.", "to": "" }
 	n["mx_ma_tess2"] = { "branch": [["qm_read", "mx_ma_tess_q"], ["", "mx_ma_tess_p"]] }
 	n["mx_ma_tess_p"] = { "who": "quill", "t": "Gardens with glass at the centre, and nobody in them. Ambassador, I should like to see that. I should also like, rather strongly, not to.", "to": "" }
 	n["mx_ma_tess_q"] = { "who": "quill", "t": "Three peaks under a ringed sun. Ambassador. The sixth pedestal. They placed one there. And there is nobody there now. I should like, very much, not to draw the obvious conclusion from 'we tended too much'.", "to": "" }
@@ -338,11 +345,12 @@ static func nodes() -> Dictionary:
 		"Six people come across in patched suits, one at a time. The last one is carrying the tug's cat in a sealed stew-pot. Nobody remarks on this.",
 		"Back in the dock, Tumm cracks the Marigold's hold to check her frames. He stops. He looks at you. He very slowly closes it again. He was not quick enough."], "to": "" }
 	n["mr_tu_after"] = { "who": "tumm", "t": "I shut it as fast as I could. You've good eyes, for two. I'm not saying what's in there. I'm saying Mags is in her office, and I've never seen her wait for anybody before.", "to": "" }
-	n["emr_flea"] = { "branch": [["chart_tessera & mr_letters", "mr_fl_again"], ["mr_met_flea", "mr_fl_hub"], ["", "mr_fl_1"]] }
+	n["emr_flea"] = { "branch": [["mr_fl_been & mr_letters", "mr_fl_again2"], ["chart_tessera & mr_letters", "mr_fl_again"], ["mr_met_flea", "mr_fl_hub"], ["", "mr_fl_1"]] }
 	n["mr_fl_1"] = { "who": "flea", "set": ["mr_met_flea"], "t": "Star charts! Genuine! Drawn from life! This one's got a treasure on it. They've all got a treasure on. I'm Flea. I'm in charge of the corridor.", "to": "mr_fl_hub" }
 	n["mr_fl_hub"] = { "who": "flea", "t": "You buying?", "ch": [
 		{ "t": "What do you keep in the toolbox?", "if": "!mr_letters", "to": "mr_fl_box" },
-		{ "t": "I've no money. I could tell you about a world.", "if": "!chart_tessera", "to": "mr_fl_trade" },
+		{ "t": "I've no money. I could tell you about a world.", "if": "!chart_tessera & !tessera_done", "to": "mr_fl_trade" },
+		{ "t": "I've no money. I could tell you about a world.", "if": "!chart_tessera & tessera_done", "to": "mr_fl_been" },
 		{ "t": "Not today.", "to": "" }] }
 	n["mr_fl_box"] = { "who": "flea", "set": ["mr_letters", "j:mr_r_list"], "t": [
 		"Letters. Mags's ones. She writes to your lot and asks to be on the list for medicine. Eleven times. They write back. I've got all eleven. They're all the same; that's how I learned to read. Look.",
@@ -350,6 +358,10 @@ static func nodes() -> Dictionary:
 	n["mr_fl_trade"] = { "who": "flea", "set": ["chart_tessera"], "t": [
 		"A whole world? With weather? ...Go on, then. ...It RAINS? On purpose? All right. That's worth a chart. A real one. Not the treasure ones.",
 		"Mum drew this from Wynn's log, the last run. Three mountains and a sun with a hoop on it. Wynn says don't go. Wynn says there's gardens and nobody in them and it's the quietest place she ever stood. I think it sounds nice."], "to": "" }
+	n["mr_fl_been"] = { "who": "flea", "set": ["chart_tessera", "mr_fl_been", "ro_flea"], "t": [
+		"A whole world? With mountains? ...Three? And a sun with a hoop on? That's MINE! I've got that one! Mum drew it from Wynn's log. Wynn says don't go. Wynn says there's gardens and nobody in them.",
+		"...There WAS somebody? And you just went up and said hello? ...You'd better have it, then. It's a real one. Wait. Wait, it's wrong now. Give me the pen."], "to": "" }
+	n["mr_fl_again2"] = { "who": "flea", "t": "That one's real. Don't lose it. I'm going to tell Wynn there was somebody in. She'll say she knew. She didn't.", "to": "" }
 	n["mr_fl_again"] = { "who": "flea", "t": "That one's real. Don't lose it. And don't go. Or go and tell me. One of those.", "to": "" }
 	n["emr_otti"] = { "branch": [["wn_mr & mr_rescued & !mr_ot_w", "mr_ot_went"], ["mr_rescued", "mr_ot_after"], ["", "mr_ot_wait"]] }
 	n["mr_ot_wait"] = { "who": "otti", "t": "Stew's on. No, not for you; not yet. Six bowls out, see? I've put them out, so they have to come back. That's how it works. You go and see Tumm. I'll put out a seventh.", "to": "" }
@@ -429,9 +441,12 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 		else:
 			title = "A Small Lot"
 			c.append(["sys", "On Varr Prime a piece of a dead world's garden stands on a shelf between a geode and a clock. It is dusted weekly. Once, the maid says, it was warm. Nobody believes the maid.", scene])
-		if s.get("tessera", false):
+		if s.get("tessera_done", false):
+			if s.get("mx_ma_been", false):
+				c.append(["quill", "Tessera, Ambassador. The Exchange has printed its correction. It's one word long, and I've cut it out and put it by the star map. 'Inhabited.'", "space_transit"])
+		elif s.get("tessera", false):
 			c.append(["quill", "Tessera. Three peaks under a ringed sun. I've put it on the map, Ambassador, with no light on it. Something there is still weeding the gardens. I should like to know what. I should like, more, to know for whom.", "space_transit"])
-		lines = ["The Meridian Exchange: " + title, "Lot 9: " + str({ "impound": "impounded", "marker": "yours, for a favour", "told": "in the Meridian's vault", "sold": "sold to a collector" }.get(o, "sold")), "The consignment papers: " + ("read" if s.get("mx_irregular", false) else "not read"), "Tessera: " + ("named" if s.get("tessera", false) else "not asked about")]
+		lines = ["The Meridian Exchange: " + title, "Lot 9: " + str({ "impound": "impounded", "marker": "yours, for a favour", "told": "in the Meridian's vault", "sold": "sold to a collector" }.get(o, "sold")), "The consignment papers: " + ("read" if s.get("mx_irregular", false) else "not read"), "Tessera: " + ("put right in the catalogue" if s.get("mx_ma_been", false) else ("named" if s.get("tessera", false) or s.get("tessera_done", false) else "not asked about"))]
 	else:
 		head = "MAGS' REST"
 		scene = "station_drifter"
@@ -448,7 +463,9 @@ static func ending(w: String, s: Dictionary) -> Dictionary:
 			title = "Six People"
 			c.append(["sys", "You saw six people and a cat. That is what the log says. Forty crates go on being lost in transit, and a clinic on a station that is on nobody's list goes on having bandages.", scene])
 			c.append(["quill", "I've logged what you saw. I have not logged what I saw. I find that I'm able to do that. I hadn't known. I'm not certain I like it.", "space_transit"])
-		if s.get("chart_tessera", false):
+		if s.get("mr_fl_been", false):
+			c.append(["sys", "Pinned up in the alcove: a hand-drawn chart, bought for a story about who was in. Three mountains. A sun with a hoop. In a child's capitals, added in a different pen: ITS NOT EMPTY. SAY HELLO.", "space_transit"])
+		elif s.get("chart_tessera", false):
 			c.append(["sys", "Pinned up in the alcove: a hand-drawn chart, bought for a story about rain. Three mountains. A sun with a hoop. In a child's capitals, added later in a different pen: DONT GO. OR GO AND TELL ME.", "space_transit"])
 		lines = ["Mags' Rest: " + title, "The Marigold: " + ("brought home clean" if s.get("mr_clean", false) else "brought home"), "The eleven letters: " + ("read" if s.get("mr_letters", false) else "not seen"), "Flea's chart: " + ("yours" if s.get("chart_tessera", false) else "not bought")]
 	var out_lines := []

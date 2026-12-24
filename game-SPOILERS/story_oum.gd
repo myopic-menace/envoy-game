@@ -428,8 +428,11 @@ static func nodes() -> Dictionary:
 	n["u_dais_2a"] = { "who": "quill", "t": "Yours is warm again. They know each other. I have no better way to put it, and I've tried four.", "to": "u_dais_ch" }
 	n["u_dais_2b"] = { "who": "quill", "t": "The same glass as the one we left under the snow on Sedge. So there are more of them. Of course there are more of them.", "to": "u_dais_ch" }
 	n["u_dais_ch"] = { "who": "sys", "t": "It would lift out. Nobody would know. Possibly nobody alive knows it's here.", "ch": [
-		{ "t": "Take it. This is what the Service has been looking for.", "set": ["frag_oum", "u_frag_took", "j:u_frag"], "to": "u_dais_took" },
+		{ "t": "Take it. This is what the Service has been looking for.", "set": ["frag_oum", "u_frag_took", "j:u_frag"], "to": "u_dais_tq" },
 		{ "t": "Leave it. It was left with Lowtide, not with me.", "set": ["u_frag_left"], "to": "u_dais_left" }] }
+	n["u_dais_tq"] = { "branch": [["frag_quiet | frag_lot", "u_dais_took3"], ["frag_gone", "u_dais_took1"], ["", "u_dais_took"]] }
+	n["u_dais_took3"] = { "who": "quill", "t": "Another. The Service had one kind for two hundred years and never found a second, and I'm running out of socks to keep them in. Noor asked for something old. I'll note for the record that we didn't ask anyone here.", "to": "" }
+	n["u_dais_took1"] = { "who": "quill", "t": "The Service had one kind for two hundred years and never found a second. You gave the first one back, and here's the second. Noor asked for something old. I'll note for the record that we didn't ask anyone here.", "to": "" }
 	n["u_dais_took"] = { "who": "quill", "t": "Two fragments. The Service has had one kind for two hundred years and never found a second. Noor asked for something old. I'll note for the record that we didn't ask anyone here.", "to": "" }
 	n["u_dais_left"] = { "who": "quill", "t": "Noted. The Service would have liked that very much. I'll log its position, and that the fifth ambassador thought it had an owner.", "to": "" }
 	n["u_dais_after"] = { "branch": [["frag_oum", "u_dais_a1"], ["", "u_dais_a2"]] }
@@ -614,7 +617,7 @@ static func ending(s: Dictionary) -> Dictionary:
 		c.append(["sys", "Pre-flight check finds an anomaly in cargo locker three. The anomaly has three eyes, a hat that isn't its own, and has eaten most of a ration bar.", "quill_alcove"])
 		c.append(["dab", "I wanted to see where the two-eyes come from.", "quill_alcove"])
 		c.append(["sys", "You walk Dab home. It takes some time, because Dab would like to know what every single part of the ship is called." + (" Dab's parent is waiting at the door, and says only: 'Warmly. I did say warmly.'" if s.get("u_parent", false) else ""), "far_pool"])
-	c.append(["quill", "Report filed. Transit time to Earth: nineteen days. By the time anyone reads it, we will be somewhere else." + (" I have listed the second fragment under 'cargo', and under 'questions'." if s.get("frag_oum", false) else ""), "space_transit"])
+	c.append(["quill", "Report filed. Transit time to Earth: nineteen days. By the time anyone reads it, we will be somewhere else." + (" I have listed the fragment from Lowtide under 'cargo', and under 'questions'." if s.get("frag_oum", false) else ""), "space_transit"])
 	var lines := []
 	lines.append("Lowtide: " + title)
 	lines.append("Evidence shown: " + ["your word", "a pattern", "proof, under the cloth"][clampi(int(s.get("u_ev", 0)), 0, 2)])

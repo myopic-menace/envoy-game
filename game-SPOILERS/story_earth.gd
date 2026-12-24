@@ -113,6 +113,8 @@ static func journal() -> Dictionary:
 		"ea_r_rim": { "cat": "Records", "world": "Earth", "title": "The rim of the relic", "text": "The relic in the Archive vault is not Asterian. It was left on Asterion for whoever came next. Its rim is writing, and most of the writing is on the fragments the Service broke off for its ambassadors. It begins: WHEN THEY ASK YOU TO GO." },
 	}
 
+const LEND := "!sedge_done | !oum_done | !halcyon_done | !quiet_done | !exchange_done | !concord_done"
+
 static func hint(s: Dictionary) -> String:
 	if not s.get("ea_heard", false):
 		return "The Review Board first, Ambassador. Out through the colonnade, to the hearing room. They have had your reports for a year. They want the parts you left out."
@@ -319,14 +321,18 @@ static func nodes() -> Dictionary:
 		{ "t": "Not yet.", "to": "" }] }
 	n["ea_rel_set"] = { "who": "sys", "bg": "the_relic", "t": "It goes in without a sound. It does not click. It was never broken off; it was only ever away. The rim lights from the gap outward, one more word's worth.", "to": "ea_rel_l1" }
 	n["ea_rel_l1"] = { "who": "noor", "bg": "the_relic", "set": ["ea_truth", "ea_lvl=1"], "t": "'WHEN THEY ASK YOU TO GO, GO.' ...That's all it says. Two hundred years, under a bell, telling us that. In the ninth year the Asterians asked us to go.", "to": "ea_rel_b2" }
-	n["ea_rel_b2"] = { "branch": [["ea_frags>=2", "ea_rel_l2"], ["", "ea_rel_end"]] }
+	n["ea_rel_b2"] = { "branch": [["ea_frags>=2", "ea_rel_l2"], ["", "ea_rel_lend"]] }
 	n["ea_rel_l2"] = { "who": "noor", "bg": "the_relic", "set": ["ea_lvl=2"], "t": "Wait. The second piece. There's more. 'WE DID NOT.' {name}. It isn't a commandment. It's a confession. Whoever made this stayed somewhere too long, and left the apology where the next ones would find it.", "to": "ea_rel_b3" }
-	n["ea_rel_b3"] = { "branch": [["ea_frags>=3", "ea_rel_l3"], ["", "ea_rel_end"]] }
+	n["ea_rel_b3"] = { "branch": [["ea_frags>=3", "ea_rel_l3"], ["", "ea_rel_lend"]] }
 	n["ea_rel_l3"] = { "who": "sys", "bg": "the_relic", "set": ["ea_lvl=3"], "t": [
 		"The third piece closes its gap, and a mark none of you has seen wakes at the centre of the eye: three peaks, under a ringed sun.",
 		"Noor reads it twice before she says it. 'SEE WHAT IS LEFT.' And a place. 'It's a map. They're telling us where it happened.'"], "to": "ea_rel_b4" }
-	n["ea_rel_b4"] = { "branch": [["tessera", "ea_rel_tess"], ["", "ea_rel_end"]] }
-	n["ea_rel_tess"] = { "who": "quill", "bg": "the_relic", "t": "Tessera, Ambassador. The gardens with nobody in them. Still weeded. I have been hoping, ever since we heard of it, that I was wrong about what 'tended too much' meant.", "to": "ea_rel_end" }
+	n["ea_rel_b4"] = { "branch": [["tessera", "ea_rel_tess"], ["", "ea_rel_lend"]] }
+	n["ea_rel_tess"] = { "who": "quill", "bg": "the_relic", "t": "Tessera, Ambassador. The gardens with nobody in them. Still weeded. I have been hoping, ever since we heard of it, that I was wrong about what 'tended too much' meant.", "to": "ea_rel_lend" }
+	# There are doors and hollows out there that still want something warm in your pocket,
+	# so one piece is lent back while any of them is unanswered.
+	n["ea_rel_lend"] = { "branch": [["ea_set & !ea_lent & " + LEND, "ea_rel_lend1"], ["", "ea_rel_end"]] }
+	n["ea_rel_lend1"] = { "who": "noor", "bg": "the_relic", "set": ["ea_lent"], "t": "Hold out your hand. There. It's a loan. The rim's stayed lit, look; it's said what it had to say. But you've calls left to make, and I've read your reports. Things out there open for one of these. They've waited two hundred years for it. They can wait until you're done.", "to": "ea_rel_end" }
 	n["ea_rel_end"] = { "who": "noor", "t": "Somebody has to tell the Assembly what is under their bell. I'm a linguist; they'll ask for my sources. You, they have to listen to. Today, anyway.", "to": "" }
 	n["ea_rel_kept"] = { "who": "noor", "set": ["ea_truth", "ea_lvl=0", "ea_kept"], "t": "...All right. They gave it to you; it's yours. I would have put it back. But I'm not the one who carried it. We still have the start. 'WHEN THEY ASK YOU TO GO'. I can guess the next word. So can you.", "to": "" }
 	n["ea_rel_none"] = { "who": "noor", "bg": "the_relic", "set": ["ea_truth", "ea_lvl=0"], "t": [
@@ -549,7 +555,7 @@ static func ending(_w: String, s: Dictionary) -> Dictionary:
 		c.append(["sys", "One ship. One ambassador. One more year. The Assembly could not decide what humanity is for; so, for now, it is for this. One small ship that pulls slightly to starboard when she is happy.", "the_vote"])
 	var rel := str(s.get("relic", "unread"))
 	if rel == "returned":
-		c.append(["sys", ("The disc travels in the Wren's cradle, beside the thumb of glass that started all this." if s.get("has_relic", false) and not s.get("frag_gone", false) else "The disc travels in the Wren's cradle, where a thumb of glass used to.") + " On Asterion there is a plinth, two hundred years empty, that the Asterians never took down. Nobody on Earth knew. They had kept its place.", "the_relic"])
+		c.append(["sys", ("The disc travels in the Wren's cradle, with one gap in its rim that isn't dark any more." if s.get("ea_set", false) and not s.get("ea_lent", false) else "The disc travels in the Wren's cradle, beside the thumb of glass that started all this." if s.get("has_relic", false) and not s.get("frag_gone", false) else "The disc travels in the Wren's cradle, where a thumb of glass used to.") + " On Asterion there is a plinth, two hundred years empty, that the Asterians never took down. Nobody on Earth knew. They had kept its place.", "the_relic"])
 	elif rel == "read":
 		c.append(["sys", "The bell comes off for good. Once a year the youngest delegate reads the rim aloud, as far as it goes. WHEN THEY ASK YOU TO GO, GO. Some years there is a new word. Somebody, somewhere, has brought a piece home.", "the_relic"])
 	elif rel == "published":

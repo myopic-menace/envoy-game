@@ -9,14 +9,14 @@ const LEFT := {
 	"brink": [{ "brink": "gift", "bk_astrid": "goes" }, { "brink": "trade" }, { "brink": "nothing", "bk_astrid": "stays" }],
 	"ember": [{ "ember": "share" }, { "ember": "meridian" }, { "ember": "closed" }, { "ember": "earth" }],
 	"concord": [{ "protocol": "yes", "cs_seed": true }, { "protocol": "no" }, { "protocol": "wait", "cs_an_seed": true }, {}],
-	"exchange": [{ "exchange": "sold" }, { "exchange": "impound" }, { "exchange": "marker" }, { "exchange": "told", "frag_lot": true }],
+	"exchange": [{ "exchange": "sold" }, { "exchange": "sold", "oum_done": true }, { "exchange": "impound" }, { "exchange": "marker" }, { "exchange": "told", "frag_lot": true }],
 	"mags": [{ "mags": "legit" }, { "mags": "reported" }, { "mags": "quiet" }],
 }
 const AND := [
 	{ },
-	{ "ns3": true, "tessera_done": true, "tz_out": "told", "went_done": true, "went": "asked", "wn_lit": true, "ea_th_stand": true, "earth_done": true, "msg_pref": "all", "ro_knit": true, "ro_cello": true, "kc1": true, "chart_tessera": true },
+	{ "ns3": true, "tessera_done": true, "tz_out": "told", "went_done": true, "went": "asked", "wn_lit": true, "ea_th_stand": true, "earth_done": true, "ea_met_mum": true, "oum_done": true, "msg_pref": "all", "ro_knit": true, "ro_cello": true, "kc1": true, "chart_tessera": true },
 	{ "ns3": true, "weekend_done": true, "weekend": "people", "rb_any": true, "kc2": true, "msg_pref": "held", "mf": "refused", "ro_mitten": true, "ro_petrov": true, "kc3": true },
-	{ "ns3": true, "tz_out": "wait", "tessera_done": true, "reach_done": true, "reach": "tow", "earth_done": true, "mf": "objected", "vd_e_gift": true, "ro_sale": "card" },
+	{ "ns3": true, "tz_out": "wait", "tessera_done": true, "reach_done": true, "reach": "tow", "earth_done": true, "ea_met_mum": true, "oum_done": true, "mf": "objected", "vd_e_gift": true, "ro_sale": "card" },
 	{ "ember": "share", "mags": "reported", "ro_knit": true },
 	{ "ns3": true, "mf": "kept", "tessera_done": true },
 ]

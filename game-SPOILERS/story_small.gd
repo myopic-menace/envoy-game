@@ -184,7 +184,7 @@ static func nodes() -> Dictionary:
 	n["qm_qs"] = { "who": "quill", "t": "I'm here, Ambassador. I thought I'd say so. It's very quiet.", "ch": [
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
-	n["eqm_door"] = { "branch": [["qm_open", "qm_door_again"], ["frag_oum", "qm_door_open"], ["!frag_gone", "qm_door_open"], ["", "qm_door_no"]] }
+	n["eqm_door"] = { "branch": [["qm_open", "qm_door_again"], ["frag_oum | frag_lot", "qm_door_open"], ["!frag_gone", "qm_door_open"], ["", "qm_door_no"]] }
 	n["qm_door_open"] = { "who": "sys", "bg": "vault_opens", "set": ["qm_open"], "t": [
 		"The fragment in your pocket is warm through the suit. You hold it up. In the centre of the door, the eye turns to it.",
 		"The spiral unwinds without a sound. Aqua light spills out across the black dust, over your boots, and stops exactly at the Wren's landing legs, as if it had measured."], "to": "qm_door_q" }
@@ -203,15 +203,22 @@ static func nodes() -> Dictionary:
 		{ "t": "Let Quill work it out.", "to": "qm_wall_done" }] }
 	n["qm_wall_done"] = { "who": "quill", "set": ["qm_read", "j:qm_r_wall"], "t": [
 		"'We tended too much. Now we listen. We do not come.'",
-		"That's all of it. Carved once, large, where anyone who opened this door would have to read it first. It isn't a warning. I think it's an answer, to a question they knew somebody would arrive with."], "to": "qm_wall_done2" }
+		"That's all of it. Carved once, large, where anyone who opened this door would have to read it first. It isn't a warning. I think it's an answer, to a question they knew somebody would arrive with."], "to": "qm_wall_q" }
+	n["qm_wall_q"] = { "branch": [["tessera_done", "qm_wall_t"], ["", "qm_wall_done2"]] }
+	n["qm_wall_t"] = { "who": "quill", "t": "You and I have met the one who was left behind when they decided that, Ambassador. I don't think that anybody read it this wall. I should like to go back, one day, and do it.", "to": "qm_wall_done2" }
 	n["qm_wall_done2"] = { "who": "sys", "t": "At the centre of the spiral, the carved eye turns. The wall parts along one arm. Beyond it there is a second, smaller light.", "to": "" }
 	n["qm_wall_again"] = { "who": "sys", "t": "'We tended too much. Now we listen. We do not come.' The way through stands open.", "to": "" }
 	n["qm_wall_shut"] = { "who": "sys", "t": "The spiral wall. If there is a way through, it has not been offered yet.", "to": "" }
-	n["eqm_ring"] = { "who": "sys", "set": ["qm_ring"], "t": [
-		"A round room. Seven low pedestals in a ring. On the side of each, a small carved picture. A river with a wheel in it. A pool under stars. A wave with a spiral inside. Nine rings. A disc with an eye.",
-		"And one you don't know: three peaks under a ringed sun. Those six are empty."], "to": "qm_ring_q" }
+	n["eqm_ring"] = { "branch": [["tessera_done", "qm_ring_been"], ["tessera | chart_tessera", "qm_ring_heard"], ["", "qm_ring_new"]] }
+	for v in [["qm_ring_new", "And one you don't know: three peaks under a ringed sun. Those six are empty."],
+			["qm_ring_heard", "And three peaks, under a ringed sun. You've heard of that one. Those six are empty."],
+			["qm_ring_been", "And three peaks, under a ringed sun. Somebody has cut the terraces in, very small. You've walked up them. Those six are empty."]]:
+		n[v[0]] = { "who": "sys", "set": ["qm_ring"], "t": [
+			"A round room. Seven low pedestals in a ring. On the side of each, a small carved picture. A river with a wheel in it. A pool under stars. A wave with a spiral inside. Nine rings. A disc with an eye.",
+			v[1]], "to": "qm_ring_q" }
 	n["qm_ring_q1"] = { "who": "quill", "t": "I recognise some of those. So do you. They weren't things the gardeners left behind, Ambassador. They were placed. One world at a time. From this room.", "to": "" }
-	n["qm_ring_q"] = { "branch": [["h_gard", "qm_ring_q1"], ["", "qm_ring_q2"]] }
+	n["qm_ring_q"] = { "branch": [["h_gard", "qm_ring_q1"], ["sedge_done | oum_done | halcyon_done | tessera_done", "qm_ring_q2"], ["", "qm_ring_q3"]] }
+	n["qm_ring_q3"] = { "who": "quill", "t": "The disc with an eye is ours. It's been under a bell in the Archive for two hundred years. So I don't think these were things the makers of the glass left behind, Ambassador. They were placed. One world at a time. From this room.", "to": "" }
 	n["qm_ring_q2"] = { "who": "quill", "t": "I recognise some of those. So do you. They weren't things the makers of the glass left behind, Ambassador. They were placed. One world at a time. From this room.", "to": "" }
 	n["eqm_seventh"] = { "branch": [["quiet", "qm_sev_again"], ["", "qm_sev_1"]] }
 	n["qm_sev_1"] = { "who": "sys", "t": [

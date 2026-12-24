@@ -234,7 +234,7 @@ static func nodes() -> Dictionary:
 	n["eh_slate"] = { "who": "sys", "t": "The teacher's slate. Under the day's sums, in chalk, someone small has drawn four dashes, a gap, and two more dashes rising. The teacher has not rubbed it out. The teacher has written beneath it: 'again?'", "to": "" }
 
 
-	n["eh_noor"] = { "branch": [["halcyon", "h_no_done"], ["h_tr2", "h_no_after2"], ["h_tr1", "h_no_after1"], ["h_met_noor", "h_no_ready"], ["", "h_no_1"]] }
+	n["eh_noor"] = { "branch": [["halcyon", "h_no_done"], ["h_tr2 & tessera_done", "h_no_after2t"], ["h_tr2", "h_no_after2"], ["h_tr1", "h_no_after1"], ["h_met_noor", "h_no_ready"], ["", "h_no_1"]] }
 	n["h_no_1"] = { "who": "noor", "set": ["h_met_noor"], "t": [
 		"{name}! There you are. Two systems of tide tables and then your robot pings me a forty-hertz hum with GRAMMAR in it. I broke three speed regulations. I've filed for all three. It was worth it.",
 		"The old harp-keeper's tables are extraordinary. He's been transcribing half a conversation for twenty years. I've got hydrophones down the ladder hole. It sings at dusk. Sit with me and we'll take it apart."], "to": "h_no_frag" }
@@ -255,6 +255,7 @@ static func nodes() -> Dictionary:
 		"It's not a lure, {name}. It's 'hello, are you all right?' And the only ones who've answered are seven. Somebody enormous has been knocking very politely on the bottom of this city, and the grown-ups have been hiding behind the furniture."], "to": "h_song_done2" }
 	n["h_song_done2"] = { "who": "quill", "t": "I'd like it noted that I identified structure first. I'd also like it noted that I couldn't have done the rest. The Matron should hear this. And then, I think, we should go and say hello properly.", "to": "" }
 	n["h_no_after1"] = { "who": "noor", "t": "I'm coming down in the bell with you. Don't argue. I've packed. If something down there has a second sentence, I want to be there when it uses it.", "to": "" }
+	n["h_no_after2t"] = { "who": "noor", "t": "'We have helped too much. We will listen now.' You've met them. That's what I can't get over. One of them, anyway, with a table laid. I'd wondered what it would sound like if they'd ever learned to stop. {name}, I think it sounds like this. I'm not going to sleep for a week.", "to": "" }
 	n["h_no_after2"] = { "who": "noor", "t": "'We have helped too much. We will listen now.' I keep writing it down as if it'll change. {name}, that's somebody's sealed line. Somebody who got there before us and made the other choice. I'm not going to sleep for a week.", "to": "" }
 	n["h_no_done"] = { "who": "noor", "t": "I'm staying a month. Survey can have its tide tables when I've finished learning to say 'thank you' in whale. Go on. I'll write. Nineteen days. You'll be sick of me.", "to": "" }
 
@@ -290,7 +291,7 @@ static func nodes() -> Dictionary:
 	n["h_stone_2"] = { "who": "noor", "set": ["h_stone", "j:h_a_stone", "m:h_m_stone"], "t": [
 		"Those are storm-hitches. I've seen Corrin tie one this morning. {name}. The Auren tied these. Generations of them. They used to COME down here.",
 		"And look at the middle. There's a hollow. Thumb-sized. Empty. Something sat in that and somebody took it out."], "to": "h_stone_3" }
-	n["h_stone_3"] = { "branch": [["frag_gone & !frag_oum", "h_stone_nofrag"], ["", "h_stone_ch"]] }
+	n["h_stone_3"] = { "branch": [["frag_gone & !frag_oum & !frag_lot & !frag_quiet", "h_stone_nofrag"], ["", "h_stone_ch"]] }
 	n["h_stone_nofrag"] = { "who": "quill", "t": "The same size as the fragment we left on Sedge. I'm beginning to think there's a hollow like this on every world we've been asked to. I'd like that not to be true. I think it's true.", "to": "" }
 	n["h_stone_ch"] = { "who": "sys", "t": "The fragment in your pocket has gone warm. It would fit. It is almost pulling toward the hollow.", "ch": [
 		{ "t": "Set it in the hollow. Just to see.", "to": "h_stone_set" },
@@ -431,7 +432,7 @@ static func ending(s: Dictionary) -> Dictionary:
 	if s.get("h_mask", false):
 		c.append(["sys", "On the harbourmaster's rack there are fifteen masks now. The fifteenth has a blue strap, and a shell tied to it. Tuck has not asked how the shell got there. He has mended the strap.", "halcyon_arrival"])
 	c.append(["noor", "{name}. I'm staying a month. Maybe two. Tell Kiran he owes me a mail run. And tell the Service what it said about the gardeners, exactly as it said it. Don't tidy it. They'll want to tidy it.", "halcyon_arrival"])
-	c.append(["quill", "Course laid in. 'We have helped too much. We will listen now.' I've put that next to our own sealed line, Ambassador. They are not the same sentence. I'd like to know which of us was right before I run out of ambassadors.", "space_transit"])
+	c.append(["quill", "Course laid in. 'We have helped too much. We will listen now.' I've put that next to our own sealed line, Ambassador. " + ("I thought of the one with the table. It had forty thousand years to find those words, and I don't believe that it knew somebody else had." if s.get("tessera_done", false) else "They are not the same sentence. I'd like to know which of us was right before I run out of ambassadors."), "space_transit"])
 	var lines := []
 	lines.append("Halcyon: " + title)
 	lines.append("The dusk song: " + ("translated" if s.get("h_tr1", false) else "never translated"))
