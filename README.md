@@ -23,7 +23,7 @@ envoy-game/
 
 ## Current version
 
-1.22.0. What each version changed is in `docs/changelog/`, and `HANDOFF.md` says what was done last. `game-SPOILERS/` was rebuilt from the released 1.3.5 build on 2026-12-11. It is a normal Godot project now, so changes are made by editing it directly (no more patch scripts). See `docs/building.md` for how to run, test and build it.
+1.23.0. What each version changed is in `docs/changelog/`, and `HANDOFF.md` says what was done last. `game-SPOILERS/` was rebuilt from the released 1.3.5 build on 2026-12-11. It is a normal Godot project now, so changes are made by editing it directly (no more patch scripts). See `docs/building.md` for how to run, test and build it.
 
 ## Art
 
@@ -31,4 +31,4 @@ How art briefs and finished images move through this repo is in `art/README.md`.
 
 ## Credits
 
-Placeholder walking figures in `game-SPOILERS/hd/chars` come from the Ninja Adventure asset pack (CC0). Fonts: Caveat and OpenDyslexic (SIL Open Font License). All other art was generated for this game; music and sounds were synthesized for it.
+Placeholder walking figures in `game-SPOILERS/hd/chars` come from the Ninja Adventure asset pack (CC0). Fonts: Caveat, Jost and OpenDyslexic (SIL Open Font License). All other art was generated for this game; music and sounds were synthesized for it.

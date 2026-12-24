@@ -239,6 +239,10 @@ func _skip() -> void:
 	main._sfx("ok", -8)
 	done = true
 
+# Esc goes back everywhere else, but it opens the pause menu here.
+func _brake() -> String:
+	return main.binds.key_name(main.binds.key("back")) if main.kb_mode else main._gl("B")
+
 func _steer_word() -> String:
 	return "Arrows" if main.kb_mode else "Stick"
 
@@ -251,7 +255,7 @@ func _intro_id() -> String:
 func _intro_text() -> String:
 	var steer := "Arrow keys" if main.kb_mode else "Left stick"
 	# Esc cancels menus via _just(), but held braking reads the back action.
-	var brake: String = "X" if main.kb_mode else main._gl("B")
+	var brake: String = _brake()
 	return main._gtxt(str(INTRO[_intro_id()][1]).replace("{steer}", steer).replace("{brake}", brake).replace("{X}", main._gl("X")).replace("{L1}", main._gl("L1")).replace("{R1}", main._gl("R1")))
 
 # With Large Text on, the biggest size up to three more than usual at which the
@@ -943,7 +947,7 @@ func _d_walk(c: CanvasItem) -> void:
 	else:
 		var x := 300.0
 		if main.kb_mode:
-			main._txt(c, Vector2(x, 391), "Hold X: brake", 13, C_TEXT)
+			main._txt(c, Vector2(x, 391), "Hold %s: brake" % _brake(), 13, C_TEXT)
 			x += 110.0
 		else:
 			x += main._btn(c, Vector2(x, 386), "B", "Brake")

@@ -297,11 +297,13 @@ static func nodes() -> Dictionary:
 	n["e_juno"] = { "who": "juno", "t": [
 		"Hale's by the Hall doors, looking like a man who's deciding things. The Director's nowhere. She disappears every Selection Day until noon.",
 		"My money's on the Quiet Wall. She does the flowers herself. Nobody's allowed to help."], "to": "" }
-	n["e_kid"] = { "who": "kid", "t": "Are you an ambassador? I met an alien! The glass one, by the lake. It asked if I was FINISHED. Have you met the far-away ones? Do they eat ambassadors?", "ch": [
+	n["e_kid"] = { "branch": [["kid_told", "kid_4"], ["", "kid_1"]] }
+	n["kid_4"] = { "who": "kid", "t": "I've decided. When I'm an ambassador, I'm going to have a dog. The dog's going to go first.", "to": "" }
+	n["kid_1"] = { "who": "kid", "t": "Are you an ambassador? I met an alien! The glass one, by the lake. It asked if I was FINISHED. Have you met the far-away ones? Do they eat ambassadors?", "ch": [
 		{ "t": "Not yet. Ask me in a year.", "to": "kid_2" },
 		{ "t": "Only the rude ones.", "to": "kid_3" }] }
-	n["kid_2"] = { "who": "kid", "t": "A YEAR? I'll be seven!", "to": "" }
-	n["kid_3"] = { "who": "kid", "t": "...I'm going to be SO polite.", "to": "" }
+	n["kid_2"] = { "who": "kid", "set": ["kid_told"], "t": "A YEAR? I'll be seven!", "to": "" }
+	n["kid_3"] = { "who": "kid", "set": ["kid_told"], "t": "...I'm going to be SO polite.", "to": "" }
 	n["e_parent"] = { "who": "parent", "t": "We came up from Nairobi for the ceremony. My father stood on this spot and watched the first class sworn in. He said they looked very young. They still do.", "to": "" }
 	n["e_visitor"] = { "who": "insp", "t": "I teach history in Mombasa. Thirty students, one bus, two hours at the lake where the footprints are. They always ask how big the feet were. Smaller than yours, I tell them. And then every one of them looks down.", "to": "" }
 	n["e_keeper"] = { "who": "keeper", "t": [
@@ -415,7 +417,9 @@ static func nodes() -> Dictionary:
 	n["e_cand1"] = { "who": "c1", "t": [
 		"Fourth. I'd make peace with fourth if there were four ships.",
 		"Ines wasn't in her room last night, you know. I heard her door at two, and again at four. First in the class, and she doesn't sleep. Maybe that's the trick."], "to": "" }
-	n["e_cand2"] = { "who": "c2", "t": [
+	n["e_cand2"] = { "branch": [["!seen_board", "cand2_0"], ["", "cand2"]] }
+	n["cand2_0"] = { "who": "c2", "t": "Third. I know exactly who's second, and I'm not saying, because you're making the face of somebody who hasn't looked. Go and look! How are you eating BREAKFAST?", "to": "" }
+	n["cand2"] = { "who": "c2", "t": [
 		"Third. One place behind you. If you fell in the lake this morning I'd be second, and if Ines fell in after you I'd be first.",
 		"I'm joking. Mostly. Stay away from the lake."], "to": "" }
 
@@ -515,8 +519,10 @@ static func nodes() -> Dictionary:
 		["knows_ines & page", "ines_confront"],
 		["knows_ines", "ines_tell"],
 		["knows_entry & met_ines", "ines_probe"],
+		["!met_ines & !seen_board", "ines_0"],
 		["!met_ines", "ines_1"],
 		["", "ines_idle"]] }
+	n["ines_0"] = { "who": "ines", "set": ["j:p_ines"], "t": "You haven't looked at the board yet, have you? You've got the face. Go and look. I'm not going to be the one who tells you.", "to": "" }
 	n["ines_1"] = { "who": "ines", "set": ["met_ines", "j:p_ines"], "t": [
 		"Second place. Congratulations. I mean that; I've read your field assessments, you should have been closer.",
 		"I'd rather be alone, if it's all the same. I'm rehearsing what to say to the Board. It keeps coming out wrong."], "to": "" }
