@@ -190,7 +190,7 @@ static func _arrive(n: Dictionary) -> void:
 	n["rc_qs_over"] = { "who": "quill", "t": "At eighty years' service a unit may retire. There's a form. I have it somewhere. I believe that I am using it as a bookmark.", "to": "" }
 	n["rc_helm"] = { "branch": [["rc_met_muro", "rc_helm_b"], ["", "rc_helm_a"]] }
 	n["rc_helm_a"] = { "who": "quill", "t": "They asked for somebody to come and have a look, Ambassador. We've come. I think that we are supposed to do the second half.", "to": "" }
-	n["rc_helm_b"] = { "who": "quill", "t": "We could go. The tug has a line, and the Hadal have eleven days. It would be slow, and dull, and nobody would come to harm. They'd get home. They only wouldn't know what happened to them.", "ch": [
+	n["rc_helm_b"] = { "who": "quill", "t": "We could go. The tug has a line, and the Hadal have eight days of warmth left. It would be slow, and dull, and nobody would come to harm. They'd get home. They only wouldn't know what happened to them.", "ch": [
 		{ "t": "Leave them to the tug.", "set": ["reach=left"], "to": "rc_o_left" },
 		{ "t": "Not yet.", "to": "" }] }
 
@@ -287,7 +287,7 @@ static func _heart(n: Dictionary) -> void:
 	n["erc_heart"] = { "who": "sys", "set": ["rc_c2"], "t": "The heart: big as a carriage, rosy, grown in one piece. The crack runs down the left side. You look closer. It's furred with tiny pale barnacles, in rings, like a tree. You count six rings. Nothing that happened on Thursday has barnacles.", "to": "rc_cl" }
 	n["erc_log"] = { "who": "sys", "set": ["rc_c3"], "t": "The log drum. A pen has drawn the heartbeat of the ship in red, up and down, for a year and a half. On Thursday, at nine-fourteen, the line goes flat. It doesn't flutter first or sink. It only stops, very gently, as if somebody had laid a hand on it.", "to": "rc_cl" }
 	n["rc_cl"] = { "branch": [["rc_why", ""], ["rc_c1 & rc_c2 & rc_c3", "rc_cl_all"], ["", ""]] }
-	n["rc_cl_all"] = { "who": "quill", "t": "That's all three, Ambassador. The ice is too late and the crack is too old. I have been a survey unit for eighty-one years, and I should like very much not to say what I am thinking until you have said it to the Objector.", "to": "" }
+	n["rc_cl_all"] = { "who": "quill", "t": "That's all three, Ambassador. The ice is too late and the crack is too old. I should like very much not to say what I am thinking until you have said it to the Objector.", "to": "" }
 	n["erc_bench"] = { "who": "sys", "t": "Tools, each in a sleeve of soft weed so that it won't knock against its neighbour. One sleeve is empty. The label says 'Teck borrowed this. Teck denies it.'", "to": "" }
 
 # The one who stopped the ship.

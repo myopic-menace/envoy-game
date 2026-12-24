@@ -65,7 +65,7 @@ static func hint(s: Dictionary) -> String:
 static func nodes() -> Dictionary:
 	var n := { }
 
-	n["k_go"] = { "who": "quill", "t": "Kiln. Nine days. The request is one line: 'We do not need help. We need a witness.' In eighty-one years I have never carried a request that began by refusing us. I don't know what to pack.", "ch": [
+	n["k_go"] = { "who": "quill", "t": "Kiln. Nine days. The request is one line: 'We do not need help. We need a witness.' I have never carried a request that began by refusing us. I don't know what to pack.", "ch": [
 		{ "t": "Set the course.", "to": "k_go2" },
 		{ "t": "Let me think.", "to": "" }] }
 	n["k_go2"] = { "who": "sys", "bg": "space_transit", "set": ["loc=kiln", "j:k_w_kiln", "j:k_r_request", "m:k_m_who"], "t": "Nine days. The Service file calls Kiln 'stable, prosperous, courteous; one government, the Concord; no known disputes'. The request did not come through the Concord's relay. It came through a trader's, unsigned.", "to": "k_go3" }

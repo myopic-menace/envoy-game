@@ -46,7 +46,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Where should I look next?", "to": "_hint" },
 		{ "t": "You're enjoying this.", "if": "!ck_q_en", "set": ["ck_q_en"], "to": "ck_qs_en" },
 		{ "t": "Nothing. Carry on.", "to": "" }] }
-	n["ck_qs_en"] = { "who": "quill", "t": "In eighty-one years I have been addressed as 'it', 'that', 'the unit', and once as 'mind your backs'. A person made of rainbows has just called me 'Your Excellency'. I'm going to give it one more hour.", "to": "" }
+	n["ck_qs_en"] = { "who": "quill", "t": "I have been addressed as 'it', 'that', 'the unit', and once as 'mind your backs'. A person made of rainbows has just called me 'Your Excellency'. I'm going to give it one more hour.", "to": "" }
 	n["ck_helm"] = { "branch": [["ck_met_well", "ck_helm_b"], ["", "ck_helm_a"]] }
 	n["ck_helm_a"] = { "who": "quill", "t": "They rang for us, Ambassador. For me, strictly. I've never been rung for. I would very much like to stay.", "to": "" }
 	n["ck_helm_b"] = { "who": "quill", "t": "We could go. It's their Field, and they've waited beside it for longer than there have been mammals. They would think it perfectly good manners.", "ch": [
