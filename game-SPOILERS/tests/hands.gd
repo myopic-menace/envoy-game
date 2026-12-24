@@ -340,7 +340,7 @@ func converse(want := -1) -> void:
 # Steering and timing: small_player.gd looks, and these are the hands.
 var player = preload("res://tests/small_player.gd").new()
 
-func steer() -> void:
+func hands_steer() -> void:
 	var w: Array = player.want(mini)
 	stick(w[0])
 	if w[3] != "":
@@ -365,7 +365,7 @@ func activity() -> void:
 		await shoot("play-" + m.kind)
 	match m.kind:
 		"pilot", "land", "skiff", "shoals", "walk", "dive", "cook":
-			await steer()
+			await hands_steer()
 			await f()
 		"debate", "gdebate", "fdebate":
 			if m.d_reply != "":
