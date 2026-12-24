@@ -702,6 +702,8 @@ func _lay_ground() -> void:
 	kinds.resize(8)
 	var rise := PackedFloat32Array()
 	rise.resize(8)
+	var mat := PackedFloat32Array()
+	mat.resize(8)
 	var img := Image.create(w, h, false, Image.FORMAT_R8)
 	for ty in h:
 		for tx in w:
@@ -713,10 +715,12 @@ func _lay_ground() -> void:
 				ground_mat.set_shader_parameter("g%d" % n, _img(GT[ch]))
 				kinds[n] = 1.0 if ch in BUILT_GROUND else (2.0 if ch in WATER_GROUND else (3.0 if ch == "L" else 0.0))
 				rise[n] = 1.0 if ch in "bDWC6" else (2.0 if ch in "tmp7" else (3.0 if ch == "w" else 0.0))
+				mat[n] = 1.0 if ch == "W" else 0.0
 			img.set_pixel(tx, ty, Color8(n, 0, 0))
 	ground_mat.set_shader_parameter("tiles", ImageTexture.create_from_image(img))
 	ground_mat.set_shader_parameter("kind", kinds)
 	ground_mat.set_shader_parameter("rise", rise)
+	ground_mat.set_shader_parameter("mat", mat)
 	ground_mat.set_shader_parameter("dims", Vector2i(w, h))
 	ground_mat.set_shader_parameter("still", 1.0 if fx_off or _c("flash") == 0 else 0.0)
 	ground.polygon = PackedVector2Array([Vector2.ZERO, Vector2(w * TS, 0), Vector2(w * TS, h * TS), Vector2(0, h * TS)])
