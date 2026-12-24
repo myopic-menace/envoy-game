@@ -120,6 +120,12 @@ func _duck() -> void:
 			far = i
 	hole = far
 
+# Would somebody stepping there step onto the player? (Stepping off is always allowed.)
+func _bump(to: Vector2, from: Vector2) -> bool:
+	var me: Vector2 = main.ppos
+	var them := Rect2(to.x - 8, to.y - 10, 16, 10).grow(2.0)
+	return them.intersects(Rect2(me.x - 6, me.y - 6, 12, 6)) and to.distance_to(me) < from.distance_to(me)
+
 # Is the player looking that way?
 func _seen(p: Vector2) -> bool:
 	var f: Vector2 = { "l": Vector2.LEFT, "r": Vector2.RIGHT, "u": Vector2.UP }.get(main.facing, Vector2.DOWN)
@@ -176,13 +182,20 @@ func tick(d: float) -> void:
 				if place == 2 and round_t < 1.6:
 					var q := clampf(round_t / 1.5, 0.0, 1.0)
 					var from: Vector2 = LINE[0] * TS
-					a["pos"] = from.lerp(to2, q) + Vector2(0, sin(q * PI) * 24.0)
+					var next: Vector2 = from.lerp(to2, q) + Vector2(0, sin(q * PI) * 24.0)
+					if _bump(next, a["pos"]):
+						round_t -= d # after you
+						a["walk"] = 0.0
+						continue
+					a["pos"] = next
 					a["walk"] = round_t
 					a["face"] = "r" if q < 0.9 else "l"
 				else:
 					var was: Vector2 = a["pos"]
-					a["pos"] = was.move_toward(to2, 30.0 * d)
-					a["walk"] = float(a["walk"]) + d if a["pos"] != to2 else 0.0
+					var next2 := was.move_toward(to2, 30.0 * d)
+					if not _bump(next2, was):
+						a["pos"] = next2
+					a["walk"] = float(a["walk"]) + d if a["pos"] != was else 0.0
 					if a != main.talking:
 						a["face"] = "l"
 				a["home"] = to2
