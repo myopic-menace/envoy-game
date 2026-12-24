@@ -14,6 +14,7 @@ uniform sampler2D g6 : filter_linear, repeat_enable;
 uniform sampler2D g7 : filter_linear, repeat_enable;
 uniform float kind[8]; // 0 natural, 1 built, 2 water, 3 molten
 uniform float rise[8]; // built ground: 1 stands on posts, 2 is laid stone, 3 is a sunken pool
+uniform float mat[8]; // 1 is woven, and hemmed all the way round
 uniform ivec2 dims = ivec2(1);
 uniform float still = 0.0; // 1 with effects switched off
 varying vec2 at;
@@ -80,24 +81,33 @@ bool raised(ivec2 t) {
 	return r == 1.0 || r == 2.0;
 }
 
+// A woven mat has its own border, even where it lies on something as high as it is.
+bool joins(int here, ivec2 t) {
+	return raised(t) && !(mat[here] > 0.5 && tile(t) != here);
+}
+
 // The edge of a deck or a pavement, seen from above: a border along the rim.
 vec3 rim(int here, ivec2 t, vec3 col) {
 	vec2 f = fract(at);
 	float d = 9.0;
 	float top = 9.0;
-	if (!raised(t + ivec2(0, -1))) { d = min(d, f.y); top = f.y; }
-	if (!raised(t + ivec2(0, 1))) { d = min(d, 1.0 - f.y); }
-	if (!raised(t + ivec2(-1, 0))) { d = min(d, f.x); }
-	if (!raised(t + ivec2(1, 0))) { d = min(d, 1.0 - f.x); }
-	if (!raised(t + ivec2(-1, -1))) { d = min(d, max(f.x, f.y)); }
-	if (!raised(t + ivec2(1, -1))) { d = min(d, max(1.0 - f.x, f.y)); }
-	if (!raised(t + ivec2(-1, 1))) { d = min(d, max(f.x, 1.0 - f.y)); }
-	if (!raised(t + ivec2(1, 1))) { d = min(d, max(1.0 - f.x, 1.0 - f.y)); }
+	if (!joins(here, t + ivec2(0, -1))) { d = min(d, f.y); top = f.y; }
+	if (!joins(here, t + ivec2(0, 1))) { d = min(d, 1.0 - f.y); }
+	if (!joins(here, t + ivec2(-1, 0))) { d = min(d, f.x); }
+	if (!joins(here, t + ivec2(1, 0))) { d = min(d, 1.0 - f.x); }
+	if (!joins(here, t + ivec2(-1, -1))) { d = min(d, max(f.x, f.y)); }
+	if (!joins(here, t + ivec2(1, -1))) { d = min(d, max(1.0 - f.x, f.y)); }
+	if (!joins(here, t + ivec2(-1, 1))) { d = min(d, max(f.x, 1.0 - f.y)); }
+	if (!joins(here, t + ivec2(1, 1))) { d = min(d, max(1.0 - f.x, 1.0 - f.y)); }
 	float band = rise[here] == 1.0 ? 0.17 : 0.21;
 	if (d > band + 0.08) { return col; }
 	float in_band = 1.0 - smoothstep(band - 0.02, band, d);
 	float pale = smoothstep(0.50, 0.72, dot(col, vec3(0.34)));
 	col = mix(col, mix(col, vec3(dot(col, vec3(0.34))), 0.25) * mix(1.22, 1.02, pale) + 0.02, in_band);
+	if (mat[here] > 0.5) { // a plaited rope, sewn on
+		float plait = 0.72 + 0.28 * sin((at.x + at.y) * 26.0) * smoothstep(0.0, 0.06, d) * smoothstep(band, band - 0.06, d);
+		col = mix(col, vec3(0.74, 0.66, 0.46) * plait, 0.85 * in_band);
+	}
 	// a groove inside the border: a shadow in wood and rough stone, an inlaid line in pale paving
 	float groove = smoothstep(band - 0.03, band, d) * (1.0 - smoothstep(band, band + 0.07, d));
 	col = mix(col, mix(col * 0.45, col * vec3(0.88, 0.74, 0.54), pale), groove);

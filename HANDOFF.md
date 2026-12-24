@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (polish, 1.27.1)
+- Changed: a Codex entry can have `"more": [[condition, words], ...]`, which is added to its page when the condition holds (`_page_text` in `main.gd`), so that no page knows more than the player. Settings are written to a temporary file first and keep a `.bak`, like saves and galleries (`_write_settings`).
+- Tests: 41 suites. `test_codex_artifacts` and `test_outside` cover both.
+- Next: more polish. A second new chapter is set aside until Everett wants it.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (things on the way, 1.27.0)
 - Changed: `story_way.gd` holds short optional events between places: 14 that can happen and 11 that follow from them. The effect `tally:way` in `main.gd` draws one now and then (`pick`), and `weave` ties them back to where the player was going. New save keys only (`wy_*`, `wa_*`, `wq_*`). A test that needs travel to be plain sets `way_plain = true`.
 - Polish: `_leave_behind` in `main.gd` clears whatever belonged to the last save (called by `_load` and `_new_state`); overheard remarks go into `dlog`; `_rep` instead of `_just` wherever a direction moves a selection.

@@ -72,6 +72,18 @@ func run() -> void:
 	g.virt.append("back")
 	g._u_codex()
 	check(g.st == Game.St.PLAY, "Back returns to play")
+	# A page doesn't know more than you do, and gets longer when you find something out.
+	for id in g.jdata:
+		var d: Dictionary = g.jdata[id]
+		if not d.has("more"):
+			continue
+		g.S = {"j": [id], id: true, "m": {}}
+		check(g._page_text(d) == d["text"], "Nothing's given away at first: " + id)
+		for m in d["more"]:
+			var flag := str(m[0]).split(" ")[0]
+			check(not flag.contains("=") and g._cond(m[0]) == false, "It waits for something: " + id)
+			g.S[flag] = true
+			check(g._page_text(d).ends_with(m[1]), "And then it's written down: " + id)
 	print("CODEX ARTIFACTS: %d checks, %d failed" % [checks, failures])
 	await preload("res://tests/audio_cleanup.gd").finish(g)
 	quit(0 if failures == 0 else 1)
