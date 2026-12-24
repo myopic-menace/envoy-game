@@ -32,6 +32,38 @@ func cat(who: String) -> Dictionary:
 			return a
 	return { }
 
+# How much of the open floor of this place it can be said hello to from: on the ground that
+# can be walked on from the middle of the biggest clear space.
+func reach(a: Dictionary) -> int:
+	var seen := { }
+	var best: Array = []
+	for y in range(3, int(M["h"]) * 3):
+		for x in range(1, int(M["w"]) * 3):
+			var s := Vector2i(x, y)
+			if seen.has(s) or _blocked(Vector2(s) * 8.0):
+				continue
+			var got := [s]
+			seen[s] = true
+			var i := 0
+			while i < got.size():
+				for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var n: Vector2i = got[i] + d
+					if not seen.has(n) and not _blocked(Vector2(n) * 8.0):
+						seen[n] = true
+						got.append(n)
+				i += 1
+			if got.size() > best.size():
+				best = got
+	var from := 0
+	var was := ppos
+	for p in best:
+		ppos = Vector2(p) * 8.0
+		var n = _nearest()
+		if n != null and is_same(n, a):
+			from += 1
+	ppos = was
+	return from
+
 func _t() -> void:
 	_new_state()
 	pname = "Ev"
@@ -44,6 +76,8 @@ func _t() -> void:
 			_set_map(m, s[1] + 1.0, s[2] + 1.0, "l")
 			var a := cat(s[0])
 			ok(_vis(a["e"]), "%s is at %s" % [s[0], m])
+			var from := reach(a)
+			ok(from >= 6, "%s at %s can be walked up to (from %d spots)" % [s[0], m, from])
 			spots += 1
 			var first := hear(a)
 			var second_time := hear(a)

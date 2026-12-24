@@ -8,9 +8,10 @@ const CELL := 96
 const SIZE := 34.0 # a cell, on the ground
 const FEET := 0.844 # how far down a cell the floor is
 
-# map: [cat, x, y, facing, what it does, when, where it walks in from if it turns up while you watch]
+# map: [cat, x, y, facing, what it does, when, where it walks in from if it turns up while you watch,
+#        how far over the edge of a table it can be reached from]
 const SPOTS := {
-	"campus": [["chip", 33.6, 36.2, "l", "roll", ""], ["ash", 32.2, 36.5, "r", "sit", "ct_chip_campus", [-90, 14]]],
+	"campus": [["chip", 35.6, 37.0, "l", "roll", ""], ["ash", 34.4, 37.3, "r", "sit", "ct_chip_campus", [-90, 14]]],
 	"dorm": [["alice", 9.7, 7.2, "l", "paw", ""]],
 	"refectory": [["margot", 22.0, 6.6, "l", "yell", ""]],
 	"library": [["magnus", 8.6, 13.2, "r", "spin", ""]],
@@ -19,7 +20,7 @@ const SPOTS := {
 	"wgalley": [["margot", 7.2, 8.4, "l", "yell", ""]],
 	"wobs": [["magnus", 13.9, 8.2, "l", "spin", ""]],
 	"cquart": [["alice", 8.4, 7.4, "l", "sit", ""]],
-	"cobs": [["ash", 12.0, 7.4, "r", "sit", ""]],
+	"cobs": [["ash", 12.0, 7.4, "r", "sit", "", null, 60]],
 	"vcorr": [["magnus", 15.6, 12.4, "l", "crouch", ""]],
 	"weekend_green": [["chip", 9.1, 13.8, "l", "roll", ""]],
 }
@@ -34,8 +35,10 @@ func move_in(maps: Dictionary) -> void:
 				"does": s[4], "wander": 0, "label": "Say hello", "node": "ct_%s_%s" % [s[0], m] }
 			if s[5] != "":
 				e["if"] = s[5]
-			if s.size() > 6:
+			if s.size() > 6 and s[6] != null:
 				e["from"] = s[6]
+			if s.size() > 7:
+				e["over"] = s[7]
 			maps[m]["ents"].append(e)
 
 func enter() -> void:

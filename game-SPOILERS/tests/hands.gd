@@ -16,6 +16,7 @@ const PADS := { "ok": JOY_BUTTON_A, "back": JOY_BUTTON_B, "journal": JOY_BUTTON_
 
 var todo := -1
 var frames := 0
+var turn_at := 0
 var book: FileAccess
 var shots := OS.get_environment("ENVOY_HANDS_SHOTS")
 var shot_n := 0
@@ -37,6 +38,9 @@ func f(n := 1) -> void:
 	for i in n:
 		await get_tree().process_frame
 		frames += 1
+		if frames - turn_at > 18000: # five minutes over one thing
+			turn_at = frames
+			ok(false, "nothing has got anywhere for five minutes: state %d, fade %d, on %s at %s, stick %s, last %s" % [st, fx_phase, map_id, str(ppos), str(Input.get_vector("left", "right", "up", "down")), str(trail.slice(-3))])
 
 func pad(a: String, down: bool) -> void:
 	var e := InputEventJoypadButton.new()
@@ -204,19 +208,22 @@ func go(i: int) -> bool:
 		if e.get("wander", 0) == 0:
 			hold_back(true)
 		var k := 0
+		var on := 0 # frames spent on this step of the way
 		var still := 0
 		var from := ppos
 		while k < way.size() and st == St.PLAY and map_id == here:
 			var to: Vector2 = way[k] - ppos
 			if to.length() < 3.2:
 				k += 1
+				on = 0
 				continue
 			var was := ppos
 			stick(to.normalized())
 			await f()
 			walked += was.distance_to(ppos)
 			still = still + 1 if was.distance_to(ppos) < 0.2 else 0
-			if still > 40:
+			on += 1
+			if still > 40 or on > 240:
 				break
 			# somebody may have walked off
 			if e["kind"] == "npc" and k > way.size() - 4 and at_goal(ppos, i):
@@ -478,6 +485,8 @@ func memory() -> Dictionary:
 	var d: Dictionary = S.duplicate(true)
 	for k in ["pt", "lg", "snaps", "nw", "qa"]: # "qa" is remarks made in passing: one can come at any moment
 		d.erase(k)
+	if int(d["m"].get(str(d.get("pin", "")), 0)) != 0: # tracking something finished: opening a save tidies it away
+		d.erase("pin")
 	return d
 
 func leave_and_come_back() -> void:
@@ -568,6 +577,7 @@ func ask_quill() -> void:
 
 # ---- the whole thing -------------------------------------------------------
 func turn() -> String:
+	turn_at = frames
 	strayed = false
 	if fx_phase != 0:
 		await f()

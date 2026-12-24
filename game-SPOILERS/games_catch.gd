@@ -218,6 +218,6 @@ func draw(g, c: CanvasItem) -> void:
 		var p: Vector2 = q[1].lerp(q[2], k) - Vector2(0, sin(k * PI) * 130.0)
 		_pic(g, c, q[0], p, lerpf(30.0, 54.0, k), 0.0 if still else q[5] * k)
 	g._hud(c, "Fish: %d" % fish, "Still to throw: %d" % (THROWS - sent))
-	main._txt(c, Vector2(24, 392), g._steer_word() + " left and right: run", 13, Color("f0f4fa"))
+	main._foot(c, g._steer_word() + " left and right: run")
 	g._d_bits(c)
 	g._d_said(c, true)

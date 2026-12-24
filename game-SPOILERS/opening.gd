@@ -175,6 +175,16 @@ func draw_name(c: CanvasItem, tall: float) -> float:
 		x += letters.get_string_size(NAME[i], HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x + NAME_GAP
 	return m
 
+# A line of widely spaced letters in the middle of the screen.
+func letter(c: CanvasItem, s: String, y: float, size: int, gap: float, col: Color) -> void:
+	var x := -gap
+	for l in s:
+		x += letters.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+	x = 320.0 - x / 2.0
+	for l in s:
+		c.draw_string(letters, Vector2(x, y), l, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+		x += letters.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + gap
+
 # "for Megan", as if by a pen of light.
 func draw_megan(c: CanvasItem, at: float) -> void:
 	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.02, 0.02, 0.06))
