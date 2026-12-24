@@ -6,12 +6,15 @@ const Story = preload("res://story.gd")
 const Cook = preload("res://games_cook.gd")
 const Race = preload("res://games_race.gd")
 const Fix = preload("res://games_fix.gd")
+const Improved = preload("res://story_improved.gd")
 # Games that keep themselves to themselves: each has begin, update and draw.
 const PARTS := {
 	"pack": preload("res://games_pack.gd"), "catch": preload("res://games_catch.gd"),
 	"hats": preload("res://games_hats.gd"), "floor": preload("res://games_floor.gd"),
 }
 var part = null
+# From the games table only: the same game with one thing about it changed (story_improved.gd).
+var twist := false
 
 var main
 var kind := ""
@@ -70,7 +73,10 @@ const INTRO := {
 
 func start(k: String, m) -> void:
 	main = m
+	twist = k.ends_with("+")
+	k = Improved.trim(k)
 	kind = k
+	main.tune.pitch_scale = 1.0
 	t = 0.0
 	play_t = 0.0
 	done = false
@@ -122,6 +128,7 @@ func update(d: float) -> bool:
 var said := ""
 var said_by := ""
 var said_t := 0.0
+var said_high := false
 var said_gap := 0.0
 var bits := [] # sparks, crumbs, confetti: [where, how fast, how long, how long to begin with, colour]
 
@@ -163,6 +170,7 @@ func _d_bits(c: CanvasItem) -> void:
 
 # At the foot of the screen, or at the top if something is happening down there.
 func _d_said(c: CanvasItem, high := false) -> void:
+	said_high = high
 	if said_t <= 0.0:
 		return
 	var sz := 13 if main._c("tsize") == 0 else 15
@@ -252,11 +260,14 @@ func _intro_id() -> String:
 		return { "reach": "push", "r_mags": "shoals_mags" }.get(str(main.S.get("loc", "")), kind)
 	return kind
 
+func _intro_name() -> String:
+	return Improved.GAMES[kind][0] if twist else INTRO[_intro_id()][0]
+
 func _intro_text() -> String:
 	var steer := "Arrow keys" if main.kb_mode else "Left stick"
 	# Esc cancels menus via _just(), but held braking reads the back action.
 	var brake: String = _brake()
-	return main._gtxt(str(INTRO[_intro_id()][1]).replace("{steer}", steer).replace("{brake}", brake).replace("{X}", main._gl("X")).replace("{L1}", main._gl("L1")).replace("{R1}", main._gl("R1")))
+	return main._gtxt(str(Improved.GAMES[kind][2] if twist else INTRO[_intro_id()][1]).replace("{steer}", steer).replace("{brake}", brake).replace("{X}", main._gl("X")).replace("{L1}", main._gl("L1")).replace("{R1}", main._gl("R1")))
 
 # With Large Text on, the biggest size up to three more than usual at which the
 # words still fit in the room there is for them.
@@ -282,13 +293,14 @@ func draw(c: CanvasItem) -> void:
 		var ph := maxf(250.0, tall + 116.0)
 		var top := 195.0 - ph / 2.0
 		main._panel(c, Rect2(296.0 - wide / 2.0, top, wide + 48.0, ph))
-		main._ctxt(c, top + 34, INTRO[_intro_id()][0], 20, C_AQUA)
+		main._ctxt(c, top + 34, _intro_name(), 20, C_AQUA)
 		main._wrap(c, Vector2(320.0 - wide / 2.0, top + 66), wide, words, sz, C_TEXT)
 		main._btns(c, top + ph - 22, [["A", "Start"], ["B", "Cancel"]])
 	elif _can_skip():
 		var wide: float = main._btns_w([["Y", "Skip this one"]]) + 26.0
-		main._hud_pill(c, Rect2(632.0 - wide, 30, wide, 26))
-		main._btns(c, 43, [["Y", "Skip this one"]], "", 632.0 - wide / 2.0)
+		var at := 78.0 if said_t > 0.0 and said_high else 30.0 # under whoever is talking up there
+		main._hud_pill(c, Rect2(632.0 - wide, at, wide, 26))
+		main._btns(c, at + 13.0, [["Y", "Skip this one"]], "", 632.0 - wide / 2.0)
 
 func _hud(c: CanvasItem, left: String, right: String) -> void:
 	c.draw_rect(Rect2(0, 0, 640, 24), Color(0.09, 0.13, 0.21, 0.75))
@@ -337,7 +349,7 @@ func _d_shoals(c: CanvasItem) -> void:
 var race = null
 
 func _s_skiff() -> void:
-	race = Race.new()
+	race = Race.new(twist)
 func _u_skiff(d: float) -> void:
 	flash = maxf(0.0, flash - d)
 	race.update(self, d)
@@ -415,10 +427,55 @@ func _s_pilot() -> void:
 	bonus = 0.0
 	hits = 0
 	hurt = 0.0
+	cat_t = 5.0
+	cat_way = Vector2.ZERO
+	upside = twist and randf() < 0.5
 	_p_load()
 
-func _p_load() -> void:
+# The same stretch of space, or the same one the other way up.
+func _leg() -> Dictionary:
 	var s: Dictionary = _pst()[stage]
+	if not upside:
+		return s
+	var over := func(y: float) -> float: return 424.0 - y
+	return { "start": Vector2(s["start"].x, over.call(s["start"].y)), "target": Vector2(s["target"].x, over.call(s["target"].y)),
+		"rocks": s["rocks"].map(func(q): return [q[0], over.call(q[1]), q[2], q[3], -q[4]]) }
+
+# Magnus looks at a button for a bit. Then he sits on it.
+const CAT_LOOK := 1.3
+const CAT_SIT := 1.2
+var upside := false
+var cat_t := 0.0
+var cat_way := Vector2.ZERO
+
+func _cat(d: float) -> void:
+	cat_t -= d
+	if cat_t <= 0.0:
+		if cat_way == Vector2.ZERO:
+			cat_way = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].pick_random()
+			cat_t = CAT_LOOK + CAT_SIT
+			main._sfx("cat_mrrp", -18)
+			say("quill", ["He's looking at %s, Ambassador.", "I think that it's going to be %s.", "Magnus. Magnus, not %s."].pick_random() % { Vector2.LEFT: "left", Vector2.RIGHT: "right", Vector2.UP: "up", Vector2.DOWN: "down" }[cat_way], true)
+		else:
+			cat_way = Vector2.ZERO
+			cat_t = randf_range(2.5, 4.5) * (1.4 if _relaxed() else 1.0)
+	elif cat_way != Vector2.ZERO and cat_t < CAT_SIT:
+		vel += cat_way * (42.0 if _relaxed() else 66.0) * d
+
+func _d_cat(c: CanvasItem) -> void:
+	var at := Vector2(592, 352)
+	main._panel(c, Rect2(548, 288, 84, 78))
+	for w in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var on: bool = w == cat_way
+		var p: Vector2 = Vector2(590, 344) + w * Vector2(28, 14)
+		var side: Vector2 = w.orthogonal() * 5.0
+		c.draw_colored_polygon(PackedVector2Array([p + w * 6.0, p + side - w * 3.0, p - side - w * 3.0]), C_AMB if on else Color(1, 1, 1, 0.25))
+	var sits := cat_way != Vector2.ZERO and cat_t < CAT_SIT
+	var frame := 17 if cat_way != Vector2.ZERO else (0 if main.fx_off or fposmod(t, 6.0) < 4.6 else 1)
+	main.cats.picture(c, "magnus", frame, at + (cat_way * Vector2(14, 8) if sits else Vector2.ZERO), 58.0, cat_way == Vector2.LEFT, Color.WHITE)
+
+func _p_load() -> void:
+	var s := _leg()
 	pos = s["start"]
 	vel = Vector2.ZERO
 	target = s["target"]
@@ -497,6 +554,8 @@ func _u_pilot(d: float) -> void:
 		_wind(d)
 	if _towing():
 		_tow(d)
+	if twist:
+		_cat(d)
 	for f in finds:
 		if f[1] and pos.distance_to(f[0]) < 19.0:
 			f[1] = false
@@ -684,6 +743,8 @@ func _d_pilot(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(0, 372, 640, 28), Color(0.07, 0.10, 0.18, 0.78))
 	x += main._btn(c, Vector2(x, 386), "A", "Brake")
 	main._txt(c, Vector2(x, 391), _steer_word() + ": thrust", 13, C_TEXT)
+	if twist:
+		_d_cat(c)
 	_d_bits(c)
 	_d_said(c, pos.y > 210.0 and target.y > 110.0)
 
@@ -763,6 +824,7 @@ func _seabed(c: CanvasItem) -> void:
 	c.draw_texture_rect_region(main._img("spr/dive_bell.png"), Rect2(W_LOCK.x - 28, W_LOCK.y - 60, 56, 92), Rect2(95, 72, 97, 160))
 
 const W_PANELS := [Vector2(140, 130), Vector2(490, 160), Vector2(310, 92)]
+var panels := W_PANELS.duplicate()
 const W_LOCK := Vector2(320, 318)
 var prop := 100.0
 var fixed := [false, false, false]
@@ -783,6 +845,44 @@ func _s_walk() -> void:
 	fix = null
 	cans = []
 	can_t = 3.0
+	panels = W_PANELS.duplicate()
+	if twist and kind == "walk":
+		panels = []
+		while panels.size() < 3:
+			var p := Vector2(randf_range(90, 550), randf_range(80, 215))
+			if panels.all(func(q): return q.distance_to(p) > 130.0):
+				panels.append(p)
+
+# After dark: as far as the lamp goes, and no further.
+var lamp: GradientTexture2D
+func _d_dark(c: CanvasItem) -> void:
+	if lamp == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.14, 0.27])
+		g.colors = PackedColorArray([Color(0.01, 0.02, 0.05, 0.0), Color(0.01, 0.02, 0.05, 0.25), Color(0.01, 0.02, 0.05, 0.97)])
+		lamp = GradientTexture2D.new()
+		lamp.gradient = g
+		lamp.fill = GradientTexture2D.FILL_RADIAL
+		lamp.fill_from = Vector2(0.5, 0.5)
+		lamp.fill_to = Vector2(1.0, 0.5)
+		lamp.width = 512
+		lamp.height = 512
+	var r := 1400.0 if _relaxed() else 1100.0 # four corners of the screen, wherever you are
+	c.draw_texture_rect(lamp, Rect2(pos - Vector2(r, r) / 2.0, Vector2(r, r)), false)
+	for e in [Rect2(0, 0, pos.x - r / 2.0, 400), Rect2(pos.x + r / 2.0, 0, 640, 400)]:
+		if e.size.x > 0.0:
+			c.draw_rect(e, Color(0.01, 0.02, 0.05, 0.97))
+	c.draw_circle(W_LOCK, 4.0, C_AMB, true, -1.0, true)
+	c.draw_circle(W_LOCK, 11.0, Color(C_AMB, 0.2), true, -1.0, true)
+	for i in 3:
+		var u := fposmod(t + i * 0.9, 2.7)
+		if not fixed[i] and u < 0.35:
+			c.draw_circle(panels[i], 3.0, C_BAD, true, -1.0, true)
+			c.draw_circle(panels[i], 9.0, Color(C_BAD, 0.25), true, -1.0, true)
+
+# The tide, going one way and then the other.
+func _tide() -> float:
+	return sin(clock * 0.42) * (14.0 if _relaxed() else 20.0) if twist and kind == "dive" else 0.0
 
 # Something useful, going past. There's always another.
 func _can(d: float) -> void:
@@ -834,6 +934,7 @@ func _u_walk(d: float) -> void:
 		if Input.is_action_pressed("back"):
 			vel = vel.move_toward(Vector2.ZERO, 90.0 * d)
 			prop -= (8.0 if _relaxed() else 13.0) * d
+	vel.x += _tide() * d
 	pos += vel * d
 	if pos.x < 20 or pos.x > 620:
 		vel.x *= -0.5
@@ -856,7 +957,7 @@ func _u_walk(d: float) -> void:
 		else:
 			ear("I have the line, Ambassador. In you come. We'll say no more about it.", "Empty. I'm pulling you in, cadet. Half a tank, and think about it this time.", true)
 	for i in 3:
-		if not fixed[i] and pos.distance_to(W_PANELS[i]) < 24.0 and vel.length() < 38.0 and main._just("ok"):
+		if not fixed[i] and pos.distance_to(panels[i]) < 24.0 and vel.length() < 38.0 and main._just("ok"):
 			rep_i = i
 			fix = Fix.new(kind, i)
 			main._sfx("scan", -8)
@@ -887,7 +988,7 @@ func _d_walk(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(W_LOCK.x - tw / 2.0, W_LOCK.y + 32, tw, 15), Color(0.07, 0.10, 0.18, 0.8))
 	main._ctxt(c, W_LOCK.y + 43, tag, 11, C_TEXT, W_LOCK.x - 40, 80)
 	for i in 3:
-		var p: Vector2 = W_PANELS[i]
+		var p: Vector2 = panels[i]
 		if dv:
 			# a brass recorder on its weighted foot, with a lamp and two reels
 			c.draw_rect(Rect2(p.x - 18, p.y - 14, 36, 28), Color("6d5230"))
@@ -925,6 +1026,14 @@ func _d_walk(c: CanvasItem) -> void:
 	if rep_i < 0 and thrust.length() > 0.2 and prop > 0:
 		c.draw_circle(pos - thrust.normalized() * 14.0, 3.0, Color(0.8, 0.95, 1.0, 0.7), true, -1.0, true)
 	main._fig(c, main._char(main._suit_sheet()), Rect2(pos.x - 20, pos.y - 28, 40, 40), Rect2(0, 0, 96, 96))
+	if twist and dv and not main.fx_off:
+		var run := _tide()
+		for i in 18:
+			var gx := fposmod(i * 71.0 - cos(clock * 0.42) * 190.0, 700.0) - 30.0
+			var gy := 46.0 + fposmod(i * 47.0, 320.0)
+			c.draw_line(Vector2(gx, gy), Vector2(gx + run * 1.3, gy), Color(0.8, 0.96, 1.0, absf(run) / 20.0 * 0.45), 1.5, true)
+	if twist and not dv and rep_i < 0:
+		_d_dark(c)
 	_hud(c, ("Recorders read %d of 3      Speed %d" if dv else "Panels repaired %d of 3      Speed %d") % [fixed.count(true), int(vel.length())], ("Air %d%%" if dv else "Propellant %d%%") % int(maxf(prop, 0)))
 	c.draw_rect(Rect2(250, 8, 80, 8), Color(1, 1, 1, 0.15))
 	c.draw_rect(Rect2(250, 8, clampf(prop / 100.0, 0, 1) * 80, 8), C_GOOD if prop > 30 else C_BAD)
@@ -1542,6 +1651,14 @@ func _s_tumble() -> void:
 	n_log = "Your move."
 	n_piles = [0, 0]
 	n_fly = []
+	if twist:
+		n_turn = 1
+		n_wait = 1.8
+		n_log = "%s goes first." % _n_name()
+
+# How many are left over once you've taken them down to where you want them.
+func _n_over() -> int:
+	return (n_left + 3 if twist else n_left) % 4
 
 func _s_tumblep() -> void:
 	_s_tumble()
@@ -1557,7 +1674,9 @@ func _n_name() -> String:
 
 func _n_end(won: bool) -> void:
 	result = 1 if won else 0
-	summary = "Tumble: you took the last stone." if won else "Tumble: %s took the last stone." % _n_name()
+	summary = "Tumble: you took the last stone." if won != twist else "Tumble: %s took the last stone." % _n_name()
+	if twist:
+		summary += " So you've won." if won else " So you've lost. It takes some getting used to."
 	n_turn = 2
 	n_wait = 1.4
 
@@ -1575,7 +1694,7 @@ func _u_tumble(d: float) -> void:
 	if n_turn == 1:
 		n_wait -= d
 		if n_wait <= 0.0:
-			var k: int = n_left % 4
+			var k := _n_over()
 			# they know the trick, but they do like to talk, and it's early yet
 			if randf() < (0.4 if _relaxed() else 0.3) and (_relaxed() or n_left > 7):
 				k = 0
@@ -1585,11 +1704,11 @@ func _u_tumble(d: float) -> void:
 			n_log = "%s takes %d." % [_n_name(), k]
 			main._sfx("move", -8)
 			if n_left <= 0:
-				_n_end(false)
+				_n_end(twist)
 			else:
 				n_turn = 0
 				n_take = mini(n_take, n_left)
-				_n_say("glad" if n_left % 4 == 0 else "cross")
+				_n_say("glad" if _n_over() == 0 else "cross")
 		return
 	var top: int = mini(3, n_left)
 	if main._just("right") or main._just("up"):
@@ -1603,16 +1722,16 @@ func _u_tumble(d: float) -> void:
 		n_log = "You take %d." % n_take
 		main._sfx("ok", -8)
 		if n_left <= 0:
-			_n_end(true)
+			_n_end(not twist)
 		else:
 			n_turn = 1
 			n_wait = 1.5
-			if n_left % 4 == 0 and n_left <= 12:
+			if _n_over() == 0 and n_left <= 12:
 				_n_say("caught")
 
 func _d_tumble(c: CanvasItem) -> void:
 	main._scene(c, "the_board", 0.7)
-	_hud(c, "Stones left: %d" % n_left, "Last stone wins")
+	_hud(c, "Stones left: %d" % n_left, "Last stone loses" if twist else "Last stone wins")
 	# a sandstone slab with a hollow for each stone, on a wooden tray
 	c.draw_rect(Rect2(146, 62, 356, 238), Color(0, 0, 0, 0.35))
 	c.draw_texture_rect_region(main._img("ground/deck_planks.jpg"), Rect2(140, 52, 360, 240), Rect2(0, 0, 540, 360), Color(0.62, 0.44, 0.38))
@@ -1692,6 +1811,11 @@ func _s_waltz() -> void:
 	b_word_t = 0.0
 	b_ring = 0.0
 	b_run = 0
+	main.tune.pitch_scale = _b_rate()
+
+# At the double, everything's a quarter as quick again, the recording included.
+func _b_rate() -> float:
+	return 1.25 if twist and kind == "march" else 1.0
 func _s_march() -> void:
 	_s_waltz()
 func _s_slowair() -> void:
@@ -1707,12 +1831,13 @@ func _d_slowair(c: CanvasItem) -> void:
 
 func _u_waltz(d: float) -> void:
 	# The recording is the truth when there is one; without sound, the clock is.
+	d *= _b_rate()
 	clock = main.tune_sync("band_" + kind, clock + d, d)
 	b_word_t = maxf(0.0, b_word_t - d)
 	b_ring = maxf(0.0, b_ring - d * 2.5)
 	var spb: float = 60.0 / float(BAND[kind][0])
 	var at: Array = BAND[kind][2]
-	var win := 0.21 if _relaxed() else 0.15
+	var win := (0.21 if _relaxed() else 0.15) * _b_rate()
 	if main._just("ok"):
 		main._sfx("tri", -12)
 		var best := -1
@@ -1743,8 +1868,19 @@ func _u_waltz(d: float) -> void:
 		var n := at.size()
 		var got := n - b_hit.count(-1) - b_hit.count(0)
 		result = clampi(int(round(100.0 * got / n)) - maxi(0, b_stray - 2) * 3, 1, 100)
-		summary = "%s: %d of %d, and %d of those right on the beat." % [str(INTRO[kind][0]), got, n, b_hit.count(2)]
+		summary = "%s: %d of %d, and %d of those right on the beat." % [_intro_name(), got, n, b_hit.count(2)]
 		done = true
+
+# It's come down across the last yard of the way in, and it won't go up again.
+func _d_curtain(c: CanvasItem) -> void:
+	for i in 17:
+		var x := i * 16.0
+		c.draw_rect(Rect2(x, 301, 16, 67), Color("7c2436").lerp(Color("a63a48"), 0.5 + 0.5 * sin(i * 1.9)))
+		c.draw_line(Vector2(x, 301), Vector2(x, 368), Color(0.15, 0.02, 0.06, 0.6), 2.0, true)
+	c.draw_rect(Rect2(0, 361, 272, 5), Color("e8c06a"))
+	c.draw_arc(BAND_LANE, 19.0, 0, TAU, 40, C_AQUA, 2.0, true)
+	if b_ring > 0.0:
+		c.draw_circle(BAND_LANE, 19.0, Color(C_AMB, 0.5 * b_ring), true, -1.0, true)
 
 func _b_say(s: String) -> void:
 	b_word = s
@@ -1806,10 +1942,12 @@ func _d_waltz(c: CanvasItem) -> void:
 		var col := C_AMB if b_hit[i] == 0 else Color(C_DIM, 0.45)
 		_b_tri(c, Vector2(nx, BAND_LANE.y + 1.0), 12.0, Color(0.05, 0.04, 0.1, 0.8), 6.0)
 		_b_tri(c, Vector2(nx, BAND_LANE.y + 1.0), 12.0, col, 3.0)
+	if twist and kind == "waltz":
+		_d_curtain(c)
 	if b_word_t > 0.0:
 		main._ctxt(c, 391, b_word, 13, Color(C_TEXT, minf(1.0, b_word_t * 2.0)), 400, 230)
 	var got := b_hit.count(1) + b_hit.count(2)
-	_hud(c, str(INTRO[kind][0]), "%d of %d" % [got, at.size()])
+	_hud(c, _intro_name(), "%d of %d" % [got, at.size()])
 	main._btn(c, Vector2(BAND_LANE.x - 24, 386), "A", "Ting")
 
 
@@ -1855,6 +1993,10 @@ func _h_listen() -> void:
 	h_t = 0.9
 	h_lit = ""
 
+# The one that ought to come next.
+func _h_next() -> String:
+	return h_tune[h_tune.size() - 1 - h_i if twist else h_i]
+
 func _h_ring(k: String) -> void:
 	h_lit = k
 	h_glow = 1.0
@@ -1880,7 +2022,7 @@ func _u_hum(d: float) -> void:
 			for k in H_NOTE:
 				if main._just(k):
 					_h_ring(k)
-					if k == h_tune[h_i]:
+					if k == _h_next():
 						h_i += 1
 						if h_i >= h_tune.size():
 							h_state = "good"
@@ -1899,7 +2041,7 @@ func _u_hum(d: float) -> void:
 				h_round += 1
 				if h_round >= 3:
 					result = h_first
-					summary = "The humming game: three tunes, and %s." % ["every one of them took a second go", "one of them right first time", "two of them right first time", "all of them right first time"][h_first]
+					summary = _intro_name() + ": three tunes, and %s." % ["every one of them took a second go", "one of them right first time", "two of them right first time", "all of them right first time"][h_first]
 					h_round = 2
 					done = true
 				else:
@@ -1960,14 +2102,15 @@ func _d_hum(c: CanvasItem) -> void:
 	for i in h_tune.size():
 		var dp := Vector2(320.0 + (i - (h_tune.size() - 1) / 2.0) * 20.0, 338)
 		c.draw_circle(dp, 6.0, Color(0, 0, 0.05, 0.5), true, -1.0, true)
-		var lit: bool = i < h_i or h_state == "good"
+		var from_end: bool = twist and h_state == "try"
+		var lit: bool = (h_tune.size() - 1 - i if from_end else i) < h_i or h_state == "good"
 		c.draw_circle(dp, 4.0, (C_GOOD if h_state in ["try", "good"] else C_LAV) if lit else Color(1, 1, 1, 0.25), true, -1.0, true)
-	var say: String = str({ "listen": "Listen.", "try": "Now you.", "good": "YES! That's it!", "slip": "Ooh, nearly. I'll do it again." }.get(h_state, ""))
+	var say: String = str({ "listen": "Listen.", "try": "Now you. Backwards!" if twist else "Now you.", "good": "YES! That's it!", "slip": "Ooh, nearly. I'll do it again." }.get(h_state, ""))
 	if h_round == 2 and h_state == "listen" and h_slips == 0:
 		say = "This one's from the Field."
 	c.draw_rect(Rect2(170, 352, 300, 24), Color(0.05, 0.05, 0.13, 0.7))
 	main._ctxt(c, 369, say, 14, C_BAD if h_state == "slip" else (C_GOOD if h_state == "good" else C_TEXT))
-	_hud(c, "The humming game", "Tune %d of 3" % (h_round + 1))
+	_hud(c, _intro_name(), "Tune %d of 3" % (h_round + 1))
 	if h_state == "try":
 		main._ctxt(c, 392, _steer_word() + ": touch a crystal", 12, C_DIM)
 
@@ -1994,6 +2137,25 @@ func _s_carry() -> void:
 	j_walk = 0.0
 	j_over = 0.0
 	j_drops = []
+	fish_t = 4.0
+
+# Whoever put it in there meant well.
+const FISH_LOOK := 0.9
+const FISH_JUMP := 0.7
+var fish_t := 0.0
+var fish_way := 1.0
+
+func _fish(d: float) -> void:
+	var was := fish_t
+	fish_t -= d
+	if was > FISH_LOOK and fish_t <= FISH_LOOK:
+		fish_way = -1.0 if randf() < 0.5 else 1.0
+	if was > 0.0 and fish_t <= 0.0:
+		j_spin += fish_way * (0.55 if _relaxed() else 0.85)
+		main._sfx("step_wet", -8)
+		say("quill", ["It's enjoying itself.", "It says hello, I think.", "It's only stretching its fins, Ambassador.", "One of you is very calm."].pick_random())
+	if fish_t <= -FISH_JUMP:
+		fish_t = randf_range(2.4, 4.6)
 
 func _j_sway(x: float) -> float:
 	return sin(x * 1.7) * 0.55 + sin(x * 2.9 + 1.3) * 0.35 + sin(x * 0.63 + 0.4) * 0.5
@@ -2010,6 +2172,8 @@ func _u_carry(d: float) -> void:
 	j_spin *= exp(-d * (5.0 if stand else 1.5))
 	if stand:
 		j_tilt = lerpf(j_tilt, 0.0, 1.0 - exp(-d * 3.0))
+	if twist:
+		_fish(d)
 	j_tilt = clampf(j_tilt + j_spin * d, -0.8, 0.8)
 	if absf(j_tilt) >= 0.8:
 		j_spin = 0.0
@@ -2100,6 +2264,16 @@ func _d_carry(c: CanvasItem) -> void:
 	c.draw_line(a1, a2, Color("3a2019"), 6.0, true)
 	var hot := absf(j_tilt) > J_LIP * 0.8
 	c.draw_line(a1.lerp(a2, 0.08), a1.lerp(a2, 0.92), C_AQUA if not hot else C_BAD, 3.0, true)
+	if twist:
+		if fish_t > 0.0 and fish_t < FISH_LOOK:
+			c.draw_circle(a1.lerp(a2, 0.5 + fish_way * 0.3) + Vector2(0, 1), 5.5, Color("1d3b57"), true, -1.0, true)
+		elif fish_t <= 0.0:
+			var u := -fish_t / FISH_JUMP
+			var tex: Texture2D = main._img("spr/fun_gold.png")
+			var h := 34.0 * tex.get_height() / tex.get_width()
+			c.draw_set_transform(o + Vector2(fish_way * lerpf(20.0, -14.0, u), -38.0 - sin(u * PI) * 30.0), 0.0 if main.fx_off else lerpf(-0.9, 0.9, u) * -fish_way, Vector2(-fish_way, 1))
+			c.draw_texture_rect(tex, Rect2(-17, -h / 2.0, 34, h), false)
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for q in j_drops:
 		c.draw_circle(o + q[0], 2.2, Color(0.7, 0.9, 1.0, minf(1.0, q[2] * 2.0)), true, -1.0, true)
 	# a level: keep the bubble between the lines
@@ -2117,6 +2291,7 @@ func _d_carry(c: CanvasItem) -> void:
 	var bx := 214.0
 	bx += main._btn(c, Vector2(bx, 386), "A", "Stand still")
 	main._txt(c, Vector2(bx, 391), _steer_word() + ": lean", 13, C_DIM)
+	_d_said(c, true)
 
 
 # ---------------------------------------------------------------- Darts
@@ -2180,6 +2355,13 @@ func _q_hand() -> Vector2:
 	var a := 11.0 if _relaxed() else 19.0
 	return q_aim + q_jolt + Vector2(sin(t * 1.9) * a + sin(t * 4.3 + 1.0) * a * 0.35, sin(t * 2.7 + 0.6) * a * 0.9 + cos(t * 5.1) * a * 0.3)
 
+# Where the board has got to, if it's on a rope.
+func _q_swing() -> Vector2:
+	if not twist:
+		return Vector2.ZERO
+	var a := sin(t * 1.7) * (0.06 if _relaxed() else 0.09)
+	return Vector2(sin(a), cos(a) - 1.0) * 330.0
+
 func _q_sum(l: Array) -> int:
 	var n := 0
 	for x in l:
@@ -2221,7 +2403,7 @@ func _u_darts(d: float) -> void:
 		if q_wait <= 0.0 and main._just("ok"):
 			_q_throw(_q_hand() + Vector2(randfn(0.0, 2.2), randfn(0.0, 2.2)))
 	elif q_wait <= 0.0:
-		var want := Vector2(0, -Q_R * 0.60) if q_turn % 3 != 2 else Vector2.ZERO
+		var want := _q_swing() + (Vector2(0, -Q_R * 0.60) if q_turn % 3 != 2 else Vector2.ZERO)
 		var wild := Q_R * (0.33 if _relaxed() else 0.26)
 		_q_throw(want + Vector2(randfn(0.0, wild), randfn(0.0, wild)))
 
@@ -2232,6 +2414,7 @@ func _q_throw(p: Vector2) -> void:
 
 func _q_land() -> void:
 	var yours := _q_yours()
+	q_to -= _q_swing()
 	var got := _q_score(q_to)
 	main._sfx("dart" if int(got[0]) > 0 else "clatter", -8)
 	main._rumble(0.0, 0.3, 0.06)
@@ -2263,6 +2446,12 @@ func _d_darts(c: CanvasItem) -> void:
 	for i in 46:
 		var hp := Vector2.from_angle(i * 2.39996) * (Q_R * (1.12 + 0.16 * fposmod(i * 0.618, 1.0)))
 		c.draw_circle(Q_AT + hp, 1.5, Color(0.12, 0.07, 0.05, 0.9), true, -1.0, true)
+	var swing := _q_swing()
+	if twist:
+		for k in [-1.0, 1.0]:
+			c.draw_line(Vector2(Q_AT.x + k * 46.0, 24), Q_AT + swing + Vector2(k * 46.0, -Q_R * 1.05), Color("2a1b16"), 5.0, true)
+			c.draw_line(Vector2(Q_AT.x + k * 46.0, 24), Q_AT + swing + Vector2(k * 46.0, -Q_R * 1.05), Color("c9a66b"), 3.0, true)
+	c.draw_set_transform(swing, 0.0, Vector2.ONE)
 	c.draw_circle(Q_AT + Vector2(4, 7), Q_R * 1.19, Color(0, 0, 0, 0.4), true, -1.0, true)
 	c.draw_circle(Q_AT, Q_R * 1.18, Color("191514"), true, -1.0, true)
 	c.draw_arc(Q_AT, Q_R * 1.18, 0, TAU, 80, Color("5a4a40"), 1.5, true)
@@ -2285,15 +2474,16 @@ func _d_darts(c: CanvasItem) -> void:
 		c.draw_arc(Q_AT, Q_R * r, 0, TAU, 80, Color(0.80, 0.80, 0.78, 0.55), 1.0, true)
 	c.draw_circle(Q_AT, Q_R * Q_OUTER, Color("2f7a55"), true, -1.0, true)
 	c.draw_circle(Q_AT, Q_R * Q_BULL, Color("b5402f"), true, -1.0, true)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for x in q_darts.slice(int((q_turn - (1 if q_turn % 3 == 0 and q_turn > 0 and (q_wait > 0.0 or q_turn >= 18) else 0)) / 3) * 3):
-		_q_dart(c, Q_AT + x[0], 1.0, x[1])
+		_q_dart(c, Q_AT + swing + x[0], 1.0, x[1])
 	if q_fly >= 0.0:
 		var yours := _q_yours()
 		var from := Vector2(320, 430)
 		_q_dart(c, from.lerp(Q_AT + q_to, q_fly) + Vector2(0, -60.0 * sin(q_fly * PI)), 1.0 + 2.2 * (1.0 - q_fly), yours)
 	elif _q_yours() and q_turn < 18 and phase == "play":
 		var h := _q_hand()
-		var over := _q_score(h)
+		var over := _q_score(h - swing)
 		var hp := Q_AT + h
 		var ready := q_wait <= 0.0
 		for w in [[4.0, Color(0, 0, 0, 0.75)], [2.0, C_AQUA if ready else C_DIM]]:
@@ -2368,6 +2558,7 @@ const W_FIND := [
 	{ "f": 0.74, "a": -0.55, "snd": "rad_song", "name": "Somebody's grandma", "sol": "Ssh! Somebody's singing! That's plates. She's doing the washing-up. She doesn't know we're here!" },
 	{ "f": 0.53, "a": 0.80, "snd": "rad_trees", "name": "Not fuzz", "sol": "That's just more fuzz. ...No it isn't. It's not fuzz. It's got a BIRD in it. Grandad! GRANDAD! Come and listen to this!" },
 ]
+var w_find: Array = W_FIND
 var w_f := 0.05
 var w_a := 0.0
 var w_got := []
@@ -2380,6 +2571,14 @@ var w_turn := 0.0
 
 func _s_radio() -> void:
 	w_f = 0.05
+	w_find = W_FIND
+	if twist:
+		w_find = W_FIND.duplicate(true)
+		var spots := [randf_range(0.14, 0.32), randf_range(0.45, 0.60), randf_range(0.73, 0.92)]
+		spots.shuffle()
+		for i in 3:
+			w_find[i]["f"] = spots[i]
+			w_find[i]["a"] = randf_range(0.30, 0.85) * (1.0 if randf() < 0.5 else -1.0)
 	w_a = -0.1
 	w_got = []
 	w_hold = 0.0
@@ -2394,8 +2593,8 @@ func _w_signal(i: int) -> float:
 	if i == 2 and w_got.size() < 2:
 		return 0.0
 	var wide := 1.35 if _relaxed() else 1.0
-	var x := (w_f - float(W_FIND[i]["f"])) / (0.034 * wide)
-	var y := (w_a - float(W_FIND[i]["a"])) / (0.34 * wide)
+	var x := (w_f - float(w_find[i]["f"])) / (0.034 * wide)
+	var y := (w_a - float(w_find[i]["a"])) / (0.34 * wide)
 	return exp(-x * x) * (0.22 + 0.78 * exp(-y * y))
 
 func _u_radio(d: float) -> void:
@@ -2433,23 +2632,23 @@ func _u_radio(d: float) -> void:
 			w_hold = maxf(0.0, w_hold - d * 1.5)
 		if w_cold > 45.0:
 			struggle = 3
-	main.tune_pair("rad_fuzz", pow(1.0 - w_sig, 0.8) * 0.75, W_FIND[w_on]["snd"], w_sig)
+	main.tune_pair("rad_fuzz", pow(1.0 - w_sig, 0.8) * 0.75, w_find[w_on]["snd"], w_sig)
 
 # What Sol says. After a while with nothing to show for it, it gets more useful.
 func _w_says() -> String:
 	if w_stay > 0.0:
-		return str(W_FIND[w_on]["sol"])
+		return str(w_find[w_on]["sol"])
 	if w_got.has(w_on) and w_sig > 0.3:
 		return "We've had that one. I've written it down. There's others!"
 	if w_hold > 0.0:
 		return "That's it! That's IT! Don't move! Nobody move!"
 	var i := -1
 	for k in 3:
-		if not w_got.has(k) and (k < 2 or w_got.size() == 2) and (i < 0 or absf(w_f - W_FIND[k]["f"]) < absf(w_f - W_FIND[i]["f"])):
+		if not w_got.has(k) and (k < 2 or w_got.size() == 2) and (i < 0 or absf(w_f - w_find[k]["f"]) < absf(w_f - w_find[i]["f"])):
 			i = k
-	var off: float = W_FIND[i]["f"] - w_f
+	var off: float = w_find[i]["f"] - w_f
 	if absf(off) < 0.03:
-		return "There's something! It's really faint. Turn the aerial! " + ("Up a bit!" if W_FIND[i]["a"] > w_a else "Down a bit!")
+		return "There's something! It's really faint. Turn the aerial! " + ("Up a bit!" if w_find[i]["a"] > w_a else "Down a bit!")
 	if absf(off) < 0.09:
 		return "It went funny! Go back! No, go on! " + ("Right a bit!" if off > 0 else "Left a bit!")
 	if w_cold > 9.0:
@@ -2522,7 +2721,7 @@ func _d_radio(c: CanvasItem) -> void:
 		var x := dl.position.x + 8 + k * 7.75
 		c.draw_line(Vector2(x, dl.end.y), Vector2(x, dl.end.y - (14.0 if k % 5 == 0 else 7.0)), Color("6a5638"), 1.0, true)
 	for i in w_got:
-		var x: float = dl.position.x + 8 + W_FIND[i]["f"] * 310.0
+		var x: float = dl.position.x + 8 + w_find[i]["f"] * 310.0
 		c.draw_line(Vector2(x - 6, 212), Vector2(x + 6, 220), Color("b5402f"), 2.0, true)
 		c.draw_line(Vector2(x + 6, 212), Vector2(x - 6, 220), Color("b5402f"), 2.0, true)
 	var nx := dl.position.x + 8 + w_f * 310.0
@@ -2556,7 +2755,7 @@ func _d_radio(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(0, 0, 170, 74), Color("efe9d8"))
 	main._txt(c, Vector2(10, 16), "THINGS FROM EARTH", 11, Color("4a5a80"))
 	for i in w_got.size():
-		main._txt(c, Vector2(10, 33 + i * 16), "%d. %s" % [i + 1, W_FIND[w_got[i]]["name"]], 13, Color("33323a"))
+		main._txt(c, Vector2(10, 33 + i * 16), "%d. %s" % [i + 1, w_find[w_got[i]]["name"]], 13, Color("33323a"))
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	main._panel(c, Rect2(28, 306, 592, 62))
 	main._portrait(c, "sol", Rect2(34, 312, 50, 50))

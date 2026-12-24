@@ -36,8 +36,20 @@ const SAYS := {
 	"fast": ["It's getting QUICKER! It isn't, it's me, I'm doing it!"],
 }
 
+# When it's a race, she wants it as well.
+const FIRST_TO := 8
+var race := false
+var hers := 0
+var pell_t := 1.5
+
+func want() -> int:
+	return FIRST_TO if race else WANT
+
 func begin(g) -> void:
+	race = g.twist
 	long = 64.0 if g._relaxed() else 48.0
+	if race:
+		long += 30.0
 	g.say("pell", SAYS["start"][0], true)
 
 func pace(g) -> float:
@@ -79,7 +91,7 @@ func _pattern() -> Array:
 	return out
 
 func _new_chalk() -> void:
-	var free := _all().filter(func(p): return p != me and p != pell and absi(p.x - me.x) + absi(p.y - me.y) >= 2)
+	var free := _all().filter(func(p): return p != me and p != pell and absi(p.x - me.x) + absi(p.y - me.y) >= 2 and (not race or absi(p.x - pell.x) + absi(p.y - pell.y) >= 2))
 	chalk = free[randi() % free.size()]
 
 func update(g, d: float) -> void:
@@ -93,6 +105,9 @@ func update(g, d: float) -> void:
 		if over <= 0.0:
 			g.result = clampi(got, 1, WANT)
 			g.summary = "%d pieces of chalk, and %s." % [got, "not one burn" if burns == 0 else ("one warm boot" if burns == 1 else "%d warm boots" % burns)]
+			if race:
+				g.points = 1 if got > hers else 0
+				g.summary = "Chalk: you %d, Pell %d. %s" % [got, hers, "She's looking at her feet as though they've let her down." if got > hers else "She has put hers behind both ears."]
 			g.done = true
 		return
 	rep = maxf(0.0, rep - d)
@@ -108,12 +123,26 @@ func update(g, d: float) -> void:
 				rep = 0.24
 				main._sfx("step_hard", -8)
 				break
+	if race:
+		pell_t -= d
+		if pell_t <= 0.0:
+			pell_t = 0.62 if g._relaxed() else 0.46
+			_pell_runs()
+		if pell == chalk and pell_hop > 0.5 and me != chalk:
+			hers += 1
+			main._sfx("tick", -10)
+			if hers >= FIRST_TO:
+				_end(g)
+				return
+			if hers % 2 == 0:
+				g.say("pell", ["MINE! That's mine!", "You were LOOKING at it! You've got to hop!", "I've got it! I've got it in my SOCK!"][hers / 2 % 3])
+			_new_chalk()
 	if me == chalk and hop > 0.5:
 		got += 1
 		main._sfx("tick", 0)
 		main._sfx("journal", -14)
 		g.burst(_mid(Vector2(me)) - Vector2(0, 14), Color("fff6e0"), 8)
-		if got >= WANT:
+		if got >= want():
 			_end(g)
 			return
 		if got % 4 == 0:
@@ -129,7 +158,8 @@ func update(g, d: float) -> void:
 			main._sfx("far_steam", -12)
 		if n == 14:
 			g.say("pell", SAYS["fast"][0])
-		_pell_hops()
+		if not race:
+			_pell_hops()
 	# they're only hot for the first part of the beat; then they're only black
 	if beat > 0.42:
 		hot = []
@@ -146,6 +176,12 @@ func update(g, d: float) -> void:
 
 func _end(g) -> void:
 	over = 2.2
+	if race:
+		warm = []
+		hot = []
+		g.main._sfx("mission", -6)
+		g.say("pell", "You WON! How did you WIN? You've got such big FEET!" if got > hers else "I WIN! I always win! You were really close! You weren't, but you hop NICELY!", true)
+		return
 	warm = []
 	hot = []
 	g.main._sfx("mission", -6)
@@ -161,6 +197,22 @@ func _pell_hops() -> void:
 	pell_from = Vector2(pell)
 	pell = ways[randi() % ways.size()]
 	pell_hop = 0.0 if Vector2(pell) != pell_from else 1.0
+
+# Straight for the chalk, by way of anywhere that isn't about to be hot.
+func _pell_runs() -> void:
+	var best := pell
+	var how := 99
+	for w in [Vector2i.ZERO, Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var p: Vector2i = pell + w
+		if p.x < 0 or p.y < 0 or p.x >= W or p.y >= H or p == me or hot.has(p) or (warm.has(p) and beat > 0.45):
+			continue
+		var far: int = absi(p.x - chalk.x) + absi(p.y - chalk.y) + (2 if warm.has(p) else 0)
+		if far < how:
+			how = far
+			best = p
+	pell_from = Vector2(pell)
+	pell_hop = 0.0 if best != pell else 1.0
+	pell = best
 
 func _mid(p: Vector2) -> Vector2:
 	return AT + (p + Vector2(0.5, 0.5)) * TILE
@@ -218,10 +270,10 @@ func draw(g, c: CanvasItem) -> void:
 		c.draw_line(q + Vector2(-8, 3), q + Vector2(8, -7), Color("fff8e8"), 6.0, true)
 		c.draw_line(q + Vector2(-7, 1), q + Vector2(6, -7), Color.WHITE, 1.5, true)
 	var mine := [me, from, hop, main._outfit_sheet(), 92.0, Color.WHITE if ouch <= 0.0 or fposmod(ouch * 8.0, 1.0) > 0.5 else Color(1, 0.7, 0.5)]
-	var hers := [pell, pell_from, pell_hop, "pell", 82.0, Color.WHITE]
-	for f in ([mine, hers] if me.y <= pell.y else [hers, mine]):
+	var girl := [pell, pell_from, pell_hop, "pell", 82.0, Color.WHITE]
+	for f in ([mine, girl] if me.y <= pell.y else [girl, mine]):
 		_figure(g, c, f[3], f[1], Vector2(f[0]), f[2], f[4], f[5])
-	g._hud(c, "Chalk: %d of %d" % [got, WANT], "The bell: %d" % maxi(0, int(ceil(long - at))))
+	g._hud(c, "You %d, Pell %d. First to %d" % [got, hers, FIRST_TO] if race else "Chalk: %d of %d" % [got, WANT], "The bell: %d" % maxi(0, int(ceil(long - at))))
 	main._foot(c, g._steer_word() + ": hop. Off the glowing ones!")
 	g._d_bits(c)
 	g._d_said(c, me.y >= 2)

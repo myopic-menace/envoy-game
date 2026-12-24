@@ -1018,13 +1018,16 @@ func _process(d: float) -> void:
 			elif mini.update(d):
 				if mini.cancelled:
 					# Cancel on the intro is not an attempt or a skip.
+					var at_table := mini_next == "den"
 					mini_next = ""
+					_evening_off()
 					st = St.PLAY
+					if at_table: # there's still the rest of the table
+						start_dialog("den_hub")
 				else:
 					if mini_next == "den":
 						# At the games table: a game, and nothing that the journey turns on.
-						Story.Den.keep(S, mini.kind, mini.points)
-						mini_next = Story.Den.after(S, mini.kind, mini.points)
+						mini_next = _den_after()
 					else:
 						S["mg_" + mini.kind] = mini.result
 						if not sim_mode:
@@ -1786,6 +1789,7 @@ func start_dialog(id: String) -> void:
 	_goto(id)
 
 func _end_dialog() -> void:
+	_evening_off()
 	_mark_after_talk()
 	talking = null
 	if st == St.DIALOG:
@@ -1800,6 +1804,9 @@ func _goto(id) -> void:
 		if str(id).begins_with("!"):
 			_do(str(id).substr(1))
 			return
+		if str(id) == "den_hub" and evening_owed:
+			evening_owed = false
+			id = "den_ev"
 		if str(id) == "_hint":
 			# "Where should I look next?" is asked of Quill in passing as well as
 			# from the hint button, so the answer is worked out when it's given.
@@ -1942,6 +1949,46 @@ func _u_dialog(d: float) -> void:
 	elif _just("hint") and dmode == "text" and dterm_id != "":
 		_open_term()
 
+# Three games out of a hat, at the table aboard. Not kept in the save: it's one sitting.
+var evening := [] # what's still to come
+var evening_done := 0
+var evening_won := 0
+var evening_owed := false # there's something to say about it before the table comes round again
+
+func _evening_off() -> void:
+	evening = []
+	evening_done = 0
+	evening_owed = false
+
+func _den_after() -> String:
+	var k: String = Story.Den.same(mini.kind)
+	var on: bool = evening_done > 0 or not evening.is_empty()
+	var good := false
+	var to := ""
+	if mini.twist:
+		good = Story.Improved.won(k, mini.result, mini.points)
+		to = Story.Improved.after(S, k, good)
+		S["den_last"] = k + "+"
+	else:
+		good = mini.points >= Story.Improved.fair(k, Story.Den.GAMES[k][2])
+		Story.Den.keep(S, mini.kind, mini.points)
+		to = Story.Den.after(S, mini.kind, mini.points)
+	if not on:
+		return to
+	evening.pop_front()
+	evening_done += 1
+	evening_won += int(good)
+	_evening_next()
+	# whatever's said about a record still gets said, on the way back to the hat
+	evening_owed = true
+	return to if to.ends_with("_w") or to == "den_i_" + k else "den_hub"
+
+func _evening_next() -> void:
+	var next: String = "" if evening.is_empty() else str(evening[0])
+	nodes["den_ev"] = Story.Improved.between(S, next, Story.Den.GAMES[Story.Improved.trim(next)][0] if next != "" else "", evening_done, evening_won)
+	if next == "":
+		evening_done = 0
+
 func _do(action: String) -> void:
 	talking = null
 	if action == "creator":
@@ -1978,6 +2025,19 @@ func _do(action: String) -> void:
 		_rumble(0.3, 0.3, 0.4)
 		end_world = world
 		_show_cards(end_info["cards"], func (): st = St.SUMMARY)
+	elif action == "again":
+		_do("mini:%s>den" % str(S.get("den_last", "tumble")))
+	elif action == "evening":
+		_evening_off()
+		evening = Story.Improved.hat(S, Story.Den.GAMES.keys())
+		evening_won = 0
+		_evening_next()
+		_goto("den_ev")
+	elif action == "evening:on":
+		_do("mini:%s>den" % evening[0])
+	elif action == "evening:off":
+		_evening_off()
+		_goto("den_hub")
 	elif action.begins_with("mini:"):
 		var mk := action.substr(5).split(">")
 		mini_next = mk[1] if mk.size() > 1 else ""
@@ -2826,7 +2886,11 @@ func _d_starmap(c: CanvasItem) -> void:
 		if not done and w in ["quiet", "went", "clinker"]:
 			name_s = str({ "quiet": "No request", "clinker": "Someone knocking" }.get(w, "No light"))
 		if here or w == "earth" or (w in ["sedge", "oum", "kiln", "halcyon", "gala", "verdance"] and dnode_id != "small_fly"):
-			c.draw_string(font, p + Vector2(-70, 31 if w != "went" else 22), name_s, HORIZONTAL_ALIGNMENT_CENTER, 140, 12 if on else 11, C_AMBER if on else Color(C_TEXT, 0.85 if here else 0.4))
+			var ink := C_AMBER if on else Color(C_TEXT, 0.85 if here else 0.4)
+			if w == "kiln": # beside it: there's a long name underneath
+				_txt(c, p + Vector2(21, 4), name_s, 12 if on else 11, ink)
+			else:
+				c.draw_string(font, p + Vector2(-70, 31 if w != "went" else 22), name_s, HORIZONTAL_ALIGNMENT_CENTER, 140, 12 if on else 11, ink)
 		if here:
 			_hit(Rect2(p - Vector2(24, 20), Vector2(48, 54)), "choice", int(offered[w]))
 	if dmode != "choice":
@@ -3865,6 +3929,7 @@ func _rtxt(c: CanvasItem, x: float, y: float, words: String, size: int, col: Col
 	c.draw_string(font, Vector2(x - 400.0, y), words, HORIZONTAL_ALIGNMENT_RIGHT, 400, size, col)
 
 func _to_title() -> void:
+	_evening_off()
 	menu_i = 0
 	st = St.TITLE
 	ingame = false
@@ -4206,16 +4271,16 @@ func _u_jot() -> void:
 
 func _d_jot(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.04, 0.05, 0.11, 0.92))
-	_panel(c, Rect2(90, 96, 460, 208))
-	_ctxt(c, 128, "Leave a note", 20, C_TEXT)
-	_ctxt(c, 152, jot_kind, 14, C_AMBER)
-	_ctxt(c, 178, "The place, the last line and a picture of the screen are saved with it.", 12, C_DIM)
-	_box(c, Rect2(114, 196, 412, 52), Color(1, 1, 1, 0.07))
+	_panel(c, Rect2(90, 76, 460, 248))
+	_ctxt(c, 108, "Leave a note", 20, C_TEXT)
+	_ctxt(c, 132, jot_kind, 14, C_AMBER)
+	_ctxt(c, 158, "The place, the last line and a picture of the screen are saved with it.", 12, C_DIM)
+	_box(c, Rect2(114, 176, 412, 96), Color(1, 1, 1, 0.07))
 	if jot_text == "":
-		_txt(c, Vector2(124, 226), "Add a few words with a keyboard if you like (Steam + X on a Deck)", 12, C_DIM)
+		_txt(c, Vector2(124, 196), "Add a few words with a keyboard if you like (Steam + X on a Deck)", 12, C_DIM)
 	else:
-		_wrap(c, Vector2(124, 216), 392, jot_text + ("_" if int(time * 2.0) % 2 == 0 else ""), 13, C_TEXT)
-	_btns(c, 280, [["A", "Save note"], ["B", "Cancel"]])
+		_wrap(c, Vector2(124, 196), 392, jot_text + ("_" if int(time * 2.0) % 2 == 0 else ""), 13, C_TEXT)
+	_btns(c, 298, [["A", "Save note"], ["B", "Cancel"]])
 
 func _held(a: String) -> bool:
 	return fx_phase == 0 and Input.is_action_pressed(a)
@@ -5699,14 +5764,30 @@ func _d_map_exits(c: CanvasItem, org: Vector2, sc: float) -> void:
 			var baseline := 19 if labels.size() == 1 else 13 + line_index * 13
 			c.draw_string(font, row.position + Vector2(28, baseline), labels[line_index], HORIZONTAL_ALIGNMENT_LEFT, 162, 13, C_TEXT if selected else C_DIM)
 	# Paint the selected marker last so it remains legible near another exit.
-	for i in map_exits.size():
+	var pins := _exit_pins(org, sc)
+	for i in pins.size():
 		if i != map_exit_i:
-			_draw_exit_pin(c, org + (map_exits[i]["pos"] as Vector2) * sc, i, false)
-	if map_exit_i < map_exits.size():
-		_draw_exit_pin(c, org + (map_exits[map_exit_i]["pos"] as Vector2) * sc, map_exit_i, true)
+			_draw_exit_pin(c, pins[i], i, false)
+	if map_exit_i < pins.size():
+		_draw_exit_pin(c, pins[map_exit_i], map_exit_i, true)
 	_txt(c, Vector2(426, 355), "Walk to a numbered exit.", 12, C_DIM)
 	_hit(Rect2(414, 358, 92, 26), "map-exits-close", 0)
 	_btn(c, Vector2(424, 368), "B", "Close")
+
+# Two doors side by side would put one number on top of the other, so they lean apart.
+func _exit_pins(org: Vector2, sc: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for e in map_exits:
+		out.append(org + (e["pos"] as Vector2) * sc)
+	for go in 4:
+		for i in out.size():
+			for j in i:
+				var gap := out[i] - out[j]
+				if gap.length() < 17.0:
+					var push := (gap.normalized() if gap.length() > 0.5 else Vector2.RIGHT) * (17.0 - gap.length()) * 0.5
+					out[i] += push
+					out[j] -= push
+	return out
 
 func _draw_exit_pin(c: CanvasItem, point: Vector2, i: int, selected: bool) -> void:
 	c.draw_circle(point, 10.0 if selected else 8.0, C_AMBER if selected else C_INK, true, -1.0, true)
@@ -6781,13 +6862,22 @@ func _d_codex(c: CanvasItem) -> void:
 		pages = _cx_pages(e)
 		cx_page = clampi(cx_page, 0, pages.size() - 1)
 		_d_codex_detail(c, e)
+		# the names of keys can be long ones, so the row is measured first and always ends inside the page
+		var row: float = _btns_w((([["A", "Track"]] if e["m"] else []) + ([["<>", "Page %d of %d" % [cx_page + 1, pages.size()]]] if pages.size() > 1 else []) + [["B", "Close"]]) as Array) + 12.0
+		bx = clampf(604.0 - row - _cx_tabs_w(), 276.0, 290.0)
 		if e["m"]:
 			bx += _btn(c, Vector2(bx, 368), "A", "Track")
 		if pages.size() > 1:
 			bx += _btn(c, Vector2(bx, 368), "<>", "Page %d of %d" % [cx_page + 1, pages.size()])
-	_txt(c, Vector2(bx - 6, 373), "%s / %s: tabs" % [_gl("L1"), _gl("R1")], 12, C_DIM)
-	bx += 92.0
+	_txt(c, Vector2(bx - 6, 373), _cx_tabs(), 12, C_DIM)
+	bx += _cx_tabs_w()
 	_btn(c, Vector2(bx, 368), "B", "Close")
+
+func _cx_tabs() -> String:
+	return "%s / %s: tabs" % [_gl("L1"), _gl("R1")]
+
+func _cx_tabs_w() -> float:
+	return font.get_string_size(_cx_tabs(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12.0
 
 func _d_codex_detail(c: CanvasItem, e: Dictionary) -> void:
 	var lay := _cx_layout(e)

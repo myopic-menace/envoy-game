@@ -113,6 +113,8 @@ func blob(b: Array, t: float) -> Vector2:
 	return b[0] + Vector2(sin(t * 0.9 + b[1]) * 11.0, cos(t * 1.2 + b[1]) * 5.0)
 
 func update(g, d: float) -> void:
+	if g.twist:
+		d *= 1.4 # there's a train
 	if wait > 0.0:
 		wait -= d
 		if wait <= 0.0:

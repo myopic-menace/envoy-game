@@ -16,7 +16,7 @@ const SPOTS := {
 	"refectory": [["margot", 22.0, 6.6, "l", "yell", ""]],
 	"library": [["magnus", 8.6, 13.2, "r", "spin", ""]],
 	"ship": [["alice", 19.2, 13.9, "l", "paw", "launched"]],
-	"wgarden": [["chip", 17.4, 9.0, "l", "roll", ""], ["ash", 16.1, 9.4, "r", "sit", "ct_chip_wgarden", [-80, 10]]],
+	"wgarden": [["chip", 17.4, 9.0, "l", "roll", ""], ["ash", 15.8, 9.4, "r", "sit", "ct_chip_wgarden", [-80, 10]]],
 	"wgalley": [["margot", 7.2, 8.4, "l", "yell", ""]],
 	"wobs": [["magnus", 13.9, 8.2, "l", "spin", ""]],
 	"cquart": [["alice", 8.4, 7.4, "l", "sit", ""]],

@@ -16,6 +16,7 @@ const LINES := {
 	"drop": ["sisi", ["It's getting AWAY! It's got no LEGS and it's getting AWAY!", "You have to be where it's GOING, not where it IS! You're so OLD!", "That one looked at you! It looked right at you!"]],
 	"nolunch": ["ilu", ["...That was my lunch. No, no. The river can have it. It looked hungry."]],
 	"good": ["sisi", ["You're RUNNING! I didn't know you could RUN!", "You're faster than Orrin! ORRIN is faster than NOTHING!", "Again! Again! Do a big one!"]],
+	"kin": ["ilu", ["That's her uncle! Mind his back!", "That's a cousin. They've all got the same laugh.", "That's the one who sings. Don't let him start!", "I don't know who that is. I think he's come for the food."]],
 	"two": ["ilu", ["Two at once! It's not cheating, it's a short day!"]],
 }
 
@@ -39,13 +40,20 @@ var over := 0.0
 var last_x := 320.0
 var walk := 0.0
 
-func begin(_g) -> void:
+var party := false # Pinch has asked everybody
+
+func begin(g) -> void:
+	party = g.twist
 	order = []
 	for i in THROWS:
 		order.append(["silver", "gold", "long", "silver"][randi() % 4])
 	# the odd things turn up where they always do: never first, never two together
 	for q in [[4, "boot_wet"], [8, "crab"], [11, "antique"], [14, "lunch"], [18, "crab"], [21, "boot_wet"], [23, "crab"]]:
 		order[clampi(q[0] + randi() % 2, 0, THROWS - 1)] = q[1]
+	if party:
+		for i in range(2, THROWS):
+			if order[i] != "lunch" and randf() < 0.42:
+				order[i] = "crab"
 	out_of = 0.0
 	for k in order:
 		out_of += KINDS[k]
@@ -124,7 +132,15 @@ func _land(g, q: Array) -> void:
 			main._sfx("dart", -4)
 			main._rumble(0.4, 0.3, 0.15)
 			g.burst(Vector2(x, FLOOR - 44), Color("f08a60"), 10)
-			_line(g, "crab", true)
+			_line(g, "kin" if party else "crab", true)
+			if party:
+				# out they go again, two at a time
+				got = maxf(0.0, got - 2.0)
+				for i in mini(2, pile.size()):
+					if pile[-1] == "lunch":
+						break
+					deck.append([pile.pop_back(), Vector2(x - 30.0 + i * 60.0, FLOOR), 0.0])
+					fish = maxi(0, fish - 1)
 			deck.append([k, Vector2(x + 26, FLOOR), 0.0])
 			return
 		got += KINDS[k]

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Improved = preload("res://story_improved.gd")
+
 # Evenings aboard, in the observation room. A games table, where anything that has been
 # played on the journey can be played again, with somebody else's record to beat; and a
 # sideboard, for the things that were brought back from the smaller places.
@@ -64,10 +66,13 @@ static func remember(s: Dictionary) -> void:
 	for q in [["pack", "launched"], ["catch", "sedge"], ["hats", "oum"], ["floor", "kiln"]]:
 		if s.get(q[1], false):
 			s["pl_" + q[0]] = true
+	if Improved.played(s, GAMES.keys()).size() >= 3:
+		s["den_three"] = true # enough for an evening of it
 
 # Where a game that was played here goes when it's over.
 static func after(s: Dictionary, kind: String, points: int) -> String:
 	var k := same(kind)
+	s["den_last"] = k
 	var goal: int = GAMES[k][2]
 	if int(s.get("best_" + k, 0)) >= goal and not s.get("rec_" + k, false):
 		s["rec_" + k] = true
@@ -75,6 +80,8 @@ static func after(s: Dictionary, kind: String, points: int) -> String:
 	return "den_%s_%s" % [k, "a" if (points >= goal or k == "tumble" and points > 0) else "b"]
 
 static func slate(s: Dictionary, which: String) -> String:
+	if which.begins_with("improved"):
+		return Improved.slate(s, int(which.substr(8)))
 	var out: Array[String] = [SLATES[which][0].to_upper()]
 	for k in SLATES[which][1]:
 		if not s.get("pl_" + k, false):
@@ -114,9 +121,12 @@ static func nodes() -> Dictionary:
 	n["den"] = { "branch": [["", "den_hub"]] }
 	n["den_hub"] = { "branch": [["den_all", "den_hub_2"], [" & ".join(GAMES.keys().map(func(k): return "rec_" + k)), "den_all_1"], ["", "den_hub_1"]] }
 	var rows := [
+		{ "t": "That one again.", "if": "den_last", "to": "!again" },
 		{ "t": "Something at the table.", "if": _any(SLATES["table"][1]), "to": "den_table_l" },
 		{ "t": "Something with the band.", "if": _any(SLATES["band"][1]), "to": "den_band_l" },
 		{ "t": "Something out of doors.", "if": _any(SLATES["out"][1]), "to": "den_out_l" },
+		{ "t": "One of your improvements.", "if": _any(Improved.GAMES.keys()), "to": "den_impr" },
+		{ "t": "Three, out of the hat.", "if": "den_three", "to": "!evening" },
 		{ "t": "Let me see the slate.", "to": "den_slate" },
 		{ "t": "That's all for tonight.", "to": "" }]
 	n["den_hub_1"] = { "who": "quill", "t": "The simulator's warm. What shall we play?", "ch": rows }
@@ -127,12 +137,14 @@ static func nodes() -> Dictionary:
 			ch.append({ "t": GAMES[k][0] + ".", "if": "pl_" + k, "to": "!mini:%s>den" % k })
 		ch.append({ "t": "Something else.", "to": "den_hub" })
 		n["den_%s_l" % which] = { "who": "quill", "t": { "table": "I've cleared a space. What'll it be?", "band": "I'll turn the lights down. It sounds better, though I can't think why it should. Which one?", "out": "I shall say 'mind the rock' at suitable moments. Where to?" }[which], "ch": ch }
-	n["den_slate"] = { "who": "sys", "t": ["{slate:table}", "{slate:band}", "{slate:out}"], "to": "den_hub" }
+	n["den_slate"] = { "who": "sys", "t": ["{slate:table}", "{slate:band}", "{slate:out}", "{slate:improved0}", "{slate:improved1}"], "to": "den_hub" }
 	n["den_wiped"] = { "who": "sys", "t": "Quill wipes a line off the slate with its sleeve, and writes yours in, and underlines it. Then it goes back and does the underlining again, with a ruler.", "to": "den_hub" }
 	n["den_all_1"] = { "who": "sys", "set": ["den_all"], "t": [
 		"The slate's full, and it's your name all the way down. Quill reads it through from the top. It has got something behind its back.",
 		"It's a rosette. It's made out of a coffee filter, and it's rather good. There's a word on it, in very neat capitals: 'PARTICIPANT'. And then, underneath, where there wasn't quite the room: '(IN EVERYTHING)'."], "to": "den_all_2" }
 	n["den_all_2"] = { "who": "quill", "t": "I had one that said 'BEST', Ambassador. I looked at it for some time. It isn't so. There's a lift at Weekend who's better than you are at the waltz, if anybody could wake him. But I've never met anyone else who, wherever we went, said 'Can I have a go?'", "to": "den_hub" }
+
+	n.merge(Improved.nodes(SLATES))
 
 	# ---------------------------------------------------------------- What's said
 	_say(n, "tumble", "tik", "Three. I have seen the sheet. I would like it known that I taught you, and I would like it known at some length. Quill will have to hold the pen; it is a long way up.",

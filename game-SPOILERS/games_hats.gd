@@ -30,20 +30,29 @@ var right := 0
 var wrongs := 0
 var was_who := -1
 
-func begin(_g) -> void:
+var endless := false # until you lose Dab
+const MOST := 12
+
+func begin(g) -> void:
+	endless = g.twist
 	_new()
 
+func rule() -> Array:
+	if endless:
+		return [mini(3 + int(round / 4.0), 5), mini(4 + round, 12), maxf(0.60 * pow(0.93, round), 0.27)]
+	return ROUNDS[round]
+
 func _new() -> void:
-	spots = range(ROUNDS[round][0])
+	spots = range(rule()[0])
 	dab = randi() % spots.size()
-	left = ROUNDS[round][1]
+	left = rule()[1]
 	state = "show"
 	at = 0.0
 	swap = []
 	opened = -1
 
 func _place(i: int) -> Vector2:
-	var n: int = ROUNDS[round][0]
+	var n: int = rule()[0]
 	return Vector2(320.0 + (i - (n - 1) / 2.0) * (128.0 if n < 5 else 112.0), 292.0)
 
 func _next(last: Array) -> void:
@@ -69,7 +78,7 @@ func update(g, d: float) -> void:
 				_next([])
 				main._sfx("step_soft", -8)
 		"mix":
-			var long: float = ROUNDS[round][2] * (1.45 if g._relaxed() else 1.0)
+			var long: float = rule()[2] * (1.45 if g._relaxed() else 1.0)
 			k += d / long
 			if k >= 1.0:
 				var q: int = spots[swap[0]]
@@ -100,7 +109,7 @@ func update(g, d: float) -> void:
 					right += 1
 					main._sfx("mission", -6)
 					g.burst(_place(sel) - Vector2(0, 40), Color("ffd27a"), 16)
-					g.say("dab", FOUND[round], true)
+					g.say("dab", FOUND[round % FOUND.size()], true)
 				else:
 					was_who = wrongs % ELSE.size()
 					wrongs += 1
@@ -112,18 +121,21 @@ func update(g, d: float) -> void:
 				g.say("dab", LOST[(wrongs - 1) % LOST.size()], true)
 				main._sfx("ok", -8)
 			if at > (2.6 if spots[opened] == dab else 4.6):
-				round += 1
-				if round >= ROUNDS.size():
-					round = ROUNDS.size() - 1
+				var last: bool = round + 1 >= ROUNDS.size() if not endless else (spots[opened] != dab or right >= MOST)
+				if not last:
+					round += 1
+					_new()
+				else:
 					state = "over"
 					at = 0.0
 					g.say("dab", "One more. Just one more. Everybody says no but I always ask.", true)
-				else:
-					_new()
 		"over":
 			if at > 2.2:
 				g.result = maxi(1, right)
 				g.summary = "You found Dab %d time%s out of %d." % [right, "" if right == 1 else "s", ROUNDS.size()]
+				if endless:
+					g.points = right
+					g.summary = "You found Dab %d time%s, one after another." % [right, "" if right == 1 else "s"] if right > 0 else "You lost Dab straight away. Dab's delighted."
 				g.done = true
 
 func _who(g, c: CanvasItem, who: String, p: Vector2) -> void:
@@ -190,6 +202,6 @@ func draw(g, c: CanvasItem) -> void:
 		c.draw_colored_polygon(PackedVector2Array([p + Vector2(-12, -112 + dip), p + Vector2(12, -112 + dip), p + Vector2(0, -98 + dip)]), Color("ffd27a"))
 		main._btns(c, 380, [["A", "That one"]])
 	main._ctxt(c, 380, { "show": "Watch Dab.", "mix": "Keep watching." }.get(state, ""), 15, Color("f0f4fa"))
-	g._hud(c, "Round %d of %d" % [round + 1, ROUNDS.size()], "Found: %d" % right)
+	g._hud(c, "Round %d" % (round + 1) if endless else "Round %d of %d" % [round + 1, ROUNDS.size()], "Found: %d" % right)
 	g._d_bits(c)
 	g._d_said(c, true)

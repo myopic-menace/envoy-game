@@ -21,6 +21,28 @@ const THINGS := [
 ]
 const FIRST := [2, 0, 6, 3, 1, 5, 4, 7, 8]
 
+# Ways that it all goes in, for when somebody has made a start: [across, down, turns] for each thing.
+const WAYS := [
+	[[1, 2, 0], [2, 3, 0], [4, 3, 0], [0, 2, 0], [2, 0, 0], [4, 1, 0], [1, 0, 1], [0, 1, 0], [5, 0, 0]],
+	[[1, 2, 0], [3, 0, 0], [0, 0, 0], [1, 3, 1], [4, 2, 1], [0, 3, 3], [5, 0, 1], [3, 4, 0], [4, 4, 0]],
+	[[1, 0, 0], [4, 3, 0], [0, 3, 0], [0, 0, 0], [2, 2, 0], [2, 3, 2], [5, 1, 1], [5, 0, 0], [2, 1, 0]],
+	[[0, 0, 1], [2, 0, 0], [3, 3, 0], [4, 0, 0], [1, 1, 3], [1, 3, 1], [5, 3, 1], [5, 0, 0], [0, 4, 0]],
+	[[3, 1, 1], [4, 3, 0], [4, 1, 0], [0, 2, 0], [1, 1, 1], [0, 0, 3], [3, 0, 0], [0, 4, 0], [1, 1, 0]],
+	[[3, 0, 1], [4, 2, 0], [0, 0, 0], [0, 2, 1], [1, 3, 2], [4, 0, 3], [4, 4, 0], [0, 4, 0], [0, 2, 0]],
+	[[0, 0, 0], [4, 3, 0], [4, 0, 0], [1, 3, 1], [2, 1, 2], [0, 1, 3], [1, 2, 1], [2, 1, 0], [0, 3, 0]],
+	[[0, 1, 1], [4, 3, 0], [1, 3, 0], [3, 1, 1], [0, 0, 0], [2, 1, 3], [3, 0, 0], [3, 3, 0], [5, 2, 0]],
+	[[2, 1, 1], [3, 0, 0], [4, 3, 0], [0, 2, 0], [0, 0, 1], [4, 1, 1], [3, 3, 1], [2, 0, 0], [3, 2, 0]],
+	[[2, 3, 0], [0, 3, 0], [4, 0, 0], [0, 0, 0], [2, 1, 2], [1, 0, 0], [4, 4, 0], [3, 0, 0], [2, 4, 0]],
+	[[0, 4, 0], [4, 3, 0], [2, 2, 0], [4, 0, 0], [0, 0, 0], [0, 1, 2], [3, 0, 1], [1, 3, 0], [5, 0, 0]],
+	[[2, 0, 1], [0, 0, 0], [3, 1, 0], [2, 3, 1], [0, 2, 1], [4, 3, 1], [3, 0, 0], [5, 2, 0], [0, 4, 0]],
+	[[0, 4, 0], [4, 3, 0], [2, 2, 0], [0, 1, 0], [3, 0, 2], [0, 0, 0], [2, 0, 0], [0, 3, 0], [5, 0, 0]],
+	[[2, 4, 0], [4, 0, 0], [3, 2, 0], [0, 3, 1], [1, 0, 1], [0, 0, 3], [5, 2, 1], [1, 2, 0], [3, 0, 0]],
+	[[2, 4, 0], [2, 2, 0], [0, 3, 0], [4, 0, 0], [1, 0, 3], [4, 2, 2], [0, 1, 1], [5, 0, 0], [0, 0, 0]],
+	[[1, 4, 0], [4, 0, 0], [2, 2, 0], [0, 0, 0], [1, 0, 0], [4, 2, 0], [0, 2, 1], [5, 4, 0], [1, 3, 0]],
+]
+var way := [] # the one of them that this is
+var stuck := [] # what's been riveted down
+
 var grid := []
 var where := {} # which thing is where: thing -> [corner, turns]
 var hand := 0
@@ -58,8 +80,18 @@ func begin(g) -> void:
 	for _i in W * H:
 		grid.append(-1)
 	worn = g._relaxed()
+	way = []
+	stuck = []
 	hand = FIRST[0]
 	turns = 0 if worn else 1
+	if g.twist:
+		way = WAYS.pick_random()
+		var big := [0, 1, 2, 4, 5] if worn else [0, 1, 2, 3, 4, 5]
+		big.shuffle()
+		stuck = big.slice(0, 2)
+		for i in stuck:
+			put(i, Vector2i(way[i][0], way[i][1]), way[i][2])
+		take(left()[0])
 
 func wanted() -> int:
 	return THINGS.size() - int(worn)
@@ -117,7 +149,7 @@ func update(g, d: float) -> void:
 			g.summary = "Everything's in, and the door has shut. Please don't open it quickly." if where.size() == wanted() else "%d things in the locker. The rest will ride in the cargo hold, and know it." % where.size()
 			g.done = true
 		return
-	if at > 45.0 and tipped == 0 and not where.has(0):
+	if way.is_empty() and at > 45.0 and tipped == 0 and not where.has(0):
 		tipped = 1
 		g.say("quill", "If it helps, Ambassador: the umbrella has always gone along the back.")
 	elif at > 80.0 and tipped < 2:
@@ -157,15 +189,25 @@ func update(g, d: float) -> void:
 	elif main._just("hint") and where.size() >= 6:
 		give_up(g)
 
+func _wont(g) -> void:
+	bad = 0.35
+	g.main._sfx("clatter", -14)
+	g.say("quill", ["That's riveted, Ambassador. I was thorough.", "I used the long ones. I'm sorry. I was enjoying the noise.", "It won't come up. I've tried. I tried straight away."][int(at) % 3])
+
 func _put(g) -> void:
 	var main = g.main
 	if hand < 0:
 		var o: int = grid[corner.y * W + corner.x]
-		if o >= 0:
+		if o >= 0 and stuck.has(o):
+			_wont(g)
+		elif o >= 0:
 			lift(o)
 			main._sfx("step_soft", -4)
 		return
 	var in_way := under(hand, corner, turns)
+	if in_way.any(func(i): return stuck.has(i)):
+		_wont(g)
+		return
 	if in_way.size() > 1:
 		bad = 0.35
 		main._sfx("clatter", -14)
@@ -228,6 +270,12 @@ func draw(g, c: CanvasItem) -> void:
 		var m := middle(i, where[i][0], where[i][1])
 		pic(g, c, i, m + Vector2(2, 4), where[i][1], CELL, Color(0, 0, 0, 0.3))
 		pic(g, c, i, m, where[i][1], CELL)
+	for i in stuck:
+		for q in cells(i, where[i][1]):
+			var p := AT + (Vector2(where[i][0] + q) + Vector2(0.5, 0.5)) * CELL
+			c.draw_circle(p + Vector2(0.8, 1.2), 4.4, Color(0, 0, 0, 0.45), true, -1.0, true)
+			c.draw_circle(p, 3.8, Color("aeb9c9"), true, -1.0, true)
+			c.draw_circle(p - Vector2(1, 1.2), 1.5, Color("f0f4fa"), true, -1.0, true)
 	if hand >= 0 and shut < 0.0:
 		var in_way := under(hand, corner, turns).size()
 		var col := Color("86dccb") if in_way == 0 else (Color("ffd27a") if in_way == 1 else Color("efa8c8"))
