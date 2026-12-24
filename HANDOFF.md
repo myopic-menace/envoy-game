@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (a new place, 1.26.0)
+- Changed: a new small place with a return visit. `docs/` stays spoiler-free, so the details are in `game-SPOILERS/`: `story_harbour.gd` (the visit), `story_quarter.gd` (what is heard there, the supper, letter and keepsake), `story_friday.gd` (going back), `games_cues.gd` (its game). Art, sound and the scripts that made them are in `art/results/harbour-SPOILERS/`. `games_board.gd` is a second new game, for a place that had nothing to play. A choice is now marked as lasting by looking ahead to what it settles (`_settles` in `main.gd`); `"last"` on a choice still wins.
+- Tests: 40 suites. New: `test_harbour`.
+- Next: how the game feels (fewer taps, opening speed, sound and timing), and more ideas.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (galleries kept safe, 1.25.1)
 - Fixed: a new game in an empty Save 1 could empty the gallery of another save that hadn't been opened since 1.25.0. Each save now gets its own gallery once, when this version first starts (`_gal_apart` in `main.gd`, which leaves the marker `envoy_gallery_apart`). `gallery_back.gd` works out from a save which pictures and tunes it has certainly been shown, and puts back what was lost. Exported saves carry their gallery; imported ones never get another save's.
 - Tests: 39 suites. `test_saves_apart` covers all of it.
