@@ -1812,7 +1812,7 @@ func _d_translate(c: CanvasItem) -> void:
 	main._scene(c, "singing_dock" if kind == "song1" else ("the_choir" if kind == "song2" else ("the_garden" if kind == "lumen" else ("vault_opens" if kind == "vault" else "space_transit"))), 0.65)
 	var pz: Dictionary = tp[q_i]
 	main._ctxt(c, 30, ("Translation %d of %d" if kind == "translate" else "Phrase %d of %d") % [q_i + 1, tp.size()], 14, C_DIM)
-	var row := 34.0 if pz["ex"].size() < 4 else 28.0
+	var row := 34.0 if pz["ex"].size() < 4 else 25.5
 	main._panel(c, Rect2(40, 42, 560, row * pz["ex"].size() + 16))
 	var y := 52.0
 	# The meanings start in the middle, or sooner if one of them is long.
@@ -1896,7 +1896,10 @@ func _d_translate(c: CanvasItem) -> void:
 				c.draw_line(Vector2(58, oy + 13), Vector2(62 + long, oy + 13), Color(C_BAD, 0.6), 1.4, true)
 	y += 4 * 26 + 22
 	if won:
-		main._wrap(c, Vector2(60, y + 6), 520, ("Yes. " if q_tries == 0 else "That's it. ") + pz["why"], 13, C_GOOD)
+		var why: String = ("Yes. " if q_tries == 0 else "That's it. ") + pz["why"]
+		# two lines of it still end above the button
+		var more: float = main.font.get_multiline_string_size(why, HORIZONTAL_ALIGNMENT_LEFT, 520, 13).y - main.font.get_height(13)
+		main._wrap(c, Vector2(60, minf(y + 6, 368.0 - more)), 520, why, 13, C_GOOD)
 		main._btns(c, 388, [["A", "Next"]])
 	else:
 		if q_state == "wrong":

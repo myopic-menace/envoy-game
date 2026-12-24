@@ -179,6 +179,9 @@ func games() -> void:
 					mini._q_wrong()
 					mini.q_out = range(w + 1)
 					await see()
+				mini._q_new()
+				mini._q_right()
+				await see()
 			mini._s_translate()
 		for i in 1500:
 			var w: Array = hands.want(mini)
