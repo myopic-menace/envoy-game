@@ -83,7 +83,7 @@ static func nodes() -> Dictionary:
 	n["hb_tu_2"] = { "who": "tuned", "set": ["hb_met_tuned", "j:sp_listeners", "j:hb_p_tuned"], "t": [
 		"Good evening, and welcome to Harbour Street, where nothing much ever happens. I am Stay Tuned. That was a BEAUTIFUL step. There was somebody in it. You wouldn't care to do another?",
 		"You must be our listeners at home. We've so often been told about you. 'And now, for our listeners at home.' We had pictured... well, we don't picture. But we'd thought that there would be more of you."], "to": "hb_tu_3" }
-	n["hb_tu_3"] = { "who": "sys", "t": "The fur is combed. The dinner jacket is perfect. Above the bow tie there's a kind, whiskery, attentive face, with no eyes in it, and no sign that anybody has ever felt the lack.", "ch": [
+	n["hb_tu_3"] = { "who": "sys", "t": "The fur is combed. The dinner jacket is perfect. Above the bow tie there's a kind, whiskery, attentive face, with two small folds in the fur where you'd look for the eyes, and no sign that anybody has ever felt the lack.", "ch": [
 		{ "t": "That's us. We came as soon as we heard.", "set": ["hb_role=home"], "to": "hb_tu_home" },
 		{ "t": "I thought that YOU were the listeners.", "set": ["hb_role=other"], "to": "hb_tu_other" },
 		{ "t": "Good evening. I'm {name}. Is that your real door?", "set": ["hb_role=name"], "to": "hb_tu_name" }] }

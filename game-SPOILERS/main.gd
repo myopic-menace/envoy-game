@@ -380,7 +380,7 @@ func _stream(n: String, ext: String):
 
 # The recordings weren't all made equally loud. This is what each is turned up or
 # down by, in decibels, so that going through a door doesn't change the volume.
-const MUSIC_TRIM := { "anvil": -2.5, "brink": -1.0, "burrow": -2.0, "choir": -2.0, "clinker": 3.0, "concord": -1.5, "deep": 1.0, "earth": -2.0, "ember": -1.0, "fern": -1.5, "gala": -1.0, "halcyon": -2.0, "harbour": 0.0,
+const MUSIC_TRIM := { "anvil": -2.5, "brink": -1.0, "burrow": -2.0, "choir": -2.0, "clinker": 3.0, "concord": -1.5, "deep": 1.0, "earth": -2.0, "ember": -1.0, "fern": -1.5, "gala": -1.0, "halcyon": -2.0, "harbour": 2.0,
 	"hall": -2.5, "hathe": -1.5, "home": 1.5, "lowtide": -1.0, "lume": -1.0, "mags": -3.0, "reach": 3.0, "refuge": 4.5, "ship": -2.0,
 	"source": -2.5, "tessera": -1.0, "title": -2.0, "tycho": -1.5, "vault": -1.5, "weekend": 3.5, "went": 4.5, "wild": -2.5 }
 # How long a tune plays before it takes a rest, how long the rest is, and how much
@@ -2815,7 +2815,7 @@ func _d_talk_scene(c: CanvasItem) -> void:
 const STAR_NODES := ["starmap_fly", "small_fly", "rv_fly"]
 const STAR_TO := { "sedge_go": "sedge", "u_go": "oum", "k_go": "kiln", "h_go": "halcyon", "g_go": "gala", "vd_go": "verdance", "ea_go": "earth", "tz_go": "tessera",
 	"ty_go": "tycho", "bk_go": "brink", "em_go": "ember", "qm_go": "quiet", "mr_go": "mags", "mx_go": "exchange", "cs_go": "concord", "wn_go": "went", "rc_go": "reach", "wd_go": "weekend", "ck_go": "clinker", "hb_go": "harbour" }
-const STAR_AT := { "earth": [72, 160, "8fd0ff"], "tycho": [204, 112, "d9dee8"], "mags": [204, 208, "ffb37a"], "concord": [245, 154, "ffe2a8"], "oum": [269, 195, "d7a8ff"], "brink": [250, 69, "bfe9ff"], "went": [249, 250, "8d86b8"], "reach": [174, 34, "7fe0c8"], "weekend": [168, 262, "ffd27a"], "clinker": [344, 36, "b98cff"], "harbour": [118, 246, "e8c06a"], "ember": [291, 207, "ff9a6b"],
+const STAR_AT := { "earth": [72, 160, "8fd0ff"], "tycho": [204, 112, "d9dee8"], "mags": [204, 208, "ffb37a"], "concord": [245, 154, "ffe2a8"], "oum": [269, 195, "d7a8ff"], "brink": [250, 69, "bfe9ff"], "went": [249, 250, "8d86b8"], "reach": [174, 34, "7fe0c8"], "weekend": [168, 262, "ffd27a"], "clinker": [344, 36, "b98cff"], "harbour": [476, 122, "e8c06a"], "ember": [291, 207, "ff9a6b"],
 	"exchange": [320, 112, "7fa8ff"], "halcyon": [296, 60, "6fe3dd"], "kiln": [367, 108, "ff7d5a"], "verdance": [362, 238, "9be08a"], "sedge": [404, 177, "a9d8a0"], "gala": [385, 49, "ffc46b"], "quiet": [397, 229, "c9c4ea"], "tessera": [577, 89, "c8f0d8"] }
 
 func _star_world(ch: Dictionary) -> String:

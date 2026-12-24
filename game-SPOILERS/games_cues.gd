@@ -195,11 +195,11 @@ func _hands(g) -> void:
 func draw(g, c: CanvasItem) -> void:
 	var main = g.main
 	var big: bool = main._c("tsize") != 0
-	c.draw_texture_rect_region(main._img("room/harbour_nine.jpg"), Rect2(0, 0, 640, 400), Rect2(192, 90, 960, 600), Color(0.46, 0.44, 0.52))
+	c.draw_texture_rect_region(main._img("room/harbour_nine.jpg"), Rect2(0, 0, 640, 400), Rect2(100, 90, 960, 600), Color(0.46, 0.44, 0.52))
 	g.j_at = clock
-	g._j_fig(c, "crackle", Vector2(74, 212), 0, false, 100.0)
-	g._j_fig(c, main._outfit_sheet(), Vector2(116, 220), 0, false, 100.0)
-	g._j_fig(c, "tuned", Vector2(566, 216), 0, false, 104.0)
+	g._j_fig(c, "hb_crackle", Vector2(62, 212), 0, false, 100.0)
+	g._j_fig(c, main._outfit_sheet(), Vector2(118, 218), 0, false, 100.0)
+	g._j_fig(c, "hb_tuned", Vector2(566, 216), 0, false, 104.0)
 	# the table
 	for k in WAYS:
 		var p: Vector2 = SPOT[k]
