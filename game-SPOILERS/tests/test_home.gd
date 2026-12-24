@@ -162,5 +162,26 @@ func _t() -> void:
 	for a in actors:
 		if str(a["e"].get("id", "")).begins_with("pr_q_"):
 			ok(prod.LINE.any(func(p): return (p * TS).distance_to(a["pos"]) < 1.0), "in line")
+	# nobody in it ever walks into the player, wherever they stand
+	for x in range(1030, 1120, 6):
+		for y in range(1180, 1230, 6):
+			_set_map("fair", x / TS, y / TS, "l")
+			if _blocked(ppos):
+				continue
+			st = St.PLAY
+			for turn2 in 3:
+				prod.poke("queue")
+				for i in 45:
+					prod.tick(0.05)
+					if _blocked(ppos):
+						ok(false, "stepped on, at %d, %d" % [x, y])
+						break
+	# and once the player's gone, it sorts itself out
+	ppos = Vector2(900, 1300)
+	for i in 160:
+		prod.tick(0.05)
+	for a in actors:
+		if str(a["e"].get("id", "")).begins_with("pr_q_"):
+			ok(prod.LINE.any(func(p): return (p * TS).distance_to(a["pos"]) < 1.0), "in line again")
 	print("DONE fails=%d" % fails)
 	get_tree().quit(1 if fails else 0)

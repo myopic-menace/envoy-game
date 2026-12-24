@@ -7,11 +7,13 @@ const Cook = preload("res://games_cook.gd")
 const Race = preload("res://games_race.gd")
 const Fix = preload("res://games_fix.gd")
 const Improved = preload("res://story_improved.gd")
+const Again = preload("res://games_again.gd")
 # Games that keep themselves to themselves: each has begin, update and draw.
 const PARTS := {
 	"pack": preload("res://games_pack.gd"), "catch": preload("res://games_catch.gd"),
 	"hats": preload("res://games_hats.gd"), "floor": preload("res://games_floor.gd"),
 	"cues": preload("res://games_cues.gd"), "board": preload("res://games_board.gd"),
+	"drift": preload("res://games_drift.gd"), "slip": preload("res://games_slip.gd"),
 }
 var part = null
 # From the games table only: the same game with one thing about it changed (story_improved.gd).
@@ -39,12 +41,12 @@ const C_BAD := Color("efa8c8")
 const C_AMB := Color("ffd27a")
 
 const INTRO := {
-	"pilot": ["Flight: docking", "Bring the ship to rest inside each docking ring.\n\n{steer}: thrust. There is no air, so you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Hitting rock costs time. Somebody has dropped their parcels: pick one up, and it's two seconds back."],
+	"pilot": ["Flight: docking", "Bring the ship to rest inside each docking ring.\n\n{steer}: thrust. There is no air, so you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Hitting rock costs time. Somebody has dropped their parcels: pick one up, and it's two seconds back.\n\nThe last dock has two ways to it. The pale streaks are a current: it goes round the rocks, and carries you."],
 	"walk": ["Spacewalk: hull repair", "Three hull panels are damaged, each in its own way. Repair them, then return to the airlock.\n\n{steer}: thruster puffs (uses propellant).\nHold {brake}: brake (uses more).\n{A} at a panel: start the repair.\n\nSmall puffs. Let yourself drift. If you see a spare canister going past, it's ours."],
 	"debate": ["Debate practice", "The motion: 'A guest must always finish what is on their plate.'\nInstructor Odile argues for. You argue against.\n\nEach turn, pick the reply that answers what she actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
-	"land": ["Mountain approach", "Kiran's courier, your hands. Bring her to rest inside each marker ring on the way up the valley.\n\n{steer}: thrust. The air is thin: you keep drifting, and she pulls left.\nHold {A}: brake.\n\nArrive slowly, and watch the snow for gusts. Clipping rock costs time. Any post you pick up on the way gives you two seconds back."],
-	"song1": ["The dusk song", "Noor has cut the song into phrases and marked the ones she is sure of.\n\nWork out what the new phrase says from the pattern. Three phrases.\n\nLeft and right: hear a mark, and see where else it was sung."],
-	"song2": ["The Choir", "It is speaking slowly, for you. Noor writes each phrase as it comes.\n\nWork out what the new phrase says. Three phrases.\n\nLeft and right: hear a mark, and see where else it was sung."],
+	"land": ["Mountain approach", "Kiran's courier, your hands. Bring her to rest inside each marker ring on the way up the valley.\n\n{steer}: thrust. The air is thin: you keep drifting, and she pulls left.\nHold {A}: brake.\n\nArrive slowly, and watch the snow for gusts. Clipping rock costs time. Any post you pick up on the way gives you two seconds back. At the top there's a tail wind, if you'd sooner go round."],
+	"song1": ["The dusk song", "Noor has cut the song into phrases and marked the ones she is sure of.\n\nWork out what the new phrase says from the pattern. Three phrases, and she missed a bit of the last one.\n\n{steer}: choose, and hear where else a mark was sung."],
+	"song2": ["The Choir", "It is speaking slowly, for you. Noor writes each phrase as it comes.\n\nWork out what the new phrase says. Three phrases. After the first, it stops, and it waits for you to say one back.\n\n{steer}: choose, and hear where else a mark was sung."],
 	"dive": ["The descent", "Three of Quillon's recorders hang on lines in the kelp. Read each one, then return to the bell.\n\n{steer}: suit jets (uses air).\nHold {brake}: brake (uses more).\n{A} at a recorder: see to it. Each one needs something different.\n\nThe big bubbles are good air. Swim through them."],
 	"cook": ["The Great Pot", "Six steps to a stew, and each one is a different thing to do. It says what at the top.\n\nIt only takes {A} and {steer}. There's time. A step that goes wrong is still stew.\n\nOdo gets louder. Do not look at Odo."],
 	"skiff": ["The Canyon Run", "Three gates, and the third is the line. First one down wins.\n\n{steer} left and right: steer. You keep drifting.\n{steer} up: lean into it. Down: ease off.\nHold {A}: brake hard.\n\nThe pale streaks are wind: get into them. Go through a gate too fast and you'll be wearing it. The rocks do not move for anyone."],
@@ -57,14 +59,16 @@ const INTRO := {
 	"tumble": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nThere's a trick to it, and Vesh knows it. Watch what he says when he's pleased.\n\nLeft and right: how many. {A}: take them."],
 	"tumblep": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nThere's a trick to it, and Tik has had sixty years to learn it. Listen to the grumbling.\n\nLeft and right: how many. {A}: take them."],
 	"gdebate": ["The Speaking", "The motion: 'The canyon wall is unregistered ground, and may be claimed.'\nFactor Vesh speaks for. You speak against.\n\nAnswer what he actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
-	"lumen": ["The recordings", "Each clip shows a light pattern, and what was happening when it was made. Nobody from Camp Fern is in any of them.\n\nWork out what the new pattern says. Three clips.\n\nLeft and right: pick out one sign, and see where else it was made."],
-	"vault": ["The spiral wall", "A few marks, cut deep, repeated in different orders. Beside each group there is a small carved picture. Whoever made this wanted it read.\n\nWork out what each new line says. Three lines.\n\nLeft and right: put a finger on a mark, and see where else it was cut."],
+	"lumen": ["The recordings", "Each clip shows a light pattern, and what was happening when it was made. Nobody from Camp Fern is in any of them.\n\nWork out what the new pattern says. Three clips. For one of them, Okafor covers up the end, and you say what they'll do.\n\n{steer}: choose, and see where else a sign was made."],
+	"vault": ["The spiral wall", "A few marks, cut deep, repeated in different orders. Beside each group there is a small carved picture. Whoever made this wanted it read.\n\nWork out what the lines say, and which of them was cut first.\n\n{steer}: choose, and put a finger on a mark, to see where else it was cut."],
 	"push": ["A Push", "The tug is stronger than she looks, and slow to stop. Three legs: out through the ice, in close beside the ship to take the line, and away with her behind you.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds. What's on the line swings, so turn early."],
 	"shoals": ["The Shoals", "Ice and rock, all of it drifting. Three legs: out, in close beside the tug, and home with her on the line.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds. She'll swing on the line, so turn early. The blue flares are worth two seconds back."],
 	"fdebate": ["The Floor", "The question: what becomes of the Outreach Service.\nDelegate Voss and Delegate Tanaka will each put two questions.\n\nAnswer what they actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
 	"waltz": ["The Weekend Waltz", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. They land on the beat, so you can go by ear or by eye.\n\nIf you miss one, somebody will cover for you. Nobody will mention it."],
 	"march": ["The Weekend March", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. They land on the beat, so you can go by ear or by eye.\n\nMostly you're on the first and third. In the middle you're on the second and fourth. It's a march; people will be walking on it."],
 	"slowair": ["Slow Air for Lift and Loader", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. There aren't many, and they're a long way apart.\n\nIt goes up, and it waits, and it comes down again."],
+	"drift": ["Three hats, one ditch", "A hat each for you, Tavi and Orrel, down the salt works' ditch, to see where the water goes.\n\n{steer}: reach out over the water.\n{A}: splash. Any hat that's near is pushed away from your hand, whosever it is.\n\nThe pale streak is the quick water. The lumps of salt aren't quick at all. First hat to the sea wins."],
+	"slip": ["Rill's trough", "A board for the weir, mud for the river, eight beads for the eggs, and a boat on a stand.\n\nFirst, Rill's way. {A}: pull the pin.\n\nThen slowly. Hold {A}: lift the gate. Let go: it sinks back.\n\nBring up enough water to float the boat, and leave the beads where they are. When a bead starts to shake, ease off. When Rill shouts 'Bucket!', let go."],
 	"hum": ["The humming game", "Four big crystals. Only Just hums a tune on them, and then you hum it back.\n\n{steer}: touch the crystal on that side.\nHold off until the tune is finished.\n\nIf you go wrong you'll hear it again. Three tunes. The last one is from the Field."],
 	"carry": ["The carrying game", "Forty ships, and a jar full to the brim. It's somebody else's.\n\n{steer} left and right: lean against the sway, and keep the water level.\nHold {A}: stand still until it settles.\n\nThere's no hurry. Everyone is looking at the ceiling."],
 	"darts": ["Darts", "Nine darts against Dolores, three at a time. Most points wins.\n\n{steer}: move your aim. It won't keep still, and neither will she.\n{A}: throw.\n\nThe thin inside ring counts treble, and the thin outside ring counts double. The middle is worth fifty. Loser says something nice about the winner's shift."],
@@ -247,6 +251,8 @@ func _skip() -> void:
 			result = 6
 		"cues":
 			result = 11
+		"slip":
+			result = 5
 		"waltz", "march", "slowair", "carry", "darts", "tray", "catch", "board":
 			result = 60
 		_:
@@ -270,13 +276,25 @@ func _intro_id() -> String:
 	return kind
 
 func _intro_name() -> String:
+	if _again() != "":
+		return Again.CARDS[_again()][0]
 	return Improved.GAMES[kind][0] if twist else INTRO[_intro_id()][0]
 
+# Not the first time round: one of Kiran's runs, or one of Noor's walls.
+func _again() -> String:
+	var to := str(main.get("mini_next"))
+	return to if not twist and Again.CARDS.has(to) and kind == ("pilot" if Again.RUNS.has(to) else { "ns_1b": "translate", "ns_2b": "song2", "ns_3b": "vault" }[to]) else ""
+
 func _intro_text() -> String:
+	var words := str(Improved.GAMES[kind][2] if twist else (Again.CARDS[_again()][1] if _again() != "" else INTRO[_intro_id()][1]))
+	if first > 0:
+		# you've been out through this ice before, so it starts where it gets interesting
+		words = words.replace("Three legs: out through the ice, in close beside the ship to take the line, and away with her behind you.", "The way out was easy enough, so that's done. Two legs: in close beside the ship to take the line, and away with her behind you.")
+		words = words.replace("Three legs: out, in close beside the tug, and home", "The way out was easy enough, so that's done. Two legs: in close beside the tug, and home")
 	var steer := "Arrow keys" if main.kb_mode else "Left stick"
 	# Esc cancels menus via _just(), but held braking reads the back action.
 	var brake: String = _brake()
-	return main._gtxt(str(Improved.GAMES[kind][2] if twist else INTRO[_intro_id()][1]).replace("{steer}", steer).replace("{brake}", brake).replace("{X}", main._gl("X")).replace("{L1}", main._gl("L1")).replace("{R1}", main._gl("R1")))
+	return main._gtxt(words.replace("{steer}", steer).replace("{brake}", brake).replace("{X}", main._gl("X")).replace("{L1}", main._gl("L1")).replace("{R1}", main._gl("R1")))
 
 # With Large Text on, the biggest size up to three more than usual at which the
 # words still fit in the room there is for them.
@@ -344,7 +362,14 @@ const L_STAGES := [
 	{ "start": Vector2(70, 210), "target": Vector2(565, 210), "rocks": [[235, 160, 26, 0, 0], [335, 280, 32, 0, 0], [445, 180, 24, 0, 0]] },
 	{ "start": Vector2(80, 110), "target": Vector2(555, 300), "rocks": [[200, 210, 30, 0, 0], [320, 130, 24, 0, 0], [390, 290, 32, 0, 0], [480, 200, 20, 0, 0], [265, 310, 22, 0, 0]] },
 ]
+# The legs of this flight. first is where it starts: a leg you've already learned isn't flown again.
+var first := 0
+var run := {} # one of Kiran's runs (games_again.gd), or nothing
+var way := [] # a current that goes round the edge
+var strung := 0.0 # how near the cello is to going off
 func _pst() -> Array:
+	if not run.is_empty():
+		return run["legs"]
 	if kind == "land":
 		return L_STAGES
 	return H_STAGES if kind == "shoals" else P_STAGES
@@ -407,6 +432,7 @@ var tugv := Vector2.ZERO
 var tug_t := 0.0
 var near_t := 0.0
 var hits := 0
+var got := 0
 var hurt := 0.0 # one knock at a time
 const ROPE := 46.0
 
@@ -429,17 +455,30 @@ func _crew_say(what: String, n: int, now := false) -> void:
 func _towing() -> bool:
 	return kind == "shoals" and stage == 2
 
+# How long the way out takes somebody who's done it before. It's still counted towards how it went.
+const OUT := 12.0
+
 func _s_pilot() -> void:
-	stage = 0
+	run = Again.RUNS[_again()] if kind == "pilot" and _again() != "" else {}
+	first = 1 if kind == "shoals" and not twist and not main.sim_mode and main.mini_next != "den" and main.S.get("pl_shoals", false) else 0
+	stage = first
 	clock = 0.0
 	penalty = 0.0
 	bonus = 0.0
 	hits = 0
+	twangs = 0
+	got = 0
 	hurt = 0.0
 	cat_t = 5.0
 	cat_way = Vector2.ZERO
 	upside = twist and randf() < 0.5
 	_p_load()
+
+# The long way round, where there is one: past the worst of the rocks, on the last leg.
+func _round() -> Array:
+	if kind == "land" and stage == 2:
+		return Again.WAY_LAND
+	return Again.WAY_PILOT if kind == "pilot" and run.is_empty() and stage == 2 else []
 
 # The same stretch of space, or the same one the other way up.
 func _leg() -> Dictionary:
@@ -447,7 +486,7 @@ func _leg() -> Dictionary:
 	if not upside:
 		return s
 	var over := func(y: float) -> float: return 424.0 - y
-	return { "start": Vector2(s["start"].x, over.call(s["start"].y)), "target": Vector2(s["target"].x, over.call(s["target"].y)),
+	return { "way": s.get("way", _round()).map(func(q): return Vector2(q.x, over.call(q.y))), "start": Vector2(s["start"].x, over.call(s["start"].y)), "target": Vector2(s["target"].x, over.call(s["target"].y)),
 		"rocks": s["rocks"].map(func(q): return [q[0], over.call(q[1]), q[2], q[3], -q[4]]) }
 
 # Magnus looks at a button for a bit. Then he sits on it.
@@ -491,21 +530,51 @@ func _p_load() -> void:
 	rocks = []
 	for r in s["rocks"]:
 		rocks.append([Vector2(r[0], r[1]), float(r[2]) * (0.85 if _relaxed() else 1.0), Vector2(r[3], r[4]) * (0.6 if _relaxed() else 1.0)])
+	way = s.get("way", _round())
+	strung = 0.0
 	hold = 0.0
 	gust = 0.0
 	gust_t = 3.0
 	tug = pos + Vector2(26, -24)
 	tugv = Vector2.ZERO
 	finds = []
-	var way := target - pos
-	for i in 3:
-		var p: Vector2 = pos + way * (0.22 + i * 0.26) + way.normalized().orthogonal() * [78.0, -74.0, 66.0][(i + stage) % 3]
+	var to := target - pos
+	var side: Array = run.get("at", [78.0, -74.0, 66.0])
+	for i in side.size():
+		var p: Vector2 = pos + to * (0.22 + i * 0.52 / (side.size() - 1)) + to.normalized().orthogonal() * side[(i + stage) % side.size()]
 		p = p.clamp(Vector2(40, 60), Vector2(600, 345))
 		for r in s["rocks"]:
 			var off: Vector2 = p - Vector2(r[0], r[1])
 			if off.length() < float(r[2]) + 20.0:
 				p = Vector2(r[0], r[1]) + (off.normalized() if off.length() > 1.0 else Vector2.UP) * (float(r[2]) + 20.0)
 		finds.append([p, true])
+
+# In the current you're carried, up to a point. It lets go of you before the dock.
+func _carried(d: float) -> void:
+	if way.is_empty():
+		return
+	var go: Vector2 = Again.current(way, pos)
+	if go != Vector2.ZERO and vel.dot(go) < 105.0:
+		vel += go * Again.PULL * d
+
+# The cello doesn't mind the going. It's the stopping.
+func _cello(d: float) -> void:
+	if Input.is_action_pressed("ok") and vel.length() > 25.0:
+		strung += d * (0.8 if _relaxed() else 1.2)
+	else:
+		strung = maxf(0.0, strung - d * 0.7)
+	if strung >= 1.0:
+		_twang()
+
+func _twang() -> void:
+	strung = 0.0
+	penalty += 1.0 if _relaxed() else 2.0
+	twangs += 1
+	for n in [0, 4, 7]:
+		main._pitched("crystal", n - 12, -10.0)
+	burst(pos, C_AMB, 8)
+	say("quill", run["twang"][(twangs - 1) % run["twang"].size()], true)
+var twangs := 0
 
 # Thin air, on the way up the valley: she pulls left, and now and then the wind has a go.
 func _wind(d: float) -> void:
@@ -565,13 +634,20 @@ func _u_pilot(d: float) -> void:
 		_tow(d)
 	if twist:
 		_cat(d)
+	_carried(d)
+	if run.get("load", "") == "cello":
+		_cello(d)
 	for f in finds:
-		if f[1] and pos.distance_to(f[0]) < 19.0:
+		if f[1] and pos.distance_to(f[0]) < (34.0 if run.get("load", "") == "lamps" else 19.0):
 			f[1] = false
-			bonus += 2.0
+			bonus += run.get("worth", 2.0)
+			got += 1
 			main._sfx("journal", -8)
 			burst(f[0], Color("ffd27a"), 10)
-			_crew_say("find", 0)
+			if run.has("find"):
+				say("quill", run["find"][(got - 1) % run["find"].size()])
+			else:
+				_crew_say("find", 0)
 	if Input.is_action_pressed("ok"):
 		vel = vel.move_toward(Vector2.ZERO, 150.0 * d)
 	vel *= (1.0 - 0.1 * d)
@@ -584,12 +660,22 @@ func _u_pilot(d: float) -> void:
 		pos.y = clampf(pos.y, 38, 386)
 	clock += d
 	flash = maxf(0.0, flash - d)
+	# where there's a current, the rocks keep to their own side of it
+	var roof := 50.0
+	var floor_y := 370.0
+	var sides := Vector2(120, 520)
+	if not run.is_empty():
+		roof = _leg().get("roof", 50.0)
+		floor_y = _leg().get("floor", 370.0)
+		sides = _leg().get("sides", sides)
+	elif not way.is_empty():
+		roof = 118.0
 	for r in rocks:
 		r[0] += r[2] * d
-		if r[0].y < 50 or r[0].y > 370:
-			r[2].y = absf(r[2].y) * (1.0 if r[0].y < 50 else -1.0)
-		if r[0].x < 120 or r[0].x > 520:
-			r[2].x = absf(r[2].x) * (1.0 if r[0].x < 120 else -1.0)
+		if r[0].y < roof or r[0].y > floor_y:
+			r[2].y = absf(r[2].y) * (1.0 if r[0].y < roof else -1.0)
+		if r[0].x < sides.x or r[0].x > sides.y:
+			r[2].x = absf(r[2].x) * (1.0 if r[0].x < sides.x else -1.0)
 		if pos.distance_to(r[0]) < r[1] + 11.0:
 			vel = (pos - r[0]).normalized() * 75.0
 			pos = r[0] + (pos - r[0]).normalized() * (r[1] + 12.0)
@@ -604,6 +690,8 @@ func _u_pilot(d: float) -> void:
 			burst(pos, Color("d8c4b0"), 10)
 			hits += 1
 			_crew_say("hit", hits, true)
+			if run.get("load", "") == "cello":
+				_twang()
 		elif near_t <= 0.0 and vel.length() > 62.0 and pos.distance_to(r[0]) < r[1] + 19.0:
 			near_t = 8.0
 			_crew_say("near", 0)
@@ -616,18 +704,26 @@ func _u_pilot(d: float) -> void:
 				var total := maxf(1.0, clock + penalty - bonus)
 				result = int(total)
 				if kind == "shoals":
-					result = maxi(1, 100 - int(total))
-				var grade := "Excellent" if total < 50 else ("Good" if total < 80 else "Completed")
+					result = maxi(1, 100 - int(total + first * OUT))
+					if first > 0:
+						points = 0 # two legs of it are nobody's record
+				var easy := 50.0 if run.is_empty() else 35.0
+				var grade := "Excellent" if total < easy else ("Good" if total < easy + 30.0 else "Completed")
 				summary = "Flight: %s. %d seconds, including %d seconds of penalties for collisions." % [grade, int(total), int(penalty)]
 				if kind == "shoals":
 					summary = "%s: %%d seconds, including %%d seconds of ice and rock." % ("The tow" if _crew() == "gerald" else "The Shoals") % [int(total), int(penalty)]
 				if bonus > 0.0:
-					summary += " You were given %d back, for %s." % [int(bonus), "the flares" if kind == "shoals" else "the post"]
+					summary += " You were given %d back, for %s." % [int(bonus), "the flares" if kind == "shoals" else run.get("for", "the post")]
+				if twangs > 0:
+					summary += " The cello went off %s." % ("once" if twangs == 1 else ("twice" if twangs == 2 else "%d times" % twangs))
 				done = true
 			else:
 				_p_load()
 				burst(pos, C_GOOD, 14)
-				_crew_say("in", stage - 1, true)
+				if run.has("in"):
+					say("quill", run["in"][0], true)
+				else:
+					_crew_say("in", stage - 1, true)
 	else:
 		hold = 0.0
 
@@ -713,9 +809,17 @@ func _d_pilot(c: CanvasItem) -> void:
 		var names := ["asteroid_a", "ice_chunk_a", "asteroid_b", "asteroid_c", "ice_chunk_b", "asteroid_d"] if kind == "shoals" else ["asteroid_a", "asteroid_b", "asteroid_c", "asteroid_d"]
 		var rr: float = r[1] * 1.18
 		c.draw_texture_rect(main._img("spr/%s.png" % names[ri % names.size()]), Rect2(r[0].x - rr, r[0].y - rr, rr * 2.0, rr * 2.0), false)
+	_d_way(c)
 	for f in finds:
-		if f[1]:
-			_find(c, f[0])
+		match str(run.get("load", "")):
+			"lamps":
+				_lamp(c, f[0], not f[1])
+			"spuds":
+				if f[1]:
+					_spud(c, f[0])
+			_:
+				if f[1]:
+					_find(c, f[0])
 	if ld and gust > 0.0 and not main.fx_off:
 		var blow := clampf((2.4 - gust) * 1.6, 0.0, 1.0) * clampf(gust * 2.0, 0.0, 1.0)
 		for i in 26:
@@ -734,6 +838,8 @@ func _d_pilot(c: CanvasItem) -> void:
 	if thrust.length() > 0.2:
 		for i in 3:
 			c.draw_circle(pos - thrust.normalized() * (14.0 + i * 5.0) + Vector2(randf() - 0.5, randf() - 0.5) * 3.0, 3.0 - i * 0.8, Color(0.6, 0.95, 1.0, 0.7 - i * 0.2), true, -1.0, true)
+	if strung > 0.02:
+		c.draw_arc(pos, 25.0, -PI / 2, -PI / 2 + TAU * strung, 40, C_AMB if strung < 0.65 else C_BAD, 3.0, true)
 	var tex: Texture2D = main._img("spr/fly_courier.png" if ld else "spr/fly_wren.png")
 	if ld:
 		c.draw_texture_rect(tex, Rect2(pos.x + 3, pos.y - 2, 26, 34), false, Color(0.05, 0.08, 0.2, 0.35))
@@ -742,7 +848,7 @@ func _d_pilot(c: CanvasItem) -> void:
 	c.draw_texture_rect(tex, Rect2(-15, -17, 30, 33), false, Color(1, 0.6, 0.6) if flash > 0 else Color.WHITE)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var sp := vel.length()
-	_hud(c, ("Marker %d of %d      Speed %d" if ld else ("Ring %d of %d      Speed %d" if kind == "shoals" else "Dock %d of %d      Speed %d")) % [stage + 1, _pst().size(), int(sp)], "Time %d  (%s%d)" % [int(clock), "+" if penalty >= bonus else "-", absi(int(penalty - bonus))])
+	_hud(c, ("Marker %d of %d      Speed %d" if ld else ("Ring %d of %d      Speed %d" if kind == "shoals" else "Dock %d of %d      Speed %d")) % [stage + 1 - first, _pst().size() - first, int(sp)], "Time %d  (%s%d)" % [int(clock), "+" if penalty >= bonus else "-", absi(int(penalty - bonus))])
 	c.draw_rect(Rect2(250, 8, 60, 8), Color(1, 1, 1, 0.15))
 	c.draw_rect(Rect2(250, 8, clampf(sp / 120.0, 0, 1) * 60, 8), C_GOOD if sp < 20 else (C_AQUA if sp < 60 else C_BAD))
 	if main._c("cb") == 1:
@@ -756,6 +862,45 @@ func _d_pilot(c: CanvasItem) -> void:
 		_d_cat(c)
 	_d_bits(c)
 	_d_said(c, pos.y > 210.0 and target.y > 110.0)
+
+# The current: pale streaks, all going the same way.
+func _d_way(c: CanvasItem) -> void:
+	if way.is_empty():
+		return
+	var long: float = Again.shape(way)
+	var ld: bool = kind == "land"
+	for i in 46:
+		var lane: float = ((i * 7) % 9 - 4) * 4.6
+		var u := fposmod(i * long / 46.0 + (0.0 if main.fx_off else t * (70.0 + (i % 4) * 14.0)), long)
+		var a: Vector2 = Again.along(way, u)
+		var b: Vector2 = Again.along(way, minf(long, u + 16.0))
+		if a.distance_to(b) < 1.0:
+			continue
+		var off := (b - a).normalized().orthogonal() * lane
+		var fade := clampf(u / 40.0, 0.0, 1.0) * clampf((long - u) / 60.0, 0.0, 1.0)
+		c.draw_line(a + off, b + off, Color(Color.WHITE if ld else Color("bfe6ff"), (0.75 if ld else 0.42) * fade), 1.6, true)
+	for i in 4: # and which way that is, for anybody who can't see it move
+		var at: Vector2 = Again.along(way, long * (0.14 + i * 0.22))
+		var go := (Again.along(way, long * (0.14 + i * 0.22) + 6.0) - at).normalized()
+		c.draw_polyline(PackedVector2Array([at - go * 5.0 + go.orthogonal() * 7.0, at + go * 5.0, at - go * 5.0 - go.orthogonal() * 7.0]), Color(Color.WHITE if ld else C_AQUA, 0.9 if ld else 0.6), 2.0, true)
+
+func _spud(c: CanvasItem, p: Vector2) -> void:
+	c.draw_circle(p, 13.0, Color(1.0, 0.82, 0.48, 0.16), true, -1.0, true)
+	c.draw_set_transform(p, 0.4 if main.fx_off else t * 0.8 + p.x, Vector2(1.0, 0.72))
+	c.draw_circle(Vector2(1, 1), 8.6, Color("6b4a2c"), true, -1.0, true)
+	c.draw_circle(Vector2.ZERO, 8.0, Color("c89a5e"), true, -1.0, true)
+	c.draw_circle(Vector2(-2, -2), 4.6, Color("dcb47a"), true, -1.0, true)
+	for e in [Vector2(3, 2), Vector2(-4, 3), Vector2(1, -4)]:
+		c.draw_circle(e, 1.0, Color("7d5a3a"), true, -1.0, true)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _lamp(c: CanvasItem, p: Vector2, on: bool) -> void:
+	if on:
+		for k in 4:
+			c.draw_circle(p + Vector2(0, -12), 10.0 + k * 7.0, Color(1.0, 0.82, 0.48, 0.07), true, -1.0, true)
+	else:
+		c.draw_arc(p, 30.0, 0, TAU, 36, Color(C_AMB, 0.28), 1.0, true)
+	c.draw_texture_rect(main._img("spr/varr_lamp_hooded.png" if on else "spr/varr_lamp.png"), Rect2(p.x - 6.5, p.y - 24, 13, 48), false, Color.WHITE if on else Color(0.62, 0.64, 0.76))
 
 # Something that somebody would like back: a parcel, tied with string, or a blue flare.
 func _find(c: CanvasItem, p: Vector2) -> void:
@@ -850,6 +995,7 @@ func _s_walk() -> void:
 	fixed = [false, false, false]
 	rep_i = -1
 	tows = 0
+	met = [0.0, 0.0, 0.0]
 	clock = 0.0
 	fix = null
 	cans = []
@@ -918,9 +1064,43 @@ func _can(d: float) -> void:
 				ear(["Ah. That's the canister I lost in the spring.", "And that's the one that I said I hadn't lost."][fixed.count(true) % 2], "Spare canister. Somebody was careless. It was me; I put it there.")
 	cans = cans.filter(func(q): return q[0].x > -30.0 and q[0].x < 670.0 and q[0].y > 20.0 and q[0].y < 430.0)
 
+# Stop beside whoever lives down here, and they'll have a look at you.
+var met := [0.0, 0.0, 0.0]
+func _meet(d: float) -> void:
+	for i in 3:
+		if met[i] < 1.0 and rep_i < 0:
+			var q: Array = Again.LIVES[i]
+			if pos.distance_to(q[0]) < 38.0 and vel.length() < 34.0:
+				met[i] = minf(1.0, met[i] + d * 2.0)
+				if met[i] >= 1.0:
+					main._pitched("crystal", [0, 4, 7][i], -10.0)
+					burst(q[0], C_AQUA, 12)
+					say("quillon", q[3], true)
+			else:
+				met[i] = maxf(0.0, met[i] - d)
+
+func _d_lives(c: CanvasItem) -> void:
+	for i in 3:
+		var q: Array = Again.LIVES[i]
+		var open: float = met[i]
+		var p: Vector2 = q[0] + (Vector2.ZERO if main.fx_off or i > 0 else Vector2(sin(t * 0.7) * 5.0, sin(t * 1.1) * 6.0))
+		for k in 4:
+			c.draw_circle(p, q[2] * (0.35 + k * 0.16), Color(0.6, 0.95, 1.0, 0.05 * open), true, -1.0, true)
+		var tex: Texture2D = main._img("spr/%s.png" % q[1])
+		var h: float = q[2] * (0.72 + 0.28 * open)
+		var w := h * tex.get_width() / tex.get_height()
+		c.draw_texture_rect(tex, Rect2(p.x - w / 2.0, p.y - h / 2.0, w, h), false, Color(0.40, 0.50, 0.62).lerp(Color.WHITE, open))
+		if i == 1 and open > 0.0: # the lodger
+			for e in [-3.0, 3.0]:
+				var eye := p + Vector2(-5.0 + e, -h * 0.40 - 5.0 * open)
+				c.draw_circle(eye, 2.8, Color("fff6dc"), true, -1.0, true)
+				c.draw_circle(eye + (pos - eye).normalized() * 1.1, 1.4, C_INK, true, -1.0, true)
+
 func _u_walk(d: float) -> void:
 	clock += d
 	_can(d)
+	if kind == "dive":
+		_meet(d)
 	if rep_i >= 0:
 		vel = Vector2.ZERO
 		if fix.update(self, d):
@@ -968,7 +1148,7 @@ func _u_walk(d: float) -> void:
 	for i in 3:
 		if not fixed[i] and pos.distance_to(panels[i]) < 24.0 and vel.length() < 38.0 and main._just("ok"):
 			rep_i = i
-			fix = Fix.new(kind, i)
+			fix = Fix.new("plate" if kind == "walk" and str(main.get("mini_next")).begins_with("wn_") else kind, i)
 			main._sfx("scan", -8)
 	if fixed.count(true) == 3 and pos.distance_to(W_LOCK) < 26.0 and vel.length() < 45.0:
 		result = int(prop)
@@ -976,6 +1156,9 @@ func _u_walk(d: float) -> void:
 		summary = "Spacewalk: %s. %d%% propellant left, %d seconds, towed back %d time%s." % [grade, int(prop), int(clock), tows, "" if tows == 1 else "s"]
 		if kind == "dive":
 			summary = "Descent: %s. %d%% air left, %d seconds, hauled back to the bell %d time%s." % [grade, int(prop), int(clock), tows, "" if tows == 1 else "s"]
+			var n := met.count(1.0)
+			if n > 0:
+				summary += " And you met %s of the locals." % ["one", "two", "three"][n - 1]
 		done = true
 
 func _d_walk(c: CanvasItem) -> void:
@@ -988,6 +1171,7 @@ func _d_walk(c: CanvasItem) -> void:
 		_hull(c)
 	if dv:
 		_seabed(c)
+		_d_lives(c)
 	else:
 		c.draw_texture_rect(main._img("spr/hull_hatch.png"), Rect2(W_LOCK.x - 24, W_LOCK.y - 22, 48, 48), false)
 	if fixed.count(true) == 3:
@@ -1184,6 +1368,8 @@ const ROOM_SAID := {
 }
 var room := [] # each of them: [who, where they are, where they're going]
 var room_said := ""
+var room_who := 0 # who's saying what your answer did
+var room_line := ""
 
 func _room_place(i: int, mine: bool) -> float:
 	return 352.0 + (i / 2) * 42.0 + (i % 2) * 14.0 if mine else 288.0 - (i / 2) * 42.0 - (i % 2) * 14.0
@@ -1209,6 +1395,14 @@ func _room_moves(was: int) -> void:
 	else:
 		room_said = str(ROOM_SAID["still"][d_round % 3])
 	_room_sort()
+	# Somebody says why: one of those who are walking, or else somebody on the side that liked it.
+	var best := 9999.0
+	for i in room.size():
+		var over: bool = (room[i][1] > 320.0) != (room[i][2] > 320.0)
+		var how := absf(room[i][2] - 320.0) + (0.0 if over else 1000.0) + (0.0 if (room[i][2] > 320.0) == (d_last >= 0) else 2000.0)
+		if how < best:
+			best = how
+			room_who = i
 
 func _s_debate() -> void:
 	d_opts = []
@@ -1240,7 +1434,9 @@ func _u_debate(d: float) -> void:
 				var total := d_ground + mini(d_cred, 2)
 				result = total
 				var grade := "You carried the room" if total >= 7 else ("You held your ground" if total >= 4 else "You lost the room")
-				summary = "Debate: %s. Ground %d, credibility %d." % [grade, d_ground, d_cred]
+				summary = "Debate: %s. Ground %d, credibility %d. %d of the twelve finished on your side." % [grade, d_ground, d_cred, _room_count()]
+				if total >= 4 and kind != "debate" and Again.CREED.has(main.S.get("creed", "")):
+					summary += " " + Again.CREED[main.S["creed"]]
 				done = true
 		return
 	var n: int = d_opts[d_round].size()
@@ -1258,6 +1454,7 @@ func _u_debate(d: float) -> void:
 		d_last = o[1]
 		d_reply = o[3]
 		main._sfx("ok" if o[1] > 0 or o[2] > 0 else "back", -6)
+		room_line = Again.room_line(kind, dr, d_round, o)
 		_room_moves(was)
 		if o[1] >= 2:
 			burst(Vector2(470, 300), C_AMB, 16)
@@ -1320,7 +1517,7 @@ const T_PUZZLES := [
 	 "why": "A doubled mark means more than one, and 'not' still leads." },
 	{ "ex": [[[8, 7, 1], "The guest drinks water."], [[8, 3], "The stranger sleeps."], [[6, 2], "The child leaves."], [[1, 2], "Water flows."]],
 	 "q": [5, 8, 8, 2], "opts": ["The strangers do not flow.", "The guest does not leave.", "The guests do not leave.", "The children do not leave."], "a": 2,
-	 "why": "One mark means both 'guest' and 'stranger', and one means both 'flow' and 'leave'. The same word can carry two meanings; the sentence around it tells you which. Here, people can't flow." },
+	 "why": "'Guest' and 'stranger' are one mark, and so are 'flow' and 'leave'. The rest of the sentence tells you which. People can't flow." },
 ]
 var q_i := 0
 var q_sel := 0
@@ -1340,17 +1537,17 @@ const S1_PUZZLES := [
 	{ "ex": [[[13, 14], "The small one sings."], [[13, 13, 14], "The small ones sing."], [[11, 12, 13], "We hear the small one."]],
 	 "q": [11, 12, 13, 13], "opts": ["We hear the small one.", "The small ones hear us.", "We hear the small ones.", "The small ones sing."], "a": 2,
 	 "why": "A doubled mark is more than one. It has noticed there are several of them." },
-	{ "ex": [[[13, 13, 14], "The small ones sing."], [[13, 13, 14, 16], "Do the small ones sing?"], [[11, 17], "We are afraid."]],
-	 "q": [13, 13, 17, 16], "opts": ["The small ones are afraid.", "Are the small ones afraid?", "Are we afraid?", "Do the small ones sing?"], "a": 1,
+	{ "how": "gap", "ex": [[[13, 13, 14], "The small ones sing."], [[13, 13, 14, 16], "Do the small ones sing?"], [[11, 17], "We are afraid."]],
+	 "means": "Are the small ones afraid?", "q": [13, 13, 17, 0], "opts": [16, 14, 12, 11], "a": 0,
 	 "why": "The last mark rises. It turns the whole phrase into a question." },
 ]
 const S2_PUZZLES := [
 	{ "ex": [[[11, 23], "We are quiet."], [[21, 14], "The gardeners sing."], [[11, 14], "We sing."]],
 	 "q": [21, 23], "opts": ["The gardeners sing.", "We are quiet.", "The gardeners are quiet.", "We are the gardeners."], "a": 2,
 	 "why": "A new word, for someone who is neither 'we' nor 'the small ones'." },
-	{ "ex": [[[21, 25], "The gardeners come."], [[24, 11, 14], "We do not sing."], [[21, 23], "The gardeners are quiet."]],
-	 "q": [24, 21, 25], "opts": ["The gardeners do not sing.", "We do not come.", "The gardeners come.", "The gardeners do not come."], "a": 3,
-	 "why": "The mark at the front is 'not'. It sang that phrase more slowly than the others." },
+	{ "how": "say", "ex": [[[21, 25], "The gardeners come."], [[24, 11, 14], "We do not sing."], [[21, 23], "The gardeners are quiet."]],
+	 "means": "The gardeners do not come.", "q": [24, 21, 25], "tray": [21, 11, 25, 24, 23],
+	 "why": "The mark at the front is 'not'. It sings it back to you, more slowly than the others." },
 	{ "ex": [[[26, 14], "You sing."], [[13, 13, 17, 16], "Are the small ones afraid?"], [[21, 23], "The gardeners are quiet."]],
 	 "q": [26, 21, 16], "opts": ["You are the gardeners.", "Are the gardeners quiet?", "Are you the gardeners?", "Do you sing?"], "a": 2,
 	 "why": "No doing-word at all: 'you', 'gardeners', and the rising mark. It is asking who you are." },
@@ -1360,8 +1557,8 @@ const L_PUZZLES := [
 	 "q": [43, 42], "opts": ["The old one, at the garden.", "Bao, at the garden.", "The old one and Bao.", "The garden is old."], "a": 0,
 	 "why": "A sign for a who and a sign for a where. They can be put together in ways nobody showed them." },
 	{ "ex": [[[41, 42], "Bao, at the garden."], [[41, 44], "Flashed at the mess window. Bao is across camp."], [[43, 42], "The old one, at the garden."]],
-	 "q": [43, 44], "opts": ["The old one, at the window.", "The old one: not here.", "Bao: not here.", "The old one wants fruit."], "a": 1,
-	 "why": "The window was a coincidence. The sign goes wherever somebody is missing." },
+	 "how": "pick", "ask": "The same window, with the end of the clip covered up. This time Bao's standing right there. It's the old silver one who's gone. What will they flash?", "opts": [[43, 44], [43, 42], [41, 44], [41, 42]], "a": 0,
+	 "why": "'The old one: not here.' And there it is. The window was a coincidence. The sign goes wherever somebody is missing." },
 	{ "ex": [[[45, 42], "Two years ago: another silver one, alive, at the garden."], [[43, 44], "The old one: not here."]],
 	 "q": [45, 44], "opts": ["That one is at the stones.", "The stones are not here.", "That one: not here.", "Come to the garden."], "a": 2,
 	 "why": "This is seen only at the heap of stones, at dusk. They are saying it of someone who died." },
@@ -1370,9 +1567,9 @@ const V_PUZZLES := [
 	{ "ex": [[[51, 52], "We tend. (Beside it: a hand over a seedling.)"], [[51, 54], "We listen. (A figure, sitting, head tilted.)"], [[52, 53], "Tending, too much. (A seedling bent under a hand.)"]],
 	 "q": [51, 52, 53], "opts": ["We tended too much.", "We listen too much.", "We tend.", "Too much listening."], "a": 0,
 	 "why": "They carved the bent seedling very carefully. They wanted that picture understood." },
-	{ "ex": [[[51, 54], "We listen."], [[55, 52], "Now: tending. (A sun, directly overhead.)"], [[56, 52], "No tending. (An open, empty hand.)"]],
-	 "q": [55, 51, 54], "opts": ["We tend now.", "Now we listen.", "We do not listen.", "Listen to us now."], "a": 1,
-	 "why": "'Now' comes first. Something changed, and this is the line that says what it changed to." },
+	{ "how": "order", "ex": [[[51, 54], "We listen."], [[55, 52], "Now: tending. (A sun, directly overhead.)"], [[52, 53], "Tending, too much. (A seedling bent under a hand.)"]],
+	 "ask": "Three lines, from three arms of the spiral. Which was cut first, and which after that?", "lines": [[51, 52], [51, 52, 53], [55, 51, 54]],
+	 "why": "'We tend. We tended too much. Now we listen.' Something changed, and the last one says what it changed to." },
 	{ "ex": [[[56, 52], "No tending."], [[51, 57], "We come. (A small ship above a world.)"], [[55, 51, 54], "Now we listen."]],
 	 "q": [51, 56, 57], "opts": ["We come now.", "Do not come.", "We do not come.", "We do not listen."], "a": 2,
 	 "why": "Not 'we cannot'. 'We do not'. It was a decision, and they wrote it where it would be found." },
@@ -1408,6 +1605,16 @@ func _u_dive(d: float) -> void:
 func _d_dive(c: CanvasItem) -> void:
 	_d_walk(c)
 
+# What somebody on the floor made of it.
+func _d_heard(c: CanvasItem, head: Vector2) -> void:
+	var sz := 13 if main._c("tsize") == 0 else 15
+	var w: float = main.font.get_string_size(room_line, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 22.0
+	var r := Rect2(clampf(head.x - w / 2.0, 8.0, 632.0 - w), 289, w, 24)
+	var tip := Vector2(clampf(head.x, r.position.x + 12.0, r.end.x - 12.0), 312)
+	main._box(c, r, Color("fff3dc"), 9)
+	c.draw_colored_polygon(PackedVector2Array([tip + Vector2(-6, 0), tip + Vector2(6, 0), Vector2(head.x, maxf(head.y - 1.0, 318.0))]), Color("fff3dc"))
+	main._txt(c, Vector2(r.position.x + 11, 306), room_line, sz, C_INK)
+
 # The floor between the two of you, and everyone standing on it.
 func _d_room(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(0, 340, 640, 60), Color(0.05, 0.06, 0.13, 0.72))
@@ -1425,77 +1632,161 @@ func _d_room(c: CanvasItem) -> void:
 			var tall := 62.0 if not str(p[0]).begins_with("nim") else 46.0
 			var hop := 0.0 if walking or main.fx_off or not right or d_last < 1 else absf(sin(t * 7.0 + p[1])) * 3.0
 			j_at = t
+			if p == room[room_who]:
+				_d_heard(c, Vector2(p[1], 382.0 + side * 9.0 - tall))
 			_j_fig(c, p[0], Vector2(p[1], 382.0 + side * 9.0 - hop), (2 if p[2] > p[1] else 1) if walking else 0, walking, tall)
 	_d_bits(c)
 
 func _s_translate() -> void:
 	tp = S1_PUZZLES if kind == "song1" else (S2_PUZZLES if kind == "song2" else (L_PUZZLES if kind == "lumen" else (V_PUZZLES if kind == "vault" else T_PUZZLES)))
-	q_order.shuffle()
+	if _again() != "":
+		tp = Again.WALLS[_again()]
 	q_i = 0
+	q_first = 0
+	_q_new()
+
+var q_how := "read" # what this one wants done with it: see games_again.gd
+var q_put := [] # the marks put down so far, or the lines, in the order that you've said
+
+func _q_new() -> void:
+	q_how = str(tp[q_i].get("how", "read"))
+	q_order = range(tp[q_i]["lines"].size() if q_how == "order" else 4)
+	q_order.shuffle()
+	while q_how == "order" and q_order == range(q_order.size()):
+		q_order.shuffle() # never the right way round to begin with
 	q_sel = 0
 	q_tries = 0
-	q_first = 0
 	q_state = ""
 	q_at = 0
 	q_out = []
+	q_put = []
 	q_note = -1.0
+
+# The marks that you're choosing among them with left and right, and the one you're pointing at.
+func _q_line() -> Array:
+	var pz: Dictionary = tp[q_i]
+	match q_how:
+		"say":
+			return pz["tray"]
+		"pick":
+			return pz["opts"][q_order[q_sel]]
+		"order":
+			return pz["lines"][q_order[q_sel]]
+		"gap":
+			return [pz["opts"][q_order[q_sel]]]
+	return pz["q"]
+
+func _q_mark() -> int:
+	var l := _q_line()
+	return int(l[clampi(q_at, 0, l.size() - 1)])
+
+# The whole thing, once it's done.
+func _q_whole() -> Array:
+	var pz: Dictionary = tp[q_i]
+	match q_how:
+		"gap":
+			return pz["q"].map(func(m): return pz["opts"][pz["a"]] if m == 0 else m)
+		"pick":
+			return pz["opts"][pz["a"]]
+		"order":
+			return pz["lines"][-1]
+	return pz["q"]
+
+func _q_right() -> void:
+	if q_tries == 0:
+		q_first += 1
+	q_state = "right"
+	q_note = 0.0
+	_q_sing(int(_q_whole()[0]))
+	burst(Vector2(320, 200), C_LAV, 14)
+
+func _q_wrong() -> void:
+	q_tries += 1
+	struggle += 1
+	q_state = "wrong"
+	main._sfx("back", -6)
 
 # Every mark has a note of its own, the same wherever it turns up.
 func _q_sing(id: int) -> void:
 	main._pitched("crystal", [0, 2, 4, 7, 9, 12, 14, 16, 5, 11][(id * 3 + id / 10) % 10], -11.0)
 
 func _u_translate(d: float) -> void:
-	var line: Array = tp[q_i]["q"]
 	if q_note >= 0.0:
+		var whole := _q_whole()
 		var was := int(q_note)
 		q_note += d * 3.4
 		if int(q_note) != was:
-			if int(q_note) < line.size():
-				_q_sing(int(line[int(q_note)]))
+			if int(q_note) < whole.size():
+				_q_sing(int(whole[int(q_note)]))
 			else:
 				q_note = -1.0
 	if q_state == "right":
 		if main._just("ok"):
 			q_i += 1
-			q_sel = 0
-			q_tries = 0
-			q_state = ""
-			q_at = 0
-			q_out = []
-			q_note = -1.0
-			q_order.shuffle()
 			if q_i >= tp.size():
+				q_i = tp.size() - 1
 				result = q_first
 				summary = "Translation: %d of %d solved on the first try." % [q_first, tp.size()]
 				done = true
+			else:
+				_q_new()
 		return
-	if main._rep("down"):
-		q_sel = (q_sel + 1) % 4
-		main._sfx("move", -12)
-	if main._rep("up"):
-		q_sel = (q_sel + 3) % 4
-		main._sfx("move", -12)
-	if main._just("right"):
-		q_at = (q_at + 1) % line.size()
-		_q_sing(int(line[q_at]))
-	if main._just("left"):
-		q_at = (q_at + line.size() - 1) % line.size()
-		_q_sing(int(line[q_at]))
-	if main._just("ok"):
-		if q_order[q_sel] == int(tp[q_i]["a"]):
-			if q_tries == 0:
-				q_first += 1
-			q_state = "right"
-			q_note = 0.0
-			_q_sing(int(line[0]))
-			burst(Vector2(320, 200), C_LAV, 14)
-		else:
-			q_tries += 1
-			struggle += 1
-			q_state = "wrong"
-			if not q_out.has(q_order[q_sel]):
-				q_out.append(q_order[q_sel])
-			main._sfx("back", -6)
+	if q_how != "say":
+		for k in [["down", 1], ["up", q_order.size() - 1]]:
+			if main._rep(k[0]):
+				q_sel = (q_sel + k[1]) % q_order.size()
+				if q_how == "gap":
+					_q_sing(_q_mark())
+				else:
+					main._sfx("move", -12)
+				if q_how != "read":
+					q_at = 0
+	var line := _q_line()
+	if line.size() > 1:
+		for k in [["right", 1], ["left", line.size() - 1]]:
+			if main._just(k[0]):
+				q_at = (q_at + k[1]) % line.size()
+				_q_sing(_q_mark())
+	if q_how in ["say", "order"] and main._just("back") and not q_put.is_empty():
+		q_put.pop_back()
+		main._sfx("back", -12)
+	if not main._just("ok"):
+		return
+	match q_how:
+		"say":
+			_q_sing(_q_mark())
+			q_put.append(_q_mark())
+			var want: Array = tp[q_i]["q"]
+			if q_put.size() < want.size():
+				q_state = ""
+			elif q_put.map(func(m): return int(m)) == want.map(func(m): return int(m)):
+				_q_right()
+			else:
+				_q_wrong()
+				# as far as it was right, it stays
+				var n := 0
+				while int(q_put[n]) == int(want[n]):
+					n += 1
+				q_put = q_put.slice(0, n)
+		"order":
+			if q_put.has(q_order[q_sel]):
+				return
+			q_put.append(q_order[q_sel])
+			main._sfx("ok", -10)
+			q_state = ""
+			if q_put.size() == q_order.size():
+				if q_put == range(q_put.size()):
+					_q_right()
+				else:
+					_q_wrong()
+					q_put = []
+		_:
+			if q_order[q_sel] == int(tp[q_i]["a"]):
+				_q_right()
+			else:
+				_q_wrong()
+				if not q_out.has(q_order[q_sel]):
+					q_out.append(q_order[q_sel])
 
 func _glyph(c: CanvasItem, id: int, p: Vector2, s: float, col: Color) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -1526,45 +1817,111 @@ func _d_translate(c: CanvasItem) -> void:
 	main._scene(c, "singing_dock" if kind == "song1" else ("the_choir" if kind == "song2" else ("the_garden" if kind == "lumen" else ("vault_opens" if kind == "vault" else "space_transit"))), 0.65)
 	var pz: Dictionary = tp[q_i]
 	main._ctxt(c, 30, ("Translation %d of %d" if kind == "translate" else "Phrase %d of %d") % [q_i + 1, tp.size()], 14, C_DIM)
-	main._panel(c, Rect2(40, 42, 560, 34 * pz["ex"].size() + 16))
+	var row := 34.0 if pz["ex"].size() < 4 else 25.5
+	main._panel(c, Rect2(40, 42, 560, row * pz["ex"].size() + 16))
 	var y := 52.0
 	# The meanings start in the middle, or sooner if one of them is long.
 	var tz := 14 if main._c("tsize") == 0 else 17
 	var mx := 250.0
 	for ex in pz["ex"]:
 		mx = minf(mx, 584.0 - main.font.get_string_size(str(ex[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, tz).x)
-	var here := q_at
-	if q_state == "right":
-		here = int(q_note)
-	var mark: int = int(pz["q"][here]) if here >= 0 and here < pz["q"].size() else -1
+	var won := q_state == "right"
+	var whole := _q_whole()
+	var here := int(q_note) if won else q_at
+	var mark: int = (int(whole[here]) if here >= 0 and here < whole.size() else -1) if won else _q_mark()
 	for ex in pz["ex"]:
 		_sentence(c, ex[0], Vector2(58, y), 22.0, C_AQUA, mark)
 		main._txt(c, Vector2(mx, y + 17), ex[1], tz, C_TEXT)
-		y += 34.0
+		y += row
 	y += 22.0
-	main._txt(c, Vector2(58, y + 20), "What does this say?", 13, C_DIM)
-	var qx := maxf(mx, 200.0)
-	if mark >= 0:
-		main._box(c, Rect2(qx + here * 36.0 - 4, y - 4, 36, 36), Color(C_AMB, 0.26), 6)
-	_sentence(c, pz["q"], Vector2(qx, y), 28.0, C_LAV)
-	if q_state != "right":
-		main._txt(c, Vector2(maxf(qx + pz["q"].size() * 36.0 + 14.0, 470.0), y + 20), "<  >  Where else?", 13, C_DIM)
+	match q_how:
+		"read":
+			main._txt(c, Vector2(58, y + 20), "What does this say?", 13, C_DIM)
+			var qx := maxf(mx, 200.0)
+			if mark >= 0:
+				main._box(c, Rect2(qx + here * 36.0 - 4, y - 4, 36, 36), Color(C_AMB, 0.26), 6)
+			_sentence(c, pz["q"], Vector2(qx, y), 28.0, C_LAV)
+			if not won:
+				main._txt(c, Vector2(maxf(qx + pz["q"].size() * 36.0 + 14.0, 470.0), y + 20), "<  >  Where else?", 13, C_DIM)
+		"gap", "say":
+			var words: String = pz["means"]
+			main._txt(c, Vector2(58, y + 20), words, tz, C_TEXT)
+			var qx: float = maxf(250.0, 58.0 + main.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, tz).x + 24.0)
+			for i in pz["q"].size():
+				var box := Rect2(qx + i * 36.0 - 4, y - 4, 34, 34)
+				var id := int(whole[i])
+				if not won:
+					id = int(pz["q"][i]) if q_how == "gap" else (int(q_put[i]) if i < q_put.size() else 0)
+				if q_how == "say" or int(pz["q"][i]) == 0:
+					main._box(c, box, Color(C_LAV, 0.16), 6)
+					c.draw_rect(box, Color(C_LAV, 0.55), false, 1.0)
+				if won and i == here:
+					main._box(c, box, Color(C_AMB, 0.26), 6)
+				if id != 0:
+					_glyph(c, id, Vector2(qx + i * 36.0, y), 26.0, C_LAV)
+			if q_how == "gap" and not won:
+				main._txt(c, Vector2(qx + pz["q"].size() * 36.0 + 12.0, y + 20), "Which one's missing?", 13, C_DIM)
+		_:
+			var words: String = pz["ask"]
+			main._wrap(c, Vector2(58, y + 8), 524, words, _size(words, 524.0, 40.0, 13), C_TEXT)
 	y += 44.0
 	main._panel(c, Rect2(40, y, 560, 4 * 26 + 12))
-	for i in 4:
-		var oy := y + 6 + i * 26
-		if i == q_sel:
-			main._box(c, Rect2(44, oy, 552, 26), Color(C_AQUA, 0.16))
-		main._txt(c, Vector2(60, oy + 18), pz["opts"][q_order[i]], tz, Color(C_DIM, 0.55) if q_out.has(q_order[i]) else (C_TEXT if i == q_sel else C_DIM))
-		if q_out.has(q_order[i]):
-			var long: float = main.font.get_string_size(pz["opts"][q_order[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, tz).x
-			c.draw_line(Vector2(58, oy + 13), Vector2(62 + long, oy + 13), Color(C_BAD, 0.6), 1.4, true)
+	if q_how == "say":
+		for i in pz["tray"].size():
+			var box := Rect2(320.0 - pz["tray"].size() * 41.0 + i * 82.0 + 8.0, y + 22, 66, 66)
+			var on: bool = i == q_at and not won
+			main._box(c, box, Color(C_AQUA, 0.20) if on else Color(1, 1, 1, 0.05), 8)
+			if on:
+				c.draw_rect(box, C_AQUA, false, 1.5)
+			_glyph(c, int(pz["tray"][i]), box.position + Vector2(17, 17), 32.0, C_TEXT if on else C_DIM)
+	else:
+		var tall := 26.0 if q_order.size() == 4 else 34.0
+		for i in q_order.size():
+			var oy := y + 6 + i * tall
+			var id: int = q_order[i]
+			var out: bool = q_out.has(id)
+			var on: bool = i == q_sel and not won
+			if i == q_sel:
+				main._box(c, Rect2(44, oy, 552, tall), Color(C_AQUA, 0.16))
+			var ink := Color(C_DIM, 0.55) if out else (C_TEXT if i == q_sel else C_DIM)
+			var long := 0.0
+			match q_how:
+				"read":
+					main._txt(c, Vector2(60, oy + 18), pz["opts"][id], tz, ink)
+					long = main.font.get_string_size(pz["opts"][id], HORIZONTAL_ALIGNMENT_LEFT, -1, tz).x
+				"order":
+					var n := q_put.find(id)
+					c.draw_circle(Vector2(74, oy + tall / 2.0), 11.0, C_AMB if n >= 0 else Color(1, 1, 1, 0.10), true, -1.0, true)
+					if n >= 0:
+						main._ctxt(c, oy + tall / 2.0 + 5.0, str(n + 1), 14, C_INK, 54, 40)
+					_sentence(c, pz["lines"][id], Vector2(104, oy + 6), 22.0, ink, mark if on else -1)
+				_:
+					long = _sentence(c, [pz["opts"][id]] if q_how == "gap" else pz["opts"][id], Vector2(66, oy + 3), 20.0, ink, mark if on else -1) - 66.0
+			if out:
+				c.draw_line(Vector2(58, oy + 13), Vector2(62 + long, oy + 13), Color(C_BAD, 0.6), 1.4, true)
 	y += 4 * 26 + 22
-	if q_state == "wrong":
-		main._ctxt(c, y + 8, ["Not that one. Left and right will show you where each mark has been before.", "Not that either. Start with the first mark. Who, or what, does it always go with?", "That leaves one. You'd have got there. You HAVE got there."][clampi(q_out.size() - 1, 0, 2)], 13, C_BAD)
-	elif q_state == "right":
-		main._wrap(c, Vector2(60, y + 6), 520, ("Yes. " if q_tries == 0 else "That's it. ") + pz["why"], 13, C_GOOD)
+	if won:
+		var why: String = ("Yes. " if q_tries == 0 else "That's it. ") + pz["why"]
+		# two lines of it still end above the button
+		var more: float = main.font.get_multiline_string_size(why, HORIZONTAL_ALIGNMENT_LEFT, 520, 13).y - main.font.get_height(13)
+		main._wrap(c, Vector2(60, minf(y + 6, 368.0 - more)), 520, why, 13, C_GOOD)
 		main._btns(c, 388, [["A", "Next"]])
+	else:
+		if q_state == "wrong":
+			var words: String = ["Not that one. Left and right will show you where each mark has been before.", "Not that either. Start with the first mark. Who, or what, does it always go with?", "That leaves one. You'd have got there. You HAVE got there."][clampi(q_out.size() - 1, 0, 2)]
+			match q_how:
+				"gap":
+					words = "That leaves one. You'd have got there. You HAVE got there." if q_out.size() > 2 else "Not that one. As you go up and down, each mark lights up where it's been before."
+				"say":
+					words = "Not quite. What you had right is still there. See what goes first, further up."
+				"order":
+					words = "Not that way round. One of them has a mark in it for 'now'."
+			main._ctxt(c, y + 8, words, 13, C_BAD)
+		if q_how in ["say", "order"]:
+			if main.kb_mode: # Esc is for the pause menu, in here
+				main._btns(c, 388, [["A", "This one next"]], "%s: take one back" % _brake())
+			else:
+				main._btns(c, 388, [["A", "This one next"], ["B", "Take one back"]])
 	_d_bits(c)
 
 
