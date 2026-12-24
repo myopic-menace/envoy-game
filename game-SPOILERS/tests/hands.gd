@@ -8,6 +8,7 @@ extends "res://tests/test_arrow.gd"
 #   ENVOY_HANDS_SCRIPT=/file  write down every line as it is met
 #   ENVOY_HANDS_SHOTS=/dir    take a picture of every new place, scene and activity
 #   ENVOY_HANDS_ONLY=kiln     stop after this place
+#   ENVOY_HANDS_ONLY=den      only the games table: a third of the changed games, by the seed, and an evening
 # Run it with --fixed-fps 60 and without ENVOY_TEST.
 
 const PADS := { "ok": JOY_BUTTON_A, "back": JOY_BUTTON_B, "journal": JOY_BUTTON_X, "hint": JOY_BUTTON_Y, "pause": JOY_BUTTON_START,
@@ -361,7 +362,7 @@ var mini_t := 0
 func activity() -> void:
 	var m = mini
 	if m.phase == "intro":
-		await shoot("intro-" + m.kind)
+		await shoot("intro-" + m.kind + ("+" if m.twist else ""))
 		mini_t = frames
 		say("        [activity: %s]" % m._intro_text().replace("\n", " "))
 		await press("ok")
@@ -369,7 +370,7 @@ func activity() -> void:
 	if frames - mini_t == 0:
 		pass
 	if shots != "" and frames - mini_t > 150:
-		await shoot("play-" + m.kind)
+		await shoot("play-" + m.kind + ("+" if m.twist else ""))
 	match m.kind:
 		"pilot", "land", "skiff", "shoals", "walk", "dive", "cook", "pack", "catch", "hats", "floor":
 			await hands_steer()
@@ -403,7 +404,7 @@ func activity() -> void:
 			if m.n_turn != 0:
 				await f(5)
 				return
-			var n: int = m.n_left % 4
+			var n: int = m._n_over()
 			n = n if n != 0 else 1
 			var guard := 0
 			while m.n_take != n and guard < 6:
@@ -414,7 +415,7 @@ func activity() -> void:
 			var spb: float = 60.0 / float(m.BAND[m.kind][0])
 			var at: Array = m.BAND[m.kind][2]
 			for i in at.size():
-				if m.b_hit[i] == 0 and m.clock > float(at[i]) * spb - 0.03:
+				if m.b_hit[i] == 0 and m.clock > float(at[i]) * spb - 0.03 * m._b_rate():
 					pad("ok", true)
 					await f(2)
 					pad("ok", false)
@@ -422,7 +423,7 @@ func activity() -> void:
 			await f()
 		"hum":
 			if m.h_state == "try":
-				await press(m.h_tune[m.h_i])
+				await press(m._h_next())
 			await f(3)
 		"carry":
 			var lean: float = clampf(-(m.j_tilt * 9.0 + m.j_spin * 3.0), -1.0, 1.0)
@@ -432,7 +433,7 @@ func activity() -> void:
 			if not m._q_yours() or m.q_fly >= 0.0 or m.q_wait > 0.0 or m.q_turn >= 18:
 				await f()
 				return
-			var want := Vector2(0, -m.Q_R * 0.6)
+			var want: Vector2 = Vector2(0, -m.Q_R * 0.6) + m._q_swing()
 			var off: Vector2 = want - m._q_hand()
 			if off.length() < 6.0:
 				stick(Vector2.ZERO)
@@ -444,10 +445,10 @@ func activity() -> void:
 			var i := 0
 			while m.w_got.has(i) and i < 2:
 				i += 1
-			var g: Dictionary = m.W_FIND[i]
+			var g: Dictionary = m.w_find[i]
 			var dx: float = float(g["f"]) - m.w_f
 			var dy: float = float(g["a"]) - m.w_a
-			stick(Vector2(clampf(dx * 14.0, -1, 1) if absf(dx) > 0.004 else 0.0, clampf(-dy * 4.0, -1, 1) if absf(dy) > 0.04 else 0.0))
+			stick(Vector2(signf(dx) * clampf(absf(dx) * 14.0, 0.65, 1.0) if absf(dx) > 0.006 else 0.0, -signf(dy) * clampf(absf(dy) * 4.0, 0.65, 1.0) if absf(dy) > 0.04 else 0.0))
 			await f()
 		"tray":
 			if m.y_state == "shown":
@@ -477,7 +478,7 @@ func activity() -> void:
 			m._skip()
 	if st != St.MINI:
 		let_go()
-		mini_log.append("%s %d (%ds)" % [m.kind, m.result, (frames - mini_t) / 60])
+		mini_log.append("%s%s %d (%ds)" % [m.kind, "+" if m.twist else "", m.result, (frames - mini_t) / 60])
 		say("        [%s]" % m.summary)
 
 # ---- stopping for the night --------------------------------------------------
@@ -789,6 +790,47 @@ func new_game() -> void:
 		await press("down")
 	await press("ok")
 
+# The games table, with everything on it.
+func at_the_table(who: String) -> void:
+	await f(200) # the lights go down on the wardrobe
+	while fx_phase != 0:
+		await f()
+	_new_state()
+	pname = "Ev"
+	S["name"] = "Ev"
+	S["loc"] = "space"
+	S["has_quill"] = true
+	for k in Story.Den.GAMES:
+		S["pl_" + k] = true
+	ingame = true
+	_set_map("wobs", 12.0, 10.0, "d")
+	st = St.PLAY
+	var ks: Array = Story.Improved.GAMES.keys()
+	for i in ks.size():
+		if i % 3 == int(OS.get_environment("ENVOY_HANDS_SEED")) % 3:
+			var k: String = ks[i]
+			_do("mini:%s+>den" % k)
+			while st == St.MINI:
+				await turn()
+			while st == St.DIALOG and dmode == "text" and not dnode_id.begins_with("den_hub"):
+				await turn()
+			_end_dialog()
+			print("%s: %s %d (%d points), %s" % [who, k, mini.result, mini.points, "won" if S.has("tw_" + k) else "lost"])
+	for night in 1:
+		mini_log = []
+		_do("evening")
+		st = St.DIALOG
+		var n := 0
+		while not (dnode_id.begins_with("den_hub") and st == St.DIALOG) and n < 90000:
+			n += 1
+			if st == St.DIALOG and dnode_id == "den_ev" and dmode == "choice":
+				await converse(0)
+			else:
+				await turn()
+		ok(int(S.get("den_eve", 0)) == night + 1, "an evening is three games: %s" % str(mini_log))
+		print("%s, an evening: %s; prizes %d" % [who, ", ".join(PackedStringArray(mini_log)), int(S.get("den_pr", 0))])
+		_end_dialog()
+
 func _t() -> void:
 	set_process(true)
 	var game_seed := int(OS.get_environment("ENVOY_HANDS_SEED"))
@@ -799,8 +841,19 @@ func _t() -> void:
 	if OS.get_environment("ENVOY_HANDS_SCRIPT") != "":
 		book = FileAccess.open(OS.get_environment("ENVOY_HANDS_SCRIPT"), FileAccess.WRITE)
 	var who := "%s %d" % [mode, game_seed]
+	preload("res://tests/ink.gd").main = self # it has something to say only in the copy that check_layout.py makes
+	if OS.get_environment("ENVOY_HANDS_TEXT") == "large":
+		cfg["tsize"] = 1
+		cfg["font"] = game_seed % 2
+		_apply_cfg()
 	await new_game()
 	var only := OS.get_environment("ENVOY_HANDS_ONLY")
+	if only == "den":
+		await at_the_table(who)
+		print("DONE fails=%d" % fails)
+		await preload("res://tests/audio_cleanup.gd").finish(self)
+		get_tree().quit()
+		return
 	var fine: bool = await hfollow(who + ", the opening", func (): return _flag("launched"))
 	print("%s: opening %d min" % [who, frames / 3600])
 	if fine and only != "opening":

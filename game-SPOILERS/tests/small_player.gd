@@ -49,6 +49,8 @@ func fly(m) -> Array:
 	if to.length() < 14.0:
 		return [Vector2.ZERO, true, false, ""]
 	var push: Vector2 = w - m.vel
+	if m.cat_way != Vector2.ZERO and m.cat_t < m.CAT_SIT:
+		push -= m.cat_way * 14.0
 	return [push.normalized() if push.length() > 6.0 else Vector2.ZERO, false, false, ""]
 
 func race(r) -> Array:
@@ -88,7 +90,7 @@ func float_about(m) -> Array:
 	var which := -1
 	for i in 3:
 		if not m.fixed[i]:
-			goal = m.W_PANELS[i]
+			goal = m.panels[i]
 			which = i
 			break
 	var to: Vector2 = goal - m.pos
@@ -161,6 +163,8 @@ func pack(p) -> Array:
 	if p.hand < 0:
 		return [Vector2.ZERO, false, false, ""]
 	var to: Array = PACK[p.hand]
+	if not p.way.is_empty():
+		to = [Vector2i(p.way[p.hand][0], p.way[p.hand][1]), p.way[p.hand][2]]
 	if p.turns != to[1]:
 		return [Vector2.ZERO, false, false, "journal"]
 	var off: Vector2i = to[0] - p.corner

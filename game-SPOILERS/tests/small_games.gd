@@ -33,6 +33,7 @@ func _run() -> void:
 			g.cfg["diff"] = 1 if relaxed else 0
 			var res := []
 			var secs := []
+			var pts := []
 			var note := []
 			for n in int(env.call("ENVOY_SMALL_TIMES", "10")):
 				var m = g.mini
@@ -70,8 +71,9 @@ func _run() -> void:
 				for a in held.keys():
 					hold(a, 0.0)
 				res.append(m.result)
+				pts.append(m.points)
 				secs.append(t / 60)
-				note.append("%s %s" % [m.summary, legs if legs.size() > 1 else (int(m.race.her) if k == "skiff" else "")])
-			print("%s %s: %s  secs %s" % [k, "Relaxed" if relaxed else "Standard", res, secs])
+				note.append("%s %s" % [m.summary, legs if legs.size() > 1 else (int(m.race.her) if m.kind == "skiff" else "")])
+			print("%s %s: %s  secs %s  points %s" % [k, "Relaxed" if relaxed else "Standard", res, secs, pts])
 			print("    ", note[0])
 	quit()

@@ -34,18 +34,23 @@ var winds := []
 var told := {}
 var dust := []
 
-static func mid(y: float) -> float:
-	return 320.0 + 66.0 * sin(y / 330.0) + 34.0 * sin(y / 171.0 + 1.0) - 34.0 * sin(1.0)
+var bend := [0.0, 1.0] # which canyon it is
 
-static func half(y: float) -> float:
+func mid(y: float) -> float:
+	return 320.0 + 66.0 * (sin(y / 330.0 + bend[0]) - sin(bend[0])) + 34.0 * (sin(y / 171.0 + bend[1]) - sin(bend[1]))
+
+func half(y: float) -> float:
 	var h := 158.0 + 16.0 * sin(y / 230.0)
 	for q in GATES:
 		h = lerpf(minf(h, 58.0), h, smoothstep(40.0, 230.0, absf(y - q)))
 	return h
 
-func _init() -> void:
+func _init(another := false) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 3340 # Rule 3,340: there's no minimum
+	if another:
+		r.randomize()
+		bend = [r.randf_range(-0.6, 0.6), r.randf() * TAU]
 	var y := 420.0
 	while y < LONG - 230.0:
 		if GATES.all(func(q): return absf(y - q) > 215.0):

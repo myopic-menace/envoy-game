@@ -23,9 +23,9 @@ func _t() -> void:
 			to.append(str(b[1]))
 		for x in to:
 			if x.begins_with("!mini:"):
-				ok(mini.INTRO.has(x.substr(6).get_slice(">", 0)), "%s is a game" % x)
+				ok(mini.INTRO.has(x.substr(6).get_slice(">", 0).trim_suffix("+")), "%s is a game" % x)
 				x = x.get_slice(">", 1)
-			ok(x == "" or nodes.has(x), "%s leads to %s" % [id, x])
+			ok(x in ["", "!again", "!evening"] or nodes.has(x), "%s leads to %s" % [id, x])
 		if nd.has("who") and str(nd["who"]) != "sys":
 			ok(Story.WHO.has(str(nd["who"])), "%s has a speaker" % id)
 
@@ -72,6 +72,79 @@ func _t() -> void:
 	for which in Den.SLATES:
 		var t := Story.fmt("{slate:%s}" % which, S)
 		ok(t.count("\n") == Den.SLATES[which][1].size() and "{" not in t and "EV" in t, "slate %s" % which)
+	# Quill's improvements: each can be lost, and then won, and it's only news once
+	const Better = preload("res://story_improved.gd")
+	for k in Better.GAMES:
+		ok(Den.GAMES.has(k), "%s is a game at the table" % k)
+		S["mg_" + k] = 7
+		S["best_" + k] = 3
+		for go in [[false, "den_i_lost"], [true, "den_i_" + k], [true, "den_i_won"]]:
+			mini_next = "den"
+			mini.start(k + "+", self)
+			ok(mini.twist and mini.kind == k and "{" not in mini._intro_text(), "%s is the changed one, and says how" % k)
+			mini.phase = "play"
+			mini.result = 100 if go[0] else 1
+			mini.points = int(Better.GAMES[k][1]) if go[0] else 0
+			mini.done = true
+			st = St.MINI
+			await frames(2)
+			ok(mini_next.begins_with(go[1]), "%s: %s" % [k, mini_next])
+		ok(int(S["mg_" + k]) == 7 and int(S["best_" + k]) == 3 and S.get("tw_" + k, false), "%s: neither the journey nor the record is touched" % k)
+		ok(S["den_last"] == k + "+", "%s can be had again" % k)
+		mini.start(k, self)
+		ok(not mini.twist and is_equal_approx(tune.pitch_scale, 1.0), "%s goes back to how it was" % k)
+	for m in [true, false]:
+		S["mags_done"] = m
+		wander("den_i_shoals", rng)
+	for k in Better.GAMES:
+		wander("den_i_" + k, rng)
+	for i in Better.WON.size():
+		wander("den_i_won%d" % i, rng)
+	for i in Better.LOST.size():
+		wander("den_i_lost%d" % i, rng)
+	S["den_i_met"] = false
+	for i in 8:
+		wander("den_impr", rng)
+	ok("NOBODY" not in Story.fmt("{slate:improved0}{slate:improved1}", S) and "NOBODY" not in Story.fmt("{slate:improved1}", S), "the slate is full")
+	# an evening: three different games, a prize for all three, and every prize in turn
+	Den.remember(S)
+	ok(S.get("den_three", false), "there's enough for an evening")
+	var seen_pr := { }
+	for night in Better.PRIZES.size() + 3:
+		_do("evening")
+		ok(dnode_id == "den_ev" and evening.size() == 3, "three games out of the hat")
+		var good := night < Better.PRIZES.size()
+		for i in 3:
+			ok(dnode_id == "den_ev" and dnode.get("ch", []).size() == 2, "the hat, %d" % i)
+			_do("evening:on")
+			ok(st == St.MINI and mini_next == "den", "a game starts")
+			mini.phase = "play"
+			mini.result = 100 if good or i < night - Better.PRIZES.size() else 0
+			mini.points = 1000 if good or i < night - Better.PRIZES.size() else 0
+			mini.done = true
+			await frames(2)
+			ok(dnode_id == "_mg", "what happened is said first")
+			_goto(mini_next)
+			if dnode_id != "den_ev": # somebody had something to say about it
+				_goto("den_hub")
+		ok(evening.is_empty() and not dnode.has("ch"), "and that's the evening")
+		for pg in (dnode["t"] if dnode["t"] is Array else [dnode["t"]]):
+			if good:
+				seen_pr[pg] = true
+			ok(_rich(null, Vector2.ZERO, 478.0, str(pg), 0, 18, C_TEXT) < 200.0, "it fits")
+		_goto("den_hub")
+		ok(dnode_id.begins_with("den_hub"), "back at the table")
+	ok(int(S["den_pr"]) == Better.PRIZES.size() and seen_pr.size() >= Better.PRIZES.size(), "every prize, once")
+	# leaving in the middle of one leaves nothing behind
+	_do("evening")
+	_do("evening:on")
+	mini.phase = "play"
+	mini.cancelled = true
+	mini.done = true
+	await frames(2)
+	ok(evening.is_empty() and st == St.DIALOG and dnode_id.begins_with("den_hub"), "stopping goes back to the table")
+	_end_dialog()
+	st = St.PLAY
 	S.erase("rec_cook")
 	S["den_all"] = false
 	wander("den_hub", rng)

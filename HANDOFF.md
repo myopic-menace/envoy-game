@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (changed games and a layout check, 1.24.0)
+- Changed: sixteen of the small games have a second version with one thing about it changed, at the games table aboard. They're listed in `story_improved.gd`; a game is started that way by a `+` after its name (`mini:tumble+>den`), and `mini.twist` says so inside it. "Three, out of the hat" is an evening of three (`evening*` in `main.gd`). New save keys only (`tw_*`, `den_*`), so older saves are fine.
+- Fixed: long captions with large text went off the top of the screen, and several lines of text sat on top of each other or too near an edge. Looking away, or losing the controller, now pauses small games and captions too. Closing the window on the pause menu saves. Settings that can't be saved say so. Going back from a menu lands where you came from. News waits its turn when a conversation fills the screen.
+- Tests: 36 suites. `test_outside` is new (looking away, closing, a full disk, every way back, every setting). `tools/check_layout.py` walks every screen in both text sizes and lists words that are cut short, overlapping or too near an edge; the release workflow runs it. `ENVOY_HANDS_ONLY=den` makes the controller player play only the changed games, and `ENVOY_HANDS_TEXT=large` gives it large text.
+- Next: fixes only, and full playthroughs.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (small things, 1.23.1)
 - Changed: fixes from ten full playthroughs with only a controller, and from looking at every scene. In a conversation, coming back to a question that has just been asked puts the choices up at once (`asked_now` and `_offer` in `main.gd`). `_foot` in `main.gd` is the caption along the bottom of a small game. A cat on a table can be reached across it (the last number in its line in `SPOTS`, `cats.gd`).
 - Tests: 35 suites. `test_cats` now checks that every cat can be walked up to, and `tests/hands.gd` says so if a walk never ends.

@@ -133,6 +133,8 @@ var tick_n := 0
 var tab_i := 0
 var j_sel := 0
 var toasts := []
+var dlg_gap := 0.0 # between the answers and the words they answer
+var toast_room := 4 # how many fit above the words in a conversation; the rest wait
 var warp_t := 0.0
 var warp_to := []
 var warp_done := false
@@ -495,7 +497,10 @@ func _save_settings() -> void:
 	if f:
 		var all := cfg.duplicate()
 		all["binds"] = binds.save()
-		f.store_string(JSON.stringify(all))
+		if f.store_string(JSON.stringify(all)):
+			return
+	if not toasts.any(func (t): return str(t[0]).begins_with("Settings not saved")):
+		toasts.append(["Settings not saved. Check space and permissions.", 6.0])
 
 # A sound at a given pitch, in half-steps from the one recorded.
 func _pitched(n: String, half: int, db: float = -6.0) -> void:
@@ -975,8 +980,9 @@ func _process(d: float) -> void:
 			_pointer(false)
 	beat = Time.get_ticks_msec()
 	_wake_check()
-	for t in toasts:
-		t[1] -= d
+	for i in toasts.size():
+		if st != St.DIALOG or i < toast_room:
+			toasts[i][1] -= d
 	toasts = toasts.filter(func (t): return t[1] > 0)
 	saved_t = maxf(0.0, saved_t - d)
 	banner_t = maxf(0.0, banner_t - d)
@@ -1018,13 +1024,16 @@ func _process(d: float) -> void:
 			elif mini.update(d):
 				if mini.cancelled:
 					# Cancel on the intro is not an attempt or a skip.
+					var at_table := mini_next == "den"
 					mini_next = ""
+					_evening_off()
 					st = St.PLAY
+					if at_table: # there's still the rest of the table
+						start_dialog("den_hub")
 				else:
 					if mini_next == "den":
 						# At the games table: a game, and nothing that the journey turns on.
-						Story.Den.keep(S, mini.kind, mini.points)
-						mini_next = Story.Den.after(S, mini.kind, mini.points)
+						mini_next = _den_after()
 					else:
 						S["mg_" + mini.kind] = mini.result
 						if not sim_mode:
@@ -1786,6 +1795,7 @@ func start_dialog(id: String) -> void:
 	_goto(id)
 
 func _end_dialog() -> void:
+	_evening_off()
 	_mark_after_talk()
 	talking = null
 	if st == St.DIALOG:
@@ -1800,6 +1810,9 @@ func _goto(id) -> void:
 		if str(id).begins_with("!"):
 			_do(str(id).substr(1))
 			return
+		if str(id) == "den_hub" and evening_owed:
+			evening_owed = false
+			id = "den_ev"
 		if str(id) == "_hint":
 			# "Where should I look next?" is asked of Quill in passing as well as
 			# from the hint button, so the answer is worked out when it's given.
@@ -1942,6 +1955,46 @@ func _u_dialog(d: float) -> void:
 	elif _just("hint") and dmode == "text" and dterm_id != "":
 		_open_term()
 
+# Three games out of a hat, at the table aboard. Not kept in the save: it's one sitting.
+var evening := [] # what's still to come
+var evening_done := 0
+var evening_won := 0
+var evening_owed := false # there's something to say about it before the table comes round again
+
+func _evening_off() -> void:
+	evening = []
+	evening_done = 0
+	evening_owed = false
+
+func _den_after() -> String:
+	var k: String = Story.Den.same(mini.kind)
+	var on: bool = evening_done > 0 or not evening.is_empty()
+	var good := false
+	var to := ""
+	if mini.twist:
+		good = Story.Improved.won(k, mini.result, mini.points)
+		to = Story.Improved.after(S, k, good)
+		S["den_last"] = k + "+"
+	else:
+		good = mini.points >= Story.Improved.fair(k, Story.Den.GAMES[k][2])
+		Story.Den.keep(S, mini.kind, mini.points)
+		to = Story.Den.after(S, mini.kind, mini.points)
+	if not on:
+		return to
+	evening.pop_front()
+	evening_done += 1
+	evening_won += int(good)
+	_evening_next()
+	# whatever's said about a record still gets said, on the way back to the hat
+	evening_owed = true
+	return to if to.ends_with("_w") or to == "den_i_" + k else "den_hub"
+
+func _evening_next() -> void:
+	var next: String = "" if evening.is_empty() else str(evening[0])
+	nodes["den_ev"] = Story.Improved.between(S, next, Story.Den.GAMES[Story.Improved.trim(next)][0] if next != "" else "", evening_done, evening_won)
+	if next == "":
+		evening_done = 0
+
 func _do(action: String) -> void:
 	talking = null
 	if action == "creator":
@@ -1978,6 +2031,19 @@ func _do(action: String) -> void:
 		_rumble(0.3, 0.3, 0.4)
 		end_world = world
 		_show_cards(end_info["cards"], func (): st = St.SUMMARY)
+	elif action == "again":
+		_do("mini:%s>den" % str(S.get("den_last", "tumble")))
+	elif action == "evening":
+		_evening_off()
+		evening = Story.Improved.hat(S, Story.Den.GAMES.keys())
+		evening_won = 0
+		_evening_next()
+		_goto("den_ev")
+	elif action == "evening:on":
+		_do("mini:%s>den" % evening[0])
+	elif action == "evening:off":
+		_evening_off()
+		_goto("den_hub")
 	elif action.begins_with("mini:"):
 		var mk := action.substr(5).split(">")
 		mini_next = mk[1] if mk.size() > 1 else ""
@@ -2538,9 +2604,11 @@ func draw_ui(c: CanvasItem) -> void:
 		St.JOT: _d_jot(c)
 		St.BINDS: binds.draw(c)
 		St.OPEN: _d_open(c)
-	if st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE] or (st == St.CREATE and create_return):
+	if st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE, St.OPTIONS, St.BINDS] or (st == St.CREATE and create_return):
 		var y := 28.0
-		for t in toasts.slice(maxi(0, toasts.size() - 4)):
+		for t in (toasts.slice(0, toast_room) if st == St.DIALOG else toasts.slice(maxi(0, toasts.size() - 4))):
+			if banner_t > 0.0 and st == St.PLAY and y > 40.0 and y < 96.0:
+				y = 98.0 # the name of the place is there
 			if t.size() > 2 and t[2] == "run":
 				t[0] = _run_hint() # follows a device switch while it shows
 			var w: float = font.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20
@@ -2604,17 +2672,23 @@ func _d_cards(c: CanvasItem) -> void:
 	var who: String = card[0]
 	var txt: String = Story.fmt(card[1], S)
 	var size := _rsize(16)
-	var tw := 384.0 if who != "sys" else 480.0
+	# With large text a long one gets a wider box, and comes down a size at a time until it's all on the screen.
+	var more := 36.0 if _c("tsize") == 1 else 0.0
+	var tw := (384.0 if who != "sys" else 480.0) + more * 2.0
+	var pad := 52.0 if who != "sys" else 34.0
 	var th := _rich(null, Vector2.ZERO, tw, txt, 0, size, C_TEXT)
-	var bh := maxf(118.0, th + (52.0 if who != "sys" else 34.0))
-	var box := Rect2(60, 380 - bh, 520, bh)
+	while th + pad > 340.0 and size > 13:
+		size -= 1
+		th = _rich(null, Vector2.ZERO, tw, txt, 0, size, C_TEXT)
+	var bh := maxf(118.0, th + pad)
+	var box := Rect2(60.0 - more, 380 - bh, 520.0 + more * 2.0, bh)
 	c.draw_rect(box, Color(0.09, 0.13, 0.21, 0.82))
 	c.draw_rect(Rect2(box.position.x, box.position.y, box.size.x, 1.5), Color(C_AMBER, 0.6))
-	var tx := 80.0
+	var tx := box.position.x + 20.0
 	if who != "sys":
-		_portrait(c, who, Rect2(72, box.position.y + 12, 94, 94))
-		_txt(c, Vector2(180, box.position.y + 26), Story.WHO[who][0], 14, C_AMBER)
-		tx = 180.0
+		_portrait(c, who, Rect2(box.position.x + 12.0, box.position.y + 12, 94, 94))
+		_txt(c, Vector2(box.position.x + 120.0, box.position.y + 26), Story.WHO[who][0], 14, C_AMBER)
+		tx = box.position.x + 120.0
 	_rich(c, Vector2(tx, box.position.y + (34.0 if who != "sys" else 16.0)), tw, txt, int(card_chars), size, C_TEXT)
 	if card_chars >= card[1].length():
 		_btn(c, Vector2(548, 388), "A", "Next")
@@ -2826,7 +2900,11 @@ func _d_starmap(c: CanvasItem) -> void:
 		if not done and w in ["quiet", "went", "clinker"]:
 			name_s = str({ "quiet": "No request", "clinker": "Someone knocking" }.get(w, "No light"))
 		if here or w == "earth" or (w in ["sedge", "oum", "kiln", "halcyon", "gala", "verdance"] and dnode_id != "small_fly"):
-			c.draw_string(font, p + Vector2(-70, 31 if w != "went" else 22), name_s, HORIZONTAL_ALIGNMENT_CENTER, 140, 12 if on else 11, C_AMBER if on else Color(C_TEXT, 0.85 if here else 0.4))
+			var ink := C_AMBER if on else Color(C_TEXT, 0.85 if here else 0.4)
+			if w == "kiln": # beside it: there's a long name underneath
+				_txt(c, p + Vector2(21, 4), name_s, 12 if on else 11, ink)
+			else:
+				c.draw_string(font, p + Vector2(-70, 31 if w != "went" else 22), name_s, HORIZONTAL_ALIGNMENT_CENTER, 140, 12 if on else 11, ink)
 		if here:
 			_hit(Rect2(p - Vector2(24, 20), Vector2(48, 54)), "choice", int(offered[w]))
 	if dmode != "choice":
@@ -2848,7 +2926,14 @@ func _d_starmap(c: CanvasItem) -> void:
 		c.draw_string(rfont, Vector2(34, 340 + k * (size + 4)), ls[k], HORIZONTAL_ALIGNMENT_LEFT, 580, size, C_TEXT)
 	_btn(c, Vector2(44, 374), "A", "Look closer" if STAR_AT.has(_star_world(ch)) else "Choose")
 
+func _tallest_choice(size: int) -> float:
+	var out := 0.0
+	for ch in dchoices:
+		out = maxf(out, size + 9.0 + (_fit_lines(rfont, str(ch["t"]), CHOICE_W, size).size() - 1) * (size + 4.0))
+	return out
+
 func _d_dialog(c: CanvasItem) -> void:
+	toast_room = 4
 	if _star_mode():
 		_d_starmap(c)
 		if dmode == "choice":
@@ -2868,11 +2953,17 @@ func _d_dialog(c: CanvasItem) -> void:
 	var full: String = dpages[dpage]
 	var th := _rich(null, Vector2.ZERO, tw, full, 0, size, C_TEXT)
 	var bh := maxf(108.0, head + th + 12.0)
+	# A long speech in large text gives way a little if there'd be no room for even one answer above it.
+	while dmode == "choice" and size > 13 and _tallest_choice(size) + CHOICE_FOOTER + 20.0 > 388.0 - bh:
+		size -= 1
+		th = _rich(null, Vector2.ZERO, tw, full, 0, size, C_TEXT)
+		bh = maxf(108.0, head + th + 12.0)
 	var box := Rect2(16, 388 - bh, 608, bh)
 	var ba: float = BOXA[clampi(_c("boxa"), 0, 3)]
 	var lift := Vector2(0, (1.0 - _ease(talk_in)) * 26.0)
 	c.draw_set_transform(lift)
 	_panel_a(c, box, ba)
+	toast_room = clampi(int((box.position.y - 26.0) / 28.0), 0, 4)
 	if who != "sys":
 		if has_face:
 			var pr := Rect2(22, box.position.y + 6, 96, 96)
@@ -2915,6 +3006,8 @@ func _d_dialog(c: CanvasItem) -> void:
 		var r := Rect2(16, maxf(4.0, box.position.y - 4 - h), 608, h)
 		c.draw_set_transform(Vector2(0, (1.0 - _ease(pick_in)) * 12.0))
 		_panel_a(c, r, maxf(ba, 0.9))
+		toast_room = clampi(int((r.position.y - 26.0) / 28.0), 0, 4)
+		dlg_gap = box.position.y - r.end.y
 		var ak: Dictionary = S.get("ak", { })
 		var y := r.position.y + 6
 		for i in range(page.x, page.y):
@@ -2983,7 +3076,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.23.1"
+const VERSION := "1.24.0"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -3361,6 +3454,8 @@ func _u_menu() -> void:
 	if _just("back") or _just("pause"):
 		_sfx("back", -10)
 		st = menu_back
+		if n > 0 and str(menu_items[n - 1][0]) == "Back": # the button and the row go to the same place
+			(menu_items[n - 1][1] as Callable).call()
 		return
 	if _just("ok"):
 		_sfx("ok", -10)
@@ -3749,9 +3844,12 @@ func _u_saves() -> void:
 			_open_extras()
 			menu_sel = 1 + int(_any_done()) + int(saves_mode == "import")
 		else:
-			menu_i = 0
+			var was := saves_mode
 			st = St.TITLE
 			_latest_slot()
+			menu_i = maxi(0, _title_items().find("New Game" if was == "new" else "Load Game"))
+			if was == "chapter" and _any_done():
+				_open_chapters()
 		return
 	if (saves_mode == "load" or saves_mode == "new") and full:
 		if _just("journal"):
@@ -3865,6 +3963,7 @@ func _rtxt(c: CanvasItem, x: float, y: float, words: String, size: int, col: Col
 	c.draw_string(font, Vector2(x - 400.0, y), words, HORIZONTAL_ALIGNMENT_RIGHT, 400, size, col)
 
 func _to_title() -> void:
+	_evening_off()
 	menu_i = 0
 	st = St.TITLE
 	ingame = false
@@ -3906,7 +4005,9 @@ func _open_chapters() -> void:
 			var path := _chapter_path(i, lc)
 			if _read_json(path) != null:
 				items.append(["%s: %s" % [inf["name"], str(lc).capitalize()], Callable(self, "_pick_chapter").bind(path)])
-	items.append(["Back", Callable(self, "_open_extras")])
+	items.append(["Back", func ():
+		_open_extras()
+		menu_sel = 1])
 	_open_menu("Replay a chapter", items, St.TITLE)
 
 func _pick_chapter(path: String) -> void:
@@ -3948,10 +4049,10 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		wd_run = false
-		if st == St.PLAY:
+		if st == St.PLAY or (st == St.PAUSE and pause_back == St.PLAY and ingame):
 			_save()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if st in [St.PLAY, St.DIALOG] and not fx_off:
+		if (st in [St.PLAY, St.DIALOG, St.CARDS] or (st == St.MINI and not mini.done)) and not fx_off:
 			if st == St.PLAY:
 				_save()
 			_open_pause(st)
@@ -4206,16 +4307,16 @@ func _u_jot() -> void:
 
 func _d_jot(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.04, 0.05, 0.11, 0.92))
-	_panel(c, Rect2(90, 96, 460, 208))
-	_ctxt(c, 128, "Leave a note", 20, C_TEXT)
-	_ctxt(c, 152, jot_kind, 14, C_AMBER)
-	_ctxt(c, 178, "The place, the last line and a picture of the screen are saved with it.", 12, C_DIM)
-	_box(c, Rect2(114, 196, 412, 52), Color(1, 1, 1, 0.07))
+	_panel(c, Rect2(90, 76, 460, 248))
+	_ctxt(c, 108, "Leave a note", 20, C_TEXT)
+	_ctxt(c, 132, jot_kind, 14, C_AMBER)
+	_ctxt(c, 158, "The place, the last line and a picture of the screen are saved with it.", 12, C_DIM)
+	_box(c, Rect2(114, 176, 412, 96), Color(1, 1, 1, 0.07))
 	if jot_text == "":
-		_txt(c, Vector2(124, 226), "Add a few words with a keyboard if you like (Steam + X on a Deck)", 12, C_DIM)
+		_txt(c, Vector2(124, 196), "Add a few words with a keyboard if you like (Steam + X on a Deck)", 12, C_DIM)
 	else:
-		_wrap(c, Vector2(124, 216), 392, jot_text + ("_" if int(time * 2.0) % 2 == 0 else ""), 13, C_TEXT)
-	_btns(c, 280, [["A", "Save note"], ["B", "Cancel"]])
+		_wrap(c, Vector2(124, 196), 392, jot_text + ("_" if int(time * 2.0) % 2 == 0 else ""), 13, C_TEXT)
+	_btns(c, 298, [["A", "Save note"], ["B", "Cancel"]])
 
 func _held(a: String) -> bool:
 	return fx_phase == 0 and Input.is_action_pressed(a)
@@ -5699,14 +5800,30 @@ func _d_map_exits(c: CanvasItem, org: Vector2, sc: float) -> void:
 			var baseline := 19 if labels.size() == 1 else 13 + line_index * 13
 			c.draw_string(font, row.position + Vector2(28, baseline), labels[line_index], HORIZONTAL_ALIGNMENT_LEFT, 162, 13, C_TEXT if selected else C_DIM)
 	# Paint the selected marker last so it remains legible near another exit.
-	for i in map_exits.size():
+	var pins := _exit_pins(org, sc)
+	for i in pins.size():
 		if i != map_exit_i:
-			_draw_exit_pin(c, org + (map_exits[i]["pos"] as Vector2) * sc, i, false)
-	if map_exit_i < map_exits.size():
-		_draw_exit_pin(c, org + (map_exits[map_exit_i]["pos"] as Vector2) * sc, map_exit_i, true)
+			_draw_exit_pin(c, pins[i], i, false)
+	if map_exit_i < pins.size():
+		_draw_exit_pin(c, pins[map_exit_i], map_exit_i, true)
 	_txt(c, Vector2(426, 355), "Walk to a numbered exit.", 12, C_DIM)
 	_hit(Rect2(414, 358, 92, 26), "map-exits-close", 0)
 	_btn(c, Vector2(424, 368), "B", "Close")
+
+# Two doors side by side would put one number on top of the other, so they lean apart.
+func _exit_pins(org: Vector2, sc: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for e in map_exits:
+		out.append(org + (e["pos"] as Vector2) * sc)
+	for go in 4:
+		for i in out.size():
+			for j in i:
+				var gap := out[i] - out[j]
+				if gap.length() < 17.0:
+					var push := (gap.normalized() if gap.length() > 0.5 else Vector2.RIGHT) * (17.0 - gap.length()) * 0.5
+					out[i] += push
+					out[j] -= push
+	return out
 
 func _draw_exit_pin(c: CanvasItem, point: Vector2, i: int, selected: bool) -> void:
 	c.draw_circle(point, 10.0 if selected else 8.0, C_AMBER if selected else C_INK, true, -1.0, true)
@@ -6781,13 +6898,22 @@ func _d_codex(c: CanvasItem) -> void:
 		pages = _cx_pages(e)
 		cx_page = clampi(cx_page, 0, pages.size() - 1)
 		_d_codex_detail(c, e)
+		# the names of keys can be long ones, so the row is measured first and always ends inside the page
+		var row: float = _btns_w((([["A", "Track"]] if e["m"] else []) + ([["<>", "Page %d of %d" % [cx_page + 1, pages.size()]]] if pages.size() > 1 else []) + [["B", "Close"]]) as Array) + 12.0
+		bx = clampf(604.0 - row - _cx_tabs_w(), 276.0, 290.0)
 		if e["m"]:
 			bx += _btn(c, Vector2(bx, 368), "A", "Track")
 		if pages.size() > 1:
 			bx += _btn(c, Vector2(bx, 368), "<>", "Page %d of %d" % [cx_page + 1, pages.size()])
-	_txt(c, Vector2(bx - 6, 373), "%s / %s: tabs" % [_gl("L1"), _gl("R1")], 12, C_DIM)
-	bx += 92.0
+	_txt(c, Vector2(bx - 6, 373), _cx_tabs(), 12, C_DIM)
+	bx += _cx_tabs_w()
 	_btn(c, Vector2(bx, 368), "B", "Close")
+
+func _cx_tabs() -> String:
+	return "%s / %s: tabs" % [_gl("L1"), _gl("R1")]
+
+func _cx_tabs_w() -> float:
+	return font.get_string_size(_cx_tabs(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 12.0
 
 func _d_codex_detail(c: CanvasItem, e: Dictionary) -> void:
 	var lay := _cx_layout(e)
