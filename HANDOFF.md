@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (any order, 1.27.2)
+- Changed: someone who can be reached after their subject has come up elsewhere now has a line of introduction for that (`*_late` nodes in the story files). `KNOWN` in `story.gd` opens a person's Codex page the first time they speak. Buttons in story text are written `{Y}`, `{A}` and so on.
+- Tests: 42 suites. New: `test_first_meeting`. Its rule looks at every person: if a line can come before their introduction and nothing they said led to it, it fails. Put a flag in `OVER` or `FINE` only after reading the case.
+- Next: more polish.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (polish, 1.27.1)
 - Changed: a Codex entry can have `"more": [[condition, words], ...]`, which is added to its page when the condition holds (`_page_text` in `main.gd`), so that no page knows more than the player. Settings are written to a temporary file first and keep a `.bak`, like saves and galleries (`_write_settings`).
 - Tests: 41 suites. `test_codex_artifacts` and `test_outside` cover both.

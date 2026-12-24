@@ -158,7 +158,7 @@ static func missions() -> Dictionary:
 	}
 
 # People who are written up in the Codex the first time they speak, wherever that is.
-const KNOWN := { "lind": "p_lind", "anouk": "cs_p_anouk", "flea": "mr_p_flea", "otti": "mr_p_otti", "sol": "bk_p_sol", "nimkid": "g_p_dot" }
+const KNOWN := { "bolo": "g_p_bolo", "ovessa": "h_p_ovessa", "dagh": "p_dagh", "baru": "p_baru", "ok": "p_ok", "hale": "p_hale", "kiran": "p_kiran", "noor": "p_noor", "lind": "p_lind", "anouk": "cs_p_anouk", "flea": "mr_p_flea", "otti": "mr_p_otti", "sol": "bk_p_sol", "nimkid": "g_p_dot" }
 
 static func journal() -> Dictionary:
 	return {
@@ -167,7 +167,7 @@ static func journal() -> Dictionary:
 		"p_hale": { "cat": "People", "world": "Earth", "title": "Proctor Hale", "text": "Teaches field ethics. Served eleven years as an ambassador. Believes the Service's first duty is to people in danger, whoever governs them." },
 		"p_ok": { "cat": "People", "world": "Earth", "title": "Director Okonkwo", "text": "Director of the Outreach Service. Tends the flowers at the Quiet Wall herself. Believes an ambassador should arrive slowly, and say less than they know. Thinks better with her hands in a flowerbed." },
 		"p_lind": { "cat": "People", "world": "Earth", "title": "Assessor Lindqvist", "text": "The Assembly's assessor. Reads everything, including the footnotes, and asks what isn't in it. Hard to please, and harder to fool. Has been known to approve of people, off the record." },
-		"p_ines": { "cat": "People", "world": "Earth", "title": "Ines Varga", "text": "Ranked first of twelve. Brilliant, exacting, and certain the Service's public history of Asterion leaves something out." },
+		"p_ines": { "cat": "People", "world": "Earth", "title": "Ines Varga", "text": "Brilliant, exacting, and certain the Service's public history of Asterion leaves something out.", "more": [["seen_board", "Ranked first of twelve."]] },
 		"p_tomas": { "cat": "People", "world": "Earth", "title": "Tomas Adeyemi", "text": "Ranked seventh. A xenobotanist who talks to his plants and apologises to them when they die." },
 		"p_quill": { "cat": "People", "world": "Wren", "title": "Quill", "text": "A survey unit, eighty-one years in service. Has flown with four ambassadors before you. Dry. Observant. Has opinions about topiary." },
 		"p_bex": { "cat": "People", "world": "Earth", "title": "Bex", "text": "Flight technician. Has rebuilt the Wren's drive twice and refers to the ship as 'her' and to ambassadors as 'cargo that talks'." },
@@ -229,6 +229,8 @@ static func hint(s: Dictionary) -> String:
 		if open.is_empty():
 			return "The Great Hall is at the north end of campus. The Board is waiting whenever you're ready."
 		return "There's no hurry to reach the Hall. If you want to look around first: " + "; and ".join(PackedStringArray(open)) + "."
+	if not s.get("on_ship", false) and str(s.get("here", "")) == "ship":
+		return "That's all of her, Ambassador. I'm forward, by the helm. Come and say hello, and I'll tell you where things are."
 	if not s.get("on_ship", false):
 		return "The landing field is in the south-east corner of campus, past the greenhouse. The gate should be open now."
 	if not s.get("relic_set", false):
@@ -268,7 +270,7 @@ static func nodes() -> Dictionary:
 
 	n["wake"] = { "who": "pim", "set": ["j:w_earth", "j:p_pim", "j:s_human", "m:rankings"], "t": [
 		"{name}! You're up. Good. I've been awake since four and I've run out of things to tidy.",
-		"Rankings went up at dawn, on the board by the fountain. I haven't looked. I'm ninth, I can feel it. I've always been a ninth sort of person.",
+		"Rankings went up at dawn, on the board by the fountain. Kiran and Noor are down there already, waiting for you and pretending that they aren't. I haven't looked. I'm ninth, I can feel it. I've always been a ninth sort of person.",
 		"Go and look. Then it's the Board, in the Great Hall, whenever you're ready. They say nobody's ever ready."], "to": "" }
 	n["e_pim"] = { "branch": [["seen_board", "pim_2"], ["", "pim_1"]] }
 	n["pim_1"] = { "who": "pim", "t": "Fountain. Board. Go. I'll be here pretending to pack.", "to": "" }
@@ -310,7 +312,9 @@ static func nodes() -> Dictionary:
 	n["dara_2"] = { "who": "dara", "t": [
 		"Eleventh. I'm eleventh. I'm fine. I'm going to go and be fine in the refectory.",
 		"One ship, though. In my mother's year there were five. Either the galaxy's getting quieter or somebody upstairs is getting careful."], "to": "" }
-	n["e_oskar"] = { "who": "oskar", "t": [
+	n["e_oskar"] = { "branch": [["seen_board", "oskar_1"], ["", "oskar_0"]] }
+	n["oskar_0"] = { "who": "oskar", "t": "Go on, get to the front. Mind the elbows. I'm not saying a word; you'll want to see it for yourself. Have you seen Ines, though? Everybody's here, and she isn't.", "to": "" }
+	n["oskar_1"] = { "who": "oskar", "t": [
 		"Have you seen Ines? First place, and she's not even here to look at it.",
 		"If I'd come first I'd have had it tattooed by now."], "to": "" }
 	n["e_juno"] = { "who": "juno", "t": [
@@ -535,6 +539,9 @@ static func nodes() -> Dictionary:
 
 	n["e_ines"] = { "branch": [
 		["ines", "ines_after"],
+		["knows_ines & page & !seen_board", "ines_0p"],
+		["knows_ines & !seen_board", "ines_0"],
+		["ines_told", "ines_ask"],
 		["knows_ines & page", "ines_confront"],
 		["knows_ines", "ines_tell"],
 		["knows_entry & met_ines", "ines_probe"],
@@ -542,6 +549,10 @@ static func nodes() -> Dictionary:
 		["!met_ines", "ines_1"],
 		["", "ines_idle"]] }
 	n["ines_0"] = { "who": "ines", "set": ["j:p_ines"], "t": "You haven't looked at the board yet, have you? You've got the face. Go and look. I'm not going to be the one who tells you.", "to": "" }
+	# Her page in your hand, and the board not read yet.
+	n["ines_0p"] = { "who": "ines", "set": ["j:p_ines"], "t": [
+		"That's my page. ...And you haven't looked at the board yet, have you? You've got the face.",
+		"Then go and look. You're going to have to decide what to do about me, and you ought to know what it's worth to you first. I'll be here. I'm not going anywhere, today of all days."], "to": "" }
 	n["ines_1"] = { "who": "ines", "set": ["met_ines", "j:p_ines"], "t": [
 		"Second place. Congratulations. I mean that; I've read your field assessments, you should have been closer.",
 		"I'd rather be alone, if it's all the same. I'm rehearsing what to say to the Board. It keeps coming out wrong."], "to": "" }
@@ -551,15 +562,18 @@ static func nodes() -> Dictionary:
 		{ "t": "You didn't go in there to cheat. What were you looking for?", "if": "bg==med", "set": ["knows_ines"], "to": "ines_tell" }] }
 	n["ines_probe2"] = { "who": "ines", "t": "No. You didn't. Thank you for that.", "to": "" }
 	n["ines_confront"] = { "who": "sys", "set": ["met_ines", "j:p_ines"], "t": "Ines sees the page in your hand before you say a word. She goes very still, the way people do when they've been expecting something.", "to": "ines_tell" }
-	n["ines_tell"] = { "who": "ines", "t": [
+	n["ines_tell"] = { "who": "ines", "set": ["ines_told"], "t": [
 		"Four minutes. That's all I was in there. I didn't touch the exam files. I'm first without them.",
 		"I went to see the relic. We're taught it's Asterian. It isn't. The carving is older than their whole civilisation. Somebody was there before them, and nobody will say who.",
-		"And I read the sealed line, since I was there. ...No. They tell it to whoever gets the ship. I won't spoil your morning as well as mine."], "to": "ines_choice" }
-	n["ines_choice"] = { "who": "ines", "t": "So. You have my page. One ship, and you're second. I can do arithmetic. What happens now?", "ch": [
-		{ "t": "Tell the Board yourself, before the ceremony. I'll stand next to you.", "to": "ines_self" },
-		{ "t": "I have to report this. The rule protects everyone.", "to": "ines_report" },
-		{ "t": "I never saw you. I never saw this.", "to": "ines_silent" },
-		{ "t": "I need to think.", "to": "" }] }
+		"And I read the sealed line, since I was there. ...No. They tell it to whoever gets the ship. I won't spoil your morning as well as mine."], "to": "ines_ask" }
+	n["ines_ask"] = { "branch": [["page", "ines_choice"], ["", "ines_choice_n"]] }
+	for v in [["ines_choice", "So. You have my page. One ship, and you're second. I can do arithmetic. What happens now?"],
+			["ines_choice_n", "So. Now you know, and nobody else does. One ship, and you're second. I can do arithmetic. What happens now?"]]:
+		n[v[0]] = { "who": "ines", "t": v[1], "ch": [
+			{ "t": "Tell the Board yourself, before the ceremony. I'll stand next to you.", "to": "ines_self" },
+			{ "t": "I have to report this. The rule protects everyone.", "to": "ines_report" },
+			{ "t": "I never saw you. I never saw this.", "to": "ines_silent" },
+			{ "t": "I need to think.", "to": "" }] }
 	n["ines_self"] = { "who": "ines", "t": [
 		"...Tell them myself. And lose it anyway, but on my feet.",
 		"I had a speech about truth ready for the Board. I'd have looked a fool giving it with this in my pocket, wouldn't I."], "to": "ines_self2" }
@@ -767,9 +781,11 @@ static func nodes() -> Dictionary:
 	n["helm_flying"] = { "who": "quill", "t": "We're under way, Ambassador. The star map is to port of the helm. Nothing happens until you choose.", "to": "" }
 	n["helm_early"] = { "who": "sys", "t": "The helm. It can wait until you've said hello to your crew.", "to": "" }
 	n["helm_1"] = { "who": "sys", "t": "The pilot's seat fits as if it has been waiting. Through the forward screens: the landing field, the lake, the Hall, and a small crowd that will not go home until you've gone.", "ch": [
-		{ "t": "Take her up.", "to": "helm_2" },
+		{ "t": "Take her up.", "to": "helm_up" },
 		{ "t": "Pack the locker first.", "if": "!mg_pack", "to": "!mini:pack>helm_pk_a" },
 		{ "t": "Not yet. One more look around.", "to": "" }] }
+	n["helm_up"] = { "branch": [["p_bex", "helm_2"], ["", "helm_2n"]] }
+	n["helm_2n"] = { "who": "quill", "set": ["md:launch"], "t": "Drive is warm. Field is clear. That's Bex by the fence, who has rebuilt this drive twice. She's waving with both arms, which is either goodbye or a warning; I've chosen to read it as goodbye.", "to": "!end" }
 	n["helm_2"] = { "who": "quill", "set": ["md:launch"], "t": "Drive is warm. Field is clear. Bex is waving with both arms, which is either goodbye or a warning; I've chosen to read it as goodbye.", "to": "!end" }
 	n.merge(Sedge.nodes())
 	n.merge(Oum.nodes())

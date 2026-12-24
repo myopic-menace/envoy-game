@@ -107,7 +107,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Not yet.", "to": "" }] }
 
 	# The lead ship.
-	n["ewn_knocked"] = { "branch": [["wn_met_mended", "wn_kl_c"], ["wn_kl", "wn_kl_b"], ["wn_met", "wn_kl_1"], ["", "wn_kl_new"]] }
+	n["ewn_knocked"] = { "branch": [["wn_met_mended & !wn_met", "wn_kl_late"], ["wn_met_mended", "wn_kl_c"], ["wn_kl", "wn_kl_b"], ["wn_met", "wn_kl_1"], ["", "wn_kl_new"]] }
 	n["wn_kl_1"] = { "who": "knocked", "set": ["wn_kl"], "t": [
 		"You came. You needn't have. Good. This is the lead ship; it's only the lead because it's in front.",
 		"Go down the line if you like. The next one has the table in it. There's an old man there who'll pretend he wasn't expecting you. He's been pretending since breakfast."], "to": "" }
@@ -116,6 +116,8 @@ static func nodes() -> Dictionary:
 		"I'm Knocked. That's the first thing I did that nobody did for me. We all have one. We had heard there was an ambassador who sometimes waits to be asked. I said I'd believe it when I saw it.",
 		"The table's in the next ship, through the lower door. There's an old man there who'll pretend he wasn't expecting you."], "to": "" }
 	n["wn_kl_b"] = { "who": "knocked", "t": "I'm not going to ask how you're getting on. I'm going to stand here, and you may tell me, or not.", "to": "" }
+	n["wn_kl_late"] = { "who": "sys", "set": ["wn_met", "wn_kl", "j:wn_p_knocked"], "t": "Somebody with soft dusk-coloured fur holds out a hand to you, palm up. As you reach for it, it is withdrawn. It seems to have been the whole of the greeting.", "to": "wn_kl_late2" }
+	n["wn_kl_late2"] = { "who": "knocked", "t": "I'm Knocked. That's the first thing I did that nobody did for me. We all have one. You went straight by me, before. I thought that was very good manners.", "to": "wn_kl_c" }
 	n["wn_kl_c"] = { "who": "knocked", "t": "So you've been to the last ship. ...I'm not asking what you saw. I'd have to know, then. We've all been so careful not to know. It's been eleven days, and it's getting very hard work.", "to": "" }
 	n["ewn_notyet"] = { "branch": [["wn_met_ny", "wn_ny_hub"], ["", "wn_ny_1"]] }
 	n["wn_ny_1"] = { "who": "notyet", "set": ["wn_met_ny", "j:wn_p_notyet"], "t": "I'm Not Yet. It isn't my NAME. It's what you get called until you've done a thing by yourself. I've nearly done lots. People keep seeing me start.", "to": "wn_ny_hub" }

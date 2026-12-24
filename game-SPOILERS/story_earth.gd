@@ -462,7 +462,8 @@ static func nodes() -> Dictionary:
 	n["ea_fl_rel_read"] = { "who": "speaker", "bg": "the_vote", "t": "And on the relic. Carried. The bell comes off. It will be read aloud in this chamber once a year, by the youngest delegate, for as long as there is a chamber.", "to": "ea_fl_end" }
 
 
-	n["e_decks"] = { "branch": [["ladder_seen", "e_decks2"], ["", "e_decks1"]] }
+	n["e_decks0"] = { "who": "quill", "t": "The other rooms are down there, Ambassador. They're shut up for take-off, and I've tied down whatever was going to roll. I'll open them as soon as we're away.", "to": "" }
+	n["e_decks"] = { "branch": [["!launched", "e_decks0"], ["ladder_seen", "e_decks2"], ["", "e_decks1"]] }
 	n["e_decks1"] = { "who": "sys", "set": ["ladder_seen"], "t": "A ladder-well in the deck plates, aft of the hatch. The Wren has more rooms than she admits to.", "ch": [
 		{ "t": "The garden.", "to": "!warp:wgarden,12,14.2,u" },
 		{ "t": "The gallery.", "to": "!warp:wgallery,12,14.2,u" },

@@ -240,7 +240,7 @@ static func nodes() -> Dictionary:
 	n["mx_ma_d_ok"] = { "who": "maris", "t": "A clean sale. The Exchange thanks the Ambassador for attending. The chair remains available.", "to": "" }
 	n["emx_kesh"] = { "branch": [["oum_done", "mx_ke_oum"], ["", "mx_ke_new"]] }
 	n["mx_ke_oum"] = { "who": "kesh2", "t": "Ambassador. Oum. I still think about that village. I don't sell lamps now. I bid for other people's wants, which is restful: they are never mine. Lot 9? For a client. She will put it on a shelf. It will be dusted weekly.", "to": "" }
-	n["mx_ke_new"] = { "who": "kesh2", "t": "We haven't met. Kesh. Lamps, mostly, on a small world with a great deal of dusk. In between I bid for other people's wants, which is restful: they are never mine. Lot 9? For a client. She will put it on a shelf. It will be dusted weekly.", "to": "" }
+	n["mx_ke_new"] = { "who": "kesh2", "set": ["mx_ke"], "t": "We haven't met. Kesh. Lamps, mostly, on a small world with a great deal of dusk. In between I bid for other people's wants, which is restful: they are never mine. Lot 9? For a client. She will put it on a shelf. It will be dusted weekly.", "to": "" }
 	n["emx_lot"] = { "branch": [["exchange", "mx_lot_gone"], ["", "mx_lot_1"]] }
 	n["mx_lot_1"] = { "who": "sys", "t": "Lot 9, in a case of its own, under a cool white light. A leaf of dark glass the length of a finger, spiral-cut. One edge is not like the others: it has been sawn. Somebody cut this out of something larger, and was not gentle.", "to": "mx_lot_2" }
 	n["mx_lot_2"] = { "branch": [["frag_oum", "mx_lot_warm"], ["!frag_gone", "mx_lot_warm"], ["frag_quiet", "mx_lot_warm"], ["", "mx_lot_cold"]] }
@@ -254,8 +254,10 @@ static func nodes() -> Dictionary:
 
 
 	n["mx_gate"] = { "who": "quill", "t": "Once the gavel comes down, Ambassador, it is somebody's. If there is a ledger you haven't looked into, or a clerk you haven't helped, I'd see to it first.", "ch": [
-		{ "t": "Open the sale.", "to": "mx_sale_1" },
+		{ "t": "Open the sale.", "to": "mx_sale_0" },
 		{ "t": "Not yet.", "to": "" }] }
+	n["mx_sale_0"] = { "branch": [["mx_ke | u_met_kesh | exchange_done", "mx_sale_1"], ["", "mx_sale_1n"]] }
+	n["mx_sale_1n"] = { "who": "sys", "t": "The auction room fills without a sound. Forty Varr, seated by rank. Three rows back, a lamp trader called Kesh is sitting with a paddle on his knee. Maris ascends the dais as if it had been built round her.", "to": "mx_sale_2" }
 	n["mx_sale_1"] = { "who": "sys", "t": "The auction room fills without a sound. Forty Varr, seated by rank. Kesh, three rows back, with a paddle. Maris ascends the dais as if it had been built round her.", "to": "mx_sale_2" }
 	n["mx_sale_2"] = { "who": "maris", "t": "Lot 9. Glass, spiral-cut, dark. Luminous on handling. Origin, Tessera. I have four thousand. Five. Five and a half, at the back. The Ambassador?", "ch": [
 		{ "t": "I challenge the lot. No salvage licence.", "if": "mx_irregular", "last": true, "to": "mx_s_impound" },

@@ -80,7 +80,7 @@ static func nodes() -> Dictionary:
 	n["u_go_maren"] = { "who": "maren", "t": "I'll stay with the kettle, {name}. One world's worth of fixing was all I had in me. Go and listen. You're better at it than I was.", "to": "u_go5" }
 	n["u_go5"] = { "who": "quill", "t": [
 		"Lowtide. Four hundred Oumi, one industry, no prior contact with the Coalition. I'm a survey unit, so I suggest we survey.",
-		"Talk to people. Look at things. I'll scan whatever you point me at. Press Y if you want my read on where to look next, though I reserve the right to be unhelpful."], "to": "" }
+		"Talk to people. Look at things. I'll scan whatever you point me at. Press {Y} if you want my read on where to look next, though I reserve the right to be unhelpful."], "to": "" }
 	n["u_hatch"] = { "who": "sys", "t": "The boarding hatch. Outside: salt air, lantern light, and the sound of a very small person failing to whisper.", "ch": [
 		{ "t": "Step outside.", "to": "!warp:lowtide,32,50.3,d" },
 		{ "t": "Stay aboard.", "to": "" }] }

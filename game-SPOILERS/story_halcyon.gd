@@ -36,14 +36,14 @@ static func journal() -> Dictionary:
 	}
 
 static func hint(s: Dictionary) -> String:
-	if not s.get("h_met_ovessa", false):
+	if not s.get("h_met_ovessa", false) and not s.get("h_noor", false) and not s.has("halcyon"):
 		return "The council sits in the pearl dome at the middle of the city: north from the landing raft, over two bridges."
 	if not s.get("h_noor", false):
 		return "I'd like someone here who can hear structure in a song. The old scholar by the wind-harps, on the council raft, has been listening to this one for years. Start with him."
 	if not s.get("h_tr1", false):
 		return "Noor is at the Singing Dock, on the east raft. The song comes at dusk. She has the recorders and no patience."
 	if not s.get("h_bell_key", false):
-		return "The bell is locked. Matron Ovessa decides who goes below and Harbourmaster Tuck, on the west raft, holds the key. I'd ask her first and him second."
+		return "The bell is locked. Matron Ovessa, in the pearl dome at the middle of the city, decides who goes below, and Harbourmaster Tuck, on the west raft, holds the key. I'd ask her first and him second."
 	if not s.get("h_tr2", false):
 		if str(s.get("h_where", "")) == "deep":
 			return "North, through the gap in the kelp, there's a clearing. Beyond it the water opens out. Whatever is singing is that way. I am not frightened. I mention it because it's unusual."
@@ -88,11 +88,17 @@ static func nodes() -> Dictionary:
 	n["h_q_t5"] = { "who": "quill", "t": "It's spoken. I've kept the recordings. I play them in the alcove when you're asleep. I'm told that's sentimental. I've decided to allow it.", "to": "" }
 
 
-	n["eh_ovessa"] = { "branch": [["halcyon", "h_ov_done"], ["h_tr2", "h_ov_ready"], ["h_tr1 & !h_bell_ok", "h_ov_bell"], ["h_met_ovessa", "h_ov_hub"], ["", "h_ov_1"]] }
+	n["eh_ovessa"] = { "branch": [["halcyon", "h_ov_done"], ["h_tr2 & h_met_ovessa", "h_ov_ready"], ["h_tr1 & !h_bell_ok & h_met_ovessa", "h_ov_bell"], ["h_met_ovessa", "h_ov_hub"], ["h_tr1", "h_ov_late"], ["", "h_ov_1"]] }
 	n["h_ov_1"] = { "who": "ovessa", "set": ["h_met_ovessa", "j:h_p_ovessa", "j:h_sp_auren", "md:h_m_council", "m:h_m_listen"], "t": [
 		"Ambassador. I am Ovessa, Matron of the rafts. Forgive the bells; I have eleven grandchildren and I like to know where each of them is.",
 		"Since the kelp turned, something sings under us at dusk. We feel it in the decks. The children hear words in it. They gather at the old dock and they sing back. Three have gone down the ladder.",
 		"One was below a whole night. She came back unharmed, and unafraid, and I do not know which frightens me more. We asked you here to tell us what it is, and to help us make it stop."], "to": "h_ov_hub" }
+	# Somebody who has heard the song before they've come to see her.
+	n["h_ov_late"] = { "who": "ovessa", "set": ["h_met_ovessa", "j:h_p_ovessa", "j:h_sp_auren", "md:h_m_council"], "t": [
+		"Ambassador. I am Ovessa, Matron of the rafts. Forgive the bells; I have eleven grandchildren and I like to know where each of them is.",
+		"You have been to the old dock already. Good. Then I need not tell you that something sings under us, or that the children sing back. Three have gone down the ladder. One was below a whole night, and she came back unharmed, and unafraid.",
+		"I do not know which frightens me more. We asked you here to tell us what it is, and to help us make it stop."], "to": "h_ov_late2" }
+	n["h_ov_late2"] = { "branch": [["h_tr2", "h_ov_ready"], ["!h_bell_ok", "h_ov_bell"], ["", "h_ov_hub"]] }
 	n["h_ov_hub"] = { "who": "ovessa", "t": "Ask.", "ch": [
 		{ "t": "Why are the Auren so afraid of the water?", "if": "!h_ov_fall", "to": "h_ov_fall" },
 		{ "t": "What does the council intend to do?", "if": "!h_ov_plan", "to": "h_ov_plan" },

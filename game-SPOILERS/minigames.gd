@@ -618,7 +618,7 @@ func _u_pilot(d: float) -> void:
 				var grade := "Excellent" if total < 50 else ("Good" if total < 80 else "Completed")
 				summary = "Flight: %s. %d seconds, including %d seconds of penalties for collisions." % [grade, int(total), int(penalty)]
 				if kind == "shoals":
-					summary = "The Shoals: %d seconds, including %d seconds of ice and rock." % [int(total), int(penalty)]
+					summary = "%s: %%d seconds, including %%d seconds of ice and rock." % ("The tow" if _crew() == "gerald" else "The Shoals") % [int(total), int(penalty)]
 				if bonus > 0.0:
 					summary += " You were given %d back, for %s." % [int(bonus), "the flares" if kind == "shoals" else "the post"]
 				done = true

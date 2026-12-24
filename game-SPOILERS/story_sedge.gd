@@ -25,7 +25,7 @@ static func journal() -> Dictionary:
 		"p_thond": { "cat": "People", "world": "Sedge", "title": "First Measurer Thond", "text": "Two hundred and forty. Keeps the Long Count. Grave, exact, not unkind. Planted the pines on the upper terrace ninety years ago and still calls them saplings." },
 		"p_maren": { "cat": "People", "world": "Sedge", "title": "Maren Ostrow", "text": "Quill's fourth ambassador. Came to Sedge thirty years ago, wrote the Water Accord in a single season, and stayed against regulations. The Ilu call her the Old Tide. 'Still here. Still wrong about the river.'" },
 		"p_sael": { "cat": "People", "world": "Varr Meridian", "title": "Factor Sael", "text": "A Meridian trader with a barge at Lume and a contract already drafted. Offers to buy the river's water rights and manage them impartially, for a fee, for ever." },
-		"p_rill": { "cat": "People", "world": "Sedge", "title": "Rill", "text": "Boatwright of Lume, six years old: a young adult. Ties very good knots, some of them in places they shouldn't be." },
+		"p_rill": { "cat": "People", "world": "Sedge", "title": "Rill", "text": "Boatwright of Lume, six years old: a young adult. Ties very good knots.", "more": [["rill_plan | named_rill", "Some of them are in places they shouldn't be."]] },
 		"p_orrin": { "cat": "People", "world": "Sedge", "title": "Orrin", "text": "A Korr child of forty. Wears one string of Ilu shell beads. Each bead was a friend." },
 		"p_sisi": { "cat": "People", "world": "Sedge", "title": "Sisi", "text": "An Ilu child, one year old, into everything. Her best friend is a Korr, who is forty and still not grown up.", "more": [["p_orrin", "Her mother was Orrin's best friend too, and her grandmother before that."]] },
 		"p_wen": { "cat": "People", "world": "Sedge", "title": "Old Wen", "text": "Sixteen: impossibly old for an Ilu. Fishes the west bank. Knows the whole flood song, which almost nobody has time to learn." },
@@ -148,7 +148,12 @@ static func nodes() -> Dictionary:
 	n["q_third"] = { "who": "quill", "urgent": true, "set": ["third", "kiran_here", "m:s_source", "md:s_listen"], "t": [
 		"Ambassador. I've put the measurements side by side. The pole, the song, the cores, the tallies. Whichever three you like: they agree.",
 		"Four hundred and twelve days between floods. Not about four hundred and twelve. Exactly. For three thousand years. Then, sixty-one years ago, it begins to stumble.",
-		"Rivers don't keep time to the day. Weather doesn't. Nothing natural does. Something upstream has been keeping this river's appointments, and it is getting tired."], "to": "q_third2" }
+		"Rivers don't keep time to the day. Weather doesn't. Nothing natural does. Something upstream has been keeping this river's appointments, and it is getting tired."], "to": "q_third_k" }
+	n["q_third_k"] = { "branch": [["met_friends | p_kiran", "q_third2"], ["", "q_third2n"]] }
+	n["q_third2n"] = { "who": "quill", "t": [
+		"The source is above the snowline. The Wren is too heavy for the ledge. However: a courier's beacon has been pinging us for an hour, and I recognise the flying. It's showing off.",
+		"Kiran Vale is on our island. Your year, Courier Corps, ranked fifth. According to your file, you and he and Noor Halabi were once lost in a hedge together, so I expect he'll say hello.",
+		"And bring the fragment from its cradle. I've taken the liberty of putting it in your pocket. It was warm."], "to": "" }
 	n["q_third2"] = { "who": "quill", "t": [
 		"The source is above the snowline. The Wren is too heavy for the ledge. However: a courier's beacon has been pinging us for an hour, and I recognise the flying. It's showing off.",
 		"Kiran Vale is on our island. And bring the fragment from its cradle. I've taken the liberty of putting it in your pocket. It was warm."], "to": "" }
@@ -333,12 +338,13 @@ static func nodes() -> Dictionary:
 	n["e_slip"] = { "who": "sys", "t": "The launching slip. A row of old high-water stains on the posts, all at exactly the same height, and well above the water.", "to": "" }
 
 
-	n["e_maren"] = { "branch": [["sedge", "maren_done"], ["src_back & !maren_asked", "maren_back"], ["met_maren", "maren_hub"], ["", "maren_1"]] }
+	n["e_maren"] = { "branch": [["sedge", "maren_done"], ["src_back & !maren_asked & met_maren", "maren_back"], ["met_maren", "maren_hub"], ["", "maren_1"]] }
 	n["maren_1"] = { "who": "maren", "set": ["met_maren", "j:p_maren", "md:s_maren"], "t": "Q-11. You kept the dent.", "to": "maren_1b" }
 	n["maren_1b"] = { "who": "quill", "t": "Ambassador Ostrow. You kept the planet.", "to": "maren_1c" }
 	n["maren_1c"] = { "who": "maren", "t": [
 		"So they've sent a fifth. Sit. Don't touch the charts, they're wrong, I'm fixing them. I've been fixing them for thirty years.",
-		"You'll want to know what to do. I won't tell you. I told them what to do once. Look out of the window."], "to": "maren_hub" }
+		"You'll want to know what to do. I won't tell you. I told them what to do once. Look out of the window."], "to": "maren_1d" }
+	n["maren_1d"] = { "branch": [["src_back & !maren_asked", "maren_back"], ["", "maren_hub"]] }
 	n["maren_hub"] = { "who": "maren", "t": "Ask, then.", "ch": [
 		{ "t": "Tell me about the Water Accord.", "to": "maren_accord" },
 		{ "t": "Hesk says you wrote 'the lifetime of the signers'.", "if": "ev_accord & !maren_clause", "to": "maren_clause" },
@@ -487,10 +493,11 @@ static func nodes() -> Dictionary:
 	n["e_seat"] = { "who": "sys", "t": "A stone seat, worn into the shape of a Korr by one Korr. A second, shallower hollow sits inside the first: their predecessor.", "to": "" }
 
 
-	n["e_baru"] = { "branch": [["ev_tally", "baru_after"], ["tal1 & tal2 & tal3", "baru_ask"], ["met_baru", "baru_again"], ["", "baru_1"]] }
+	n["e_baru"] = { "branch": [["ev_tally", "baru_after"], ["tal1 & tal2 & tal3 & met_baru", "baru_ask"], ["met_baru", "baru_again"], ["tal1 & tal2 & tal3", "baru_late"], ["", "baru_1"]] }
 	n["baru_1"] = { "who": "baru", "set": ["met_baru", "j:p_baru"], "t": [
 		"A reader! From off the world, no less. I am Baru. I keep the Count. Thirty-one centuries of floods, one slate each. Touch anything. Slate forgives.",
 		"Oldest tallies along the back wall. The middle centuries to your left. The last sixty years to your right. Read all three. Then tell me what the Count says. Not what you'd like it to."], "to": "" }
+	n["baru_late"] = { "who": "baru", "set": ["met_baru", "j:p_baru"], "t": "A reader! From off the world, no less. I am Baru. I keep the Count. Thirty-one centuries of floods, one slate each. I was going to tell you where to begin, and here you are at the end.", "to": "baru_ask" }
 	n["baru_again"] = { "who": "baru", "t": "Back wall, left wall, right wall. All three, guest. The Count is not a thing you can read a third of.", "to": "" }
 	n["baru_ask"] = { "who": "baru", "t": "You have read all three walls. So. What does the Count say?", "ch": [
 		{ "t": "The floods began to wander before the weir was built.", "to": "baru_right" },
@@ -518,13 +525,19 @@ static func nodes() -> Dictionary:
 	n["e_relief"] = { "who": "sys", "t": "A relief map of the whole river in carved stone, delta to peaks. Every bend is measured. At the very top, above the snowline, the carving stops and the stone is left rough. A small label: 'UNMEASURED.'", "to": "" }
 
 
-	n["e_dagh"] = { "branch": [["sluice==fixed", "dagh_after"], ["sluice==wrong", "dagh_wrong2"], ["w3 & wlog & w24", "dagh_puzzle"], ["w3 & wlog", "dagh_feed"], ["met_dagh", "dagh_again"], ["", "dagh_1"]] }
+	n["e_dagh"] = { "branch": [["sluice==fixed", "dagh_after"], ["sluice==wrong", "dagh_wrong2"], ["w3 & wlog & w24 & met_dagh", "dagh_puzzle"], ["w3 & wlog & met_dagh", "dagh_feed"], ["met_dagh", "dagh_again"], ["w3 & wlog", "dagh_late"], ["", "dagh_1"]] }
 	n["dagh_1"] = { "who": "dagh", "set": ["met_dagh", "j:p_dagh", "saw_jam", "know_surge", "m:s_rill"], "t": [
 		"Don't touch the wheels. I'm Dagh. I keep the gates. I've kept them forty years and my mother kept the survey lines before there were gates.",
 		"Gate three. Look at it. Reed rope, forty turns, and a wedge driven in the gear. Jammed a quarter open, under full head. Somebody small did that, at night, and thought it was clever.",
 		"If that pin lets go, the gate drops and a year of river goes down the valley in one piece. On top of their own nursery. I can't free it alone. Two-keeper job. The other keeper's a hundred miles off."], "ch": [
 		{ "t": "Let me look. I might be a second pair of hands.", "to": "dagh_look" },
 		{ "t": "I'll leave it to you.", "to": "" }] }
+	# Everything in the room read and looked at, before a word to the man who keeps it.
+	n["dagh_late"] = { "who": "dagh", "set": ["met_dagh", "j:p_dagh", "saw_jam", "know_surge", "m:s_rill"], "t": [
+		"You read my log. And you've stood in front of gate three with your hands behind your back. Hm. I'm Dagh. I keep the gates. I've kept them forty years and my mother kept the survey lines before there were gates.",
+		"So you've seen it. Reed rope, forty turns, and a wedge driven in the gear. Jammed a quarter open, under full head. Somebody small did that, at night, and thought it was clever.",
+		"If that pin lets go, the gate drops and a year of river goes down the valley in one piece. On top of their own nursery. I can't free it alone. Two-keeper job. The other keeper's a hundred miles off. You'll have to do."], "to": "dagh_late2" }
+	n["dagh_late2"] = { "branch": [["w24", "dagh_puzzle"], ["", "dagh_feed"]] }
 	n["dagh_look"] = { "who": "dagh", "t": "Hmph. Look, then. Five wheels, one to a gate: wheel three works gate three. Look at it, look at what feeds it, and read my log on the bench. Read before you reach. Then tell me what you'd do, and I'll tell you if you've just drowned a city.", "to": "" }
 	n["dagh_again"] = { "who": "dagh", "t": "Wheel three, and whatever feeds it. The log on the bench. Read before you reach.", "to": "" }
 	n["dagh_feed"] = { "who": "dagh", "t": "You've read the log and you've stared at three. You haven't looked at what feeds it. Look, then talk.", "to": "" }
