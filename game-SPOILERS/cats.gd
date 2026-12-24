@@ -109,9 +109,9 @@ func frame(does: String, t: float, near: bool, met: bool) -> int:
 # What a cat says when spoken to. Once it knows you, it purrs; Margot has more to say first.
 func greet(who: String, knows_you: bool) -> void:
 	if who == "margot":
-		main._sfx("cat_yell", -13.0)
+		main._sfx("cat_yell", -21.0)
 	else:
-		main._sfx("cat_purr" if knows_you else "cat_mrrp", -9.0 if knows_you else -13.0)
+		main._sfx("cat_purr" if knows_you else "cat_mrrp", -14.0 if knows_you else -20.0)
 
 func nodes() -> Dictionary:
 	var n := { }

@@ -19,7 +19,7 @@ def voice(f, open_, amp):
     return y * amp
 g = np.random.default_rng(5); t = np.arange(int(1.9 * SR)) / SR
 beat = np.maximum(0, np.sin(2 * np.pi * (25 * t + .15 * np.sin(2 * np.pi * 1.1 * t)))) ** 2
-save("cat_purr", low(g.standard_normal(len(t)), 260) * (.12 + beat) * (.75 + .25 * np.sin(2 * np.pi * .8 * t)) * fade(len(t), .25, .5))
+save("cat_purr", low(g.standard_normal(len(t)), 420) * (.12 + beat) * (.75 + .25 * np.sin(2 * np.pi * .8 * t)) * fade(len(t), .25, .5))
 t = np.arange(int(.34 * SR)) / SR; q = t / t[-1]
 save("cat_mrrp", voice(420 + 330 * q ** 1.6, .25 + .3 * q, np.sin(np.pi * q) ** .8) * (.62 + .38 * np.sin(2 * np.pi * 34 * t) * (1 - q)) * fade(len(t), .03, .08))
 t = np.arange(int(.72 * SR)) / SR; q = t / t[-1]
