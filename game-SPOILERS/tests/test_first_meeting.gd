@@ -199,6 +199,59 @@ func _cases() -> void:
 	ok(_opens("mx_sale_0") == "mx_sale_1n", "so is the bidder in the third row")
 	ok(g._gtxt(str(g.nodes["u_go5"]["t"])).find("{") < 0, "the button in the story is the player's own")
 
+# Places come to in an unusual order: a later one knows what an earlier one settled.
+func _orders() -> void:
+	var done := ["sedge_done", "oum_done", "halcyon_done", "quiet_done", "exchange_done", "concord_done"]
+	# What goes into the rim is lent back for as long as there's a door that opens for it.
+	for all in [false, true]:
+		_at({ "loc": "earth", "has_relic": true, "relic_set": true, "ea_set": true, "ea_frags": 1 })
+		for f in done:
+			g.S[f] = all or f != "sedge_done"
+		if all:
+			ok(_opens("ea_rel_lend") == "ea_rel_end", "nothing left to lend it for")
+			ok(_opens("tz_h_2") == "tz_h_none" and _opens("e_cradle") == "cradle_rim", "and it stays in the rim")
+		else:
+			ok(_through("ea_rel_b2") == ["ea_rel_lend1", "ea_rel_end"], "the piece is lent back")
+			ok(_opens("tz_h_2") == "tz_h_has" and _opens("e_cradle") == "cradle_done", "and it's in your pocket after that")
+	# And again at the heart of the garden.
+	_at({ "tz_out": "wait", "has_relic": true, "relic_set": true })
+	ok(_opens("tz_o_wait3") == "tz_o_wait4", "a cutting for the doors still to come")
+	for f in done:
+		g.S[f] = true
+	ok(_opens("tz_o_wait3") == "tz_end" and _opens("e_cradle") == "cradle_gone", "none when there aren't any")
+	# A closed Service, and calls still to make.
+	_at({ "loc": "space", "earth": "withdraw" })
+	ok(_through("e_starmap") == ["lawn_later", "starmap_fly"], "she says why you're still flying")
+	ok(_opens("e_starmap") == "starmap_fly", "once")
+	_at({ "loc": "space" })
+	ok(_opens("e_starmap") == "starmap_fly", "and not at all otherwise")
+	# A piece from the sale opens the door on the moon.
+	_at({ "frag_gone": true, "frag_lot": true })
+	ok(_opens("eqm_door") == "qm_door_open" and _opens("h_stone_3") == "h_stone_ch", "any piece will do")
+	ok(_opens("u_dais_tq") == "u_dais_took3", "and it's counted")
+	g.S.erase("frag_lot")
+	ok(_opens("eqm_door") == "qm_door_no" and _opens("u_dais_tq") == "u_dais_took1", "none is none")
+	# Two jobs that would give places away.
+	var job := ""
+	for c in g.nodes["ms_hub"]["ch"]:
+		if c["to"] == "ns_go":
+			job = c["if"]
+	for t in [[{ }, true], [{ "ns1": true }, false], [{ "ns1": true, "halcyon_done": true }, true], [{ "ns1": true, "ns2": true, "halcyon_done": true }, false], [{ "ns1": true, "ns2": true, "quiet_done": true, "halcyon_done": true }, true]]:
+		_at({ "loc": "space" })
+		g.S.merge(t[0], true)
+		ok(g._cond(job) == t[1], "the wall job with %s" % str(t[0]))
+	# The gardens, for people who have only heard of them, and people who have been.
+	_at({ "loc": "exchange", "tessera_done": true })
+	var said := []
+	for c in g.nodes["mx_ma_hub"]["ch"]:
+		if g._cond(str(c.get("if", ""))):
+			said.append(c["to"])
+	ok("mx_ma_been" in said and not "mx_ma_tess" in said, "the auctioneer hears that you've been")
+	ok(_opens("eqm_ring") == "qm_ring_been", "you know the sixth picture")
+	_at({ })
+	ok(_opens("qm_wall_q") == "qm_wall_done2", "nor whose words those are")
+	ok(_opens("eqm_ring") == "qm_ring_new" and _opens("qm_ring_q") == "qm_ring_q3", "or you don't")
+
 func run() -> void:
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
@@ -207,6 +260,7 @@ func run() -> void:
 	await process_frame
 	_rule()
 	_cases()
+	_orders()
 	print("First meetings: %d checks, failures=%d" % [checks, errors])
 	print("DONE fails=%d" % errors)
 	await preload("res://tests/audio_cleanup.gd").finish(g)

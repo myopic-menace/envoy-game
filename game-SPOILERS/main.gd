@@ -1005,6 +1005,11 @@ func _load() -> bool:
 		if S.get("ppl", { }).has(who) and not S["j"].has(Story.KNOWN[who]):
 			S[Story.KNOWN[who]] = true
 			S["j"].append(Story.KNOWN[who])
+	# Saves from before Noor lent the piece back, with somewhere still to go that needs it.
+	if _flag("ea_set") and not S.has("ea_lent") and _cond(Story.Earth.LEND):
+		S["ea_lent"] = true
+	if str(S.get("tz_out", "")) == "wait" and not S.has("tz_cutting") and _cond(Story.Earth.LEND):
+		S["tz_cutting"] = true
 	pname = str(d.get("name", S.get("name", "Ev")))
 	S["name"] = pname
 	var lk = d.get("look", { })
@@ -1752,6 +1757,9 @@ func _nearest():
 			best = a
 	return best
 
+# Things that have changed since the second look at them was written. These are read as they are.
+const NO_SECOND := ["alc_5", "alc_5l", "sup_jars2", "sup_set", "sup_set_1", "sup_set_m"]
+
 func _talk_to(a: Dictionary) -> void:
 	talk_src = str(a["e"].get("node", ""))
 	if a["e"]["kind"] == "npc":
@@ -1766,7 +1774,7 @@ func _talk_to(a: Dictionary) -> void:
 	S["sn"] = sn
 	mark_t = 0.0
 	var nid := str(a["e"]["node"])
-	if second.has(nid) and a["e"]["kind"] != "npc" and not fx_off and nodes.has(nid):
+	if second.has(nid) and a["e"]["kind"] != "npc" and not fx_off and nodes.has(nid) and not _leaf(nid) in NO_SECOND:
 
 		var vc: Dictionary = S.get("vc", { })
 		var seen_n := int(vc.get(nid, 0))
@@ -3176,7 +3184,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.27.2"
+const VERSION := "1.27.3"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "tz_out"]
@@ -6880,7 +6888,7 @@ func _d_hud_hints(c: CanvasItem) -> void:
 
 func _room_under(c: CanvasItem) -> void:
 
-	if map_id == "ship" and _flag("relic_set") and not _flag("frag_gone"):
+	if map_id == "ship" and _flag("relic_set") and not _flag("frag_gone") and (not _flag("ea_set") or _flag("ea_lent")):
 		_draw_cradle_relic(c)
 	if _quarters_occupied():
 		c.draw_texture_rect(_img("spr/d_quarters_resting.png"), Rect2(50.0, 61.0, 88.0, 54.0), false)

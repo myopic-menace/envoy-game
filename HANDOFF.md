@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (any order, part two, 1.27.3)
+- Changed: later scenes know what earlier ones settled when places are played in an unusual order. The details are in `game-SPOILERS/`; `LEND` in `story_earth.gd` is the one shared condition, and `_load` in `main.gd` brings older saves into line. `NO_SECOND` in `main.gd` lists things that change, which must not use the fixed second look in `second.json`.
+- Tests: 42 suites. `test_first_meeting` covers the odd orders (`_orders`).
+- Next: more polish.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (any order, 1.27.2)
 - Changed: someone who can be reached after their subject has come up elsewhere now has a line of introduction for that (`*_late` nodes in the story files). `KNOWN` in `story.gd` opens a person's Codex page the first time they speak. Buttons in story text are written `{Y}`, `{A}` and so on.
 - Tests: 42 suites. New: `test_first_meeting`. Its rule looks at every person: if a line can come before their introduction and nothing they said led to it, it fails. Put a flag in `OVER` or `FINE` only after reading the case.

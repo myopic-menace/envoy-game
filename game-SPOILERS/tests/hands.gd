@@ -528,6 +528,9 @@ func leave_and_come_back() -> void:
 		var a: Dictionary = JSON.parse_string(was)
 		var b: Dictionary = JSON.parse_string(now)
 		for k in b:
+			# Quill writes up the log on the way aboard, so coming back there can add a page to it.
+			if k == "qlog" and a.has(k) and b[k].size() > a[k].size() and b[k].slice(0, a[k].size()) == a[k]:
+				continue
 			if not a.has(k) or JSON.stringify(a[k], "", true) != JSON.stringify(b[k], "", true):
 				ok(false, "coming back on %s changed %s: %s -> %s" % [where[0], k, JSON.stringify(a.get(k)).substr(0, 200), JSON.stringify(b[k]).substr(0, 200)])
 		for k in a:

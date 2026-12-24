@@ -181,7 +181,8 @@ static func nodes() -> Dictionary:
 	n["evr_win_halcyon"] = { "who": "sys", "t": "Open water, and the rafts strung across it like washing. It was a different view this morning. It will be a different one by supper.", "to": "" }
 	n["evr_win_gala"] = { "who": "sys", "t": "Tents, a stone arch, a balloon. Someone has stuck a paper ribbon to the outside of the glass: BEST WINDOW (SMALL).", "to": "" }
 	n["rv_found"] = { "who": "sys", "bg": "outpost_founded", "set": ["j:rv_r_outposts"], "t": "Four stakes, a string, a prefab shell lowered out of the Wren's hold. By evening there is a door, and a plate beside it. Somebody local has already knocked, to see what happens.", "to": "" }
-	n["eop_keeper"] = { "branch": [["loc==r_sedge", "op_k_sedge"], ["loc==r_oum", "op_k_oum"], ["loc==r_kiln", "op_k_kiln"], ["loc==r_halcyon", "op_k_halcyon"], ["", "op_k_gala"]] }
+	n["eop_keeper"] = { "branch": [["loc==r_sedge & maren==home", "op_k_sedge_m"], ["loc==r_sedge", "op_k_sedge"], ["loc==r_oum", "op_k_oum"], ["loc==r_kiln", "op_k_kiln"], ["loc==r_halcyon", "op_k_halcyon"], ["", "op_k_gala"]] }
+	n["op_k_sedge_m"] = { "who": "opk", "t": "Posted here from Concord. Maren left me a notebook. Thirty years of this river, and on the first page: 'Dear whoever. You'll be doing it wrong.' I was. She's always right. I've started writing underneath.", "to": "" }
 	n["op_k_sedge"] = { "who": "opk", "t": "Posted here from Concord. Maren comes by every day to tell me what I'm doing wrong. She is always right. I've started writing it down.", "to": "" }
 	n["op_k_oum"] = { "who": "opk", "t": "No lamps. I was told twice, by two different people a metre tall. I read by the pool now. It's surprisingly good.", "to": "" }
 	n["op_k_kiln"] = { "who": "opk", "t": "People stop outside. They don't come in. They read the plate by the door, and stand a while, and go. I think that may be what it's for.", "to": "" }
@@ -211,7 +212,7 @@ static func nodes() -> Dictionary:
 	n["rv_m_sedge3"] = { "who": "maren", "set": ["rv_met_sedge"], "t": "One city has its river, and one has what was left. They've stopped writing to you. They write to me. I don't forward it. That's the one kindness I have to give you.", "to": "rv_hub_sedge" }
 	n["rv_m_sedge4"] = { "who": "maren", "set": ["rv_met_sedge"], "t": "The regulator runs itself. Nobody on this river could mend it. Nobody thinks they'll have to. I have seen that look before. In a mirror, about thirty years ago.", "to": "rv_hub_sedge" }
 	n["rv_hub_sedge"] = { "who": "maren", "t": "Well? You didn't come eleven days to look at reeds.", "ch": [
-		{ "t": "Would Sedge have an outpost? A door to knock on.", "if": "!opa_sedge", "set": ["opa_sedge"], "to": "rv_ask_sedge" },
+		{ "t": "Would Sedge have an outpost? A door to knock on.", "if": "!opa_sedge & !earth==withdraw", "set": ["opa_sedge"], "to": "rv_ask_sedge" },
 		{ "t": "Build it.", "if": "opa_sedge & opy_sedge & !op_sedge", "set": ["op_sedge"], "to": "rv_found" },
 		{ "t": "Still here. Still wrong about the river?", "if": "!maren==home", "to": "rv_m_sedge_w" },
 		{ "t": "I only came to look at reeds.", "to": "" }] }
@@ -238,7 +239,7 @@ static func nodes() -> Dictionary:
 	n["rv_m_oum4"] = { "who": "sennah", "set": ["rv_met_oum"], "t": "The dark came back, and the moss with it. The lamps are out at the school. Tavi teaches at dusk, until the light goes, and then sends them home with half a story. I hear them on the path, guessing the rest.", "to": "rv_hub_oum" }
 	n["rv_m_oum5"] = { "who": "sennah", "set": ["rv_met_oum"], "t": "The pool died. We dug another. It turns out that we did not need you for that. I say it kindly.", "to": "rv_hub_oum" }
 	n["rv_hub_oum"] = { "who": "sennah", "t": "Sit. You are tall and it is tiring.", "ch": [
-		{ "t": "Would Lowtide have an outpost of ours? A small house.", "if": "!opa_oum", "set": ["opa_oum"], "to": "rv_ask_oum" },
+		{ "t": "Would Lowtide have an outpost of ours? A small house.", "if": "!opa_oum & !earth==withdraw", "set": ["opa_oum"], "to": "rv_ask_oum" },
 		{ "t": "Build it.", "if": "opa_oum & opy_oum & !op_oum", "set": ["op_oum"], "to": "rv_found" },
 		{ "t": "I only came to see the pools.", "to": "" }] }
 	n["rv_ask_oum"] = { "branch": [["oum==own", "rv_yes_oum"], ["oum==hood", "rv_yes_oum"], ["oum==hood_half", "rv_yes_oum"], ["oum==dark", "rv_yes_oum"], ["", "rv_no_oum"]] }
@@ -265,7 +266,7 @@ static func nodes() -> Dictionary:
 	n["rv_m_kiln5"] = { "who": "asha", "set": ["rv_met_kiln"], "t": "Your Assembly has our record. Nineteen days is a long time to wait to learn whether strangers stood up. I am still deciding whether it matters that they did.", "to": "rv_hub_kiln" }
 	n["rv_m_kiln6"] = { "who": "asha", "set": ["rv_met_kiln"], "t": "Halane asked for a year. It is not finished. She comes and sits with me at the fence. She does not speak. I let her.", "to": "rv_hub_kiln" }
 	n["rv_hub_kiln"] = { "who": "asha", "t": "You came back. Nobody does.", "ch": [
-		{ "t": "Would you have an outpost of ours here?", "if": "!opa_kiln", "set": ["opa_kiln"], "to": "rv_ask_kiln" },
+		{ "t": "Would you have an outpost of ours here?", "if": "!opa_kiln & !earth==withdraw", "set": ["opa_kiln"], "to": "rv_ask_kiln" },
 		{ "t": "Build it. In Anvil, on the square.", "if": "opa_kiln & opy_kiln & !op_kiln", "set": ["op_kiln"], "to": "rv_found" },
 		{ "t": "I came to stand here. That's all.", "to": "rv_m_kiln_s" }] }
 	n["rv_m_kiln_s"] = { "who": "asha", "t": "Then stand. It is what a witness does, after.", "to": "" }
@@ -285,7 +286,7 @@ static func nodes() -> Dictionary:
 	n["rv_m_hal2"] = { "who": "ovessa", "set": ["rv_met_halcyon"], "t": "The children go down, and come back. They come back calmer than we are. I have stopped asking what it said. Pipit says I wouldn't have the words.", "to": "rv_hub_halcyon" }
 	n["rv_m_hal3"] = { "who": "ovessa", "set": ["rv_met_halcyon"], "t": "It is quiet. I sleep. I did not expect to mind. Some nights Pipit hums under her blanket, and I pretend not to hear. That was not what I asked you for. Was it.", "to": "rv_hub_halcyon" }
 	n["rv_hub_halcyon"] = { "who": "ovessa", "t": "Ambassador.", "ch": [
-		{ "t": "Would Halcyon have an outpost of ours?", "if": "!opa_halcyon", "set": ["opa_halcyon"], "to": "rv_ask_halcyon" },
+		{ "t": "Would Halcyon have an outpost of ours?", "if": "!opa_halcyon & !earth==withdraw", "set": ["opa_halcyon"], "to": "rv_ask_halcyon" },
 		{ "t": "Tie it up alongside.", "if": "opa_halcyon & opy_halcyon & !op_halcyon", "set": ["op_halcyon"], "to": "rv_found" },
 		{ "t": "I only came to listen.", "to": "" }] }
 	n["rv_ask_halcyon"] = { "branch": [["halcyon==silence", "rv_no_halcyon"], ["", "rv_yes_halcyon"]] }
@@ -306,7 +307,7 @@ static func nodes() -> Dictionary:
 	n["rv_m_gala3"] = { "who": "tik", "set": ["rv_met_gala"], "t": "You won for us. The little ones ask where our champion is. We say: coming. There are thirty years to go. We have begun to wonder what we shall say in the twenty-ninth.", "to": "rv_hub_gala" }
 	n["rv_m_gala4"] = { "who": "tik", "set": ["rv_met_gala"], "t": "We pay Factor Vesh for a wall our grandmothers dug. He is embarrassed. He has lowered the rent. We would rather he had not been kind.", "to": "rv_hub_gala" }
 	n["rv_hub_gala"] = { "who": "tik", "t": "Bend down. No. Further. There.", "ch": [
-		{ "t": "Would the Fair have an outpost of ours?", "if": "!opa_gala", "set": ["opa_gala"], "to": "rv_ask_gala" },
+		{ "t": "Would the Fair have an outpost of ours?", "if": "!opa_gala & !earth==withdraw", "set": ["opa_gala"], "to": "rv_ask_gala" },
 		{ "t": "Enter it. Stall one thousand and one.", "if": "opa_gala & opy_gala & !op_gala", "set": ["op_gala"], "to": "rv_found" },
 		{ "t": "I only came for the fair.", "to": "" }] }
 	n["rv_ask_gala"] = { "branch": [["gala==lost", "rv_no_gala"], ["gala==lease", "rv_no_gala"], ["", "rv_yes_gala"]] }
@@ -328,7 +329,7 @@ static func nodes() -> Dictionary:
 	n["rv_m_vd2"] = { "who": "ansah", "set": ["rv_met_verdance"], "t": "I signed what you ruled. The troop moved east, ahead of the cutters. They carried the stones with them. Every one. Explain that to me as 'not people'.", "to": "rv_hub_verdance" }
 	n["rv_m_vd3"] = { "who": "ansah", "set": ["rv_met_verdance"], "t": "Still watching. Still not saying 'people'. Lindholm calls me a coward. Thane calls me a scientist. I notice that they mean the same thing.", "to": "rv_hub_verdance" }
 	n["rv_hub_verdance"] = { "who": "ansah", "t": "Was there something?", "ch": [
-		{ "t": "Would Verdance have an outpost of ours?", "if": "!opa_verdance", "set": ["opa_verdance"], "to": "rv_ask_verdance" },
+		{ "t": "Would Verdance have an outpost of ours?", "if": "!opa_verdance & !earth==withdraw", "set": ["opa_verdance"], "to": "rv_ask_verdance" },
 		{ "t": "Take the camp down to one hut.", "if": "opa_verdance & opy_verdance & !op_verdance", "set": ["op_verdance"], "to": "rv_small_vd" },
 		{ "t": "No. I came to see the garden.", "to": "" }] }
 	n["rv_ask_verdance"] = { "branch": [["verdance==recognised", "rv_yes_verdance"], ["", "rv_no_verdance"]] }
@@ -340,7 +341,7 @@ static func nodes() -> Dictionary:
 
 	n["ms_hub"] = { "who": "quill", "t": "The small things, Ambassador. None of them is anybody's emergency.", "ch": [
 		{ "t": "Kiran has a courier run for us.", "if": "loc==space & !kc3", "to": "kc_go" },
-		{ "t": "Noor has a wall she can't read.", "if": "loc==space & !ns3", "to": "ns_go" },
+		{ "t": "Noor has a wall she can't read.", "if": "loc==space & !ns3 & !ns1 | halcyon_done & !ns2 | quiet_done", "to": "ns_go" },
 		{ "t": "The Exchange has written. On very good paper.", "if": "marker_owed & !mf", "to": "mf_1" },
 		{ "t": "Put some music on.", "to": "ms_music" },
 		{ "t": "Nothing just now.", "to": "" }] }
@@ -374,9 +375,11 @@ static func nodes() -> Dictionary:
 		"By courier, from Auctioneer Maris: 'The Exchange calls in the Ambassador's undertaking. Lot 41: first pressing of sap from a forest whose ownership is under dispute.'",
 		"'The Ambassador will attend the sale, and will be seen not to object. Nothing more is asked. It is a very small favour. That is why I chose it.'"], "ch": [
 		{ "t": "Attend. Say nothing. I gave my word.", "set": ["mf=kept"], "to": "mf_kept" },
-		{ "t": "Refuse. Not that. Name another.", "set": ["mf=refused"], "to": "mf_ref" },
+		{ "t": "Refuse. Not that. Name another.", "set": ["mf=refused"], "to": "mf_ref_q" },
 		{ "t": "Attend. And object, out loud.", "set": ["mf=objected"], "to": "mf_obj" }] }
 	n["mf_kept"] = { "who": "sys", "bg": "station_varr", "t": "You stand at the back and say nothing. The lot goes for three times its estimate, because you were there. Maris returns your paper afterwards, torn neatly in two. 'Paid,' she says. 'I am sorry it was that.'", "to": "" }
+	n["mf_ref_q"] = { "branch": [["concord_done", "mf_ref"], ["", "mf_ref_n"]] }
+	n["mf_ref_n"] = { "who": "sys", "bg": "station_varr", "t": "Your paper comes back uncancelled, with a second sheet: a public notice that the word of Earth's ambassador is 'subject to review'. 'Everybody's is, Ambassador,' says Quill. 'They've only gone to the trouble of printing yours.'", "to": "" }
 	n["mf_ref"] = { "who": "sys", "bg": "station_varr", "t": "Your paper comes back uncancelled, with a second sheet: a public notice that the word of Earth's ambassador is 'subject to review'. Thessaly sends one line. 'I would have refused too. It cost me more.'", "to": "" }
 	n["mf_obj"] = { "who": "sys", "bg": "station_varr", "t": "You attend. You stand up. The sale is void. So is your word, at the Exchange, for good. Across the room a clerk with too many ledgers catches your eye and, very slightly, bows.", "to": "" }
 	n["ms_music"] = { "who": "sys", "t": "The Wren's player: a brass dial and eighty years of other people's taste. It plays until you leave the deck.", "ch": [

@@ -180,7 +180,7 @@ static func _tycho(n: Dictionary) -> void:
 	_p(n, "ro_let_a", "halima", "At once, you said. So I've been standing at that window since Tuesday, waiting for you to come into range. Here. It's still warm. That's only from my hand.", "ro_let_2")
 	_p(n, "ro_let_h", "halima", "When the work's done, you said. Is it? ...No. I don't suppose that it ever is. But you're sitting down. I'll call that near enough. It's been behind the clock for nine days.", "ro_let_2")
 	_p(n, "ro_let_s", "halima", "Whatever the sender asks, you said. Well, your mother has put: 'To be given when there's a chair.' There's a chair.", "ro_let_2")
-	_b(n, "ro_let_2", [["earth_done", "ro_let_e"], ["", "ro_let_b"]])
+	_b(n, "ro_let_2", [["earth_done & ea_met_mum", "ro_let_e"], ["", "ro_let_b"]])
 	_p(n, "ro_let_b", "sys", [
 		"'{name}. Your father has had his sling off. He was told to rest the arm, so he's built a wall. It isn't straight. He says that it was never meant to be. He has left a low place in it, for leaning on. It's about your height.'",
 		"Something else slides out of the envelope: a slice of dried fruit, so thin that you can see the light through it. 'From the one he saved you. He cut it up, so that it would keep. This is the last. He's been very strict with the neighbours.'"], "ro_let_ch", [], ["ro_letter"])
@@ -477,8 +477,10 @@ static func _exchange(n: Dictionary) -> void:
 		"Ambassador. A word. My client has returned Lot 9. It was to be dusted weekly, you'll recall. The maid always said that it was warm. So one day my client put her own hand on it, to prove that it wasn't.",
 		"She rang me in tears. She said, 'Kesh, I think it's somebody's.' ...I am not permitted to give things away. But I am getting old. I'm permitted to be careless with a parcel."], "", [
 		["How careless?", "ro_ke_2", ["frag_lot", "ro_lot=taken"]],
-		["Keep hold of it. You've understood it better than I did.", "ro_ke_3", ["ro_lot=kept"]]])
+		["Keep hold of it. You've understood it better than I did.", "ro_ke_3q", ["ro_lot=kept"]]])
 	_p(n, "ro_ke_2", "kesh2", "Exactly this careless. There. I have mislaid it. How very annoying. ...It's got a little brighter, look, now that it's in your hand. It never did that for the geode.")
+	_b(n, "ro_ke_3q", [["oum_done", "ro_ke_3"], ["", "ro_ke_3n"]])
+	_p(n, "ro_ke_3n", "kesh2", "I? ...I sold lamps for fifty years. I shouldn't have said that I was the one who understood things. But I'll keep it by the bed. If somebody comes and asks for it, then I shall know what to do. I've been practising: 'Yes. Of course. I'm so sorry.'")
 	_p(n, "ro_ke_3", "kesh2", "I? ...I sold lamps to people who loved the dark. I shouldn't have said that I was the one who understood things. But I'll keep it by the bed. If somebody comes and asks for it, then I shall know what to do. I've been practising: 'Yes. Of course. I'm so sorry.'")
 	_b(n, "ro_ke_4", [["ro_lot==taken", "ro_ke_4a"], ["", "ro_ke_4b"]])
 	_p(n, "ro_ke_4a", "kesh2", "I've filed a loss. 'One parcel, small. Mislaid by an old fool.' They were very decent about it. They asked me if I'd like some time off.")

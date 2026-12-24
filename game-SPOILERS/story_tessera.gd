@@ -139,7 +139,7 @@ static func nodes() -> Dictionary:
 
 	n["etz_cradle"] = { "branch": [["tz_out", "tz_h_done"], ["", "tz_h_1"]] }
 	n["tz_h_1"] = { "who": "tkeeper", "t": "Here. The ear of the garden. With it, I could hear a ship turn towards this sun from a year away. Now I hear the small ones walking, and you, and nothing.", "to": "tz_h_2" }
-	n["tz_h_2"] = { "branch": [["ea_set", "tz_h_none"], ["frag_lot", "tz_h_has"], ["frag_quiet", "tz_h_has"], ["frag_oum", "tz_h_has"], ["frag_gone", "tz_h_none"], ["has_relic", "tz_h_has"], ["", "tz_h_none"]] }
+	n["tz_h_2"] = { "branch": [["ea_set & !ea_lent", "tz_h_none"], ["frag_lot", "tz_h_has"], ["frag_quiet", "tz_h_has"], ["frag_oum", "tz_h_has"], ["frag_gone", "tz_h_none"], ["has_relic", "tz_h_has"], ["", "tz_h_none"]] }
 	n["tz_h_has"] = { "who": "quill", "set": ["tz_canmend"], "t": "Your pocket is warm, Ambassador. What you are carrying was cut from a thing like this. Possibly from this.", "to": "tz_h_ch" }
 	n["tz_h_none"] = { "who": "quill", "t": "We have nothing to put in it, Ambassador. What we carried has gone home already. I find that I don't regret it. I only note it.", "to": "tz_h_ch" }
 	n["tz_h_ch"] = { "who": "tkeeper", "t": "So. You came, and you sat, and you asked. I will ask you what I would have asked them. What should I do?", "ch": [
@@ -160,7 +160,10 @@ static func nodes() -> Dictionary:
 	n["tz_o_told5"] = { "who": "sys", "bg": "the_table", "t": "It goes up the street before you, slowly. When you reach the table, one cup has been turned upside down, and there is a spoon too many. A small machine starts forward to put it right. A long stone hand comes out, and stops it.", "to": "tz_o_told6" }
 	n["tz_o_told6"] = { "who": "tkeeper", "bg": "the_table", "t": "Leave it. I am told that is how it goes.", "to": "tz_end" }
 	n["tz_o_wait"] = { "who": "sys", "bg": "the_heart", "t": "The piece goes into the cradle the way water goes into a channel. The great spiral on the wall lights from the centre outward, slowly, ring by ring.", "to": "tz_o_wait2" }
-	n["tz_o_wait2"] = { "who": "tkeeper", "bg": "the_heart", "t": "...There. A courier, nine days out. Somebody on a moon, humming. Something very large and far away, singing. And further than that... No. Not yet. But I can hear the dark again. It is the right dark. Thank you.", "to": "tz_end" }
+	n["tz_o_wait2"] = { "who": "tkeeper", "bg": "the_heart", "t": "...There. A courier, nine days out. Somebody on a moon, humming. Something very large and far away, singing. And further than that... No. Not yet. But I can hear the dark again. It is the right dark. Thank you.", "to": "tz_o_wait3" }
+	# The piece stays here, and there are still doors out there that open for one.
+	n["tz_o_wait3"] = { "branch": [[preload("res://story_earth.gd").LEND, "tz_o_wait4"], ["", "tz_end"]] }
+	n["tz_o_wait4"] = { "who": "sys", "bg": "the_heart", "set": ["tz_cutting"], "t": "One of the small ones comes across the floor, and holds something up to you. It's a leaf of dark glass, thumb-sized, and warm. 'You have doors of ours still in front of you,' says the tall one. 'A garden is not less for one cutting.'", "to": "tz_end" }
 	n["tz_o_rest"] = { "who": "tkeeper", "t": "Is that a request?", "ch": [
 		{ "t": "Yes. It's a request.", "to": "tz_o_rest2" }] }
 	n["tz_o_rest2"] = { "who": "tkeeper", "t": "Then I know what is done with a request. I learned it late.", "to": "tz_o_rest3" }
@@ -176,7 +179,7 @@ static func nodes() -> Dictionary:
 	n["tz_s_listen2"] = { "who": "tkeeper", "t": "I should like, once, for somebody to sit.", "to": "tz_s_listen3" }
 	n["tz_s_listen3"] = { "who": "sys", "bg": "the_table", "t": "So you sit. The three of you, and Quill hovering, at a table laid for twelve. The small ones pour water. Nobody speaks. It takes an hour. It is the longest meal of your life, and there is nothing on the plates.", "to": "tz_s_listen4" }
 	n["tz_s_listen4"] = { "who": "tkeeper", "t": "Thank you. I find that it was the sitting I was waiting for, and not the ones who sat. I shall decide the rest myself. I had not known that I could.", "to": "tz_end" }
-	n["tz_s_fix"] = { "who": "sys", "bg": "the_heart", "set": ["tz_out=wait", "tz_sefa_fix"], "t": "Sefa has the cradle open before anyone can speak. Minder parts, a lens out of his own kit, whatever was in your pocket. It takes him four hours, and he hums. The wall lights, dimly, halfway.", "to": "tz_s_fix2" }
+	n["tz_s_fix"] = { "who": "sys", "bg": "the_heart", "set": ["tz_out=wait", "tz_sefa_fix"], "t": "Sefa has the cradle open before anyone can speak. Minder parts, a lens out of his own kit, a button off his good coat. It takes him four hours, and he hums. The wall lights, dimly, halfway.", "to": "tz_s_fix2" }
 	n["tz_s_fix2"] = { "who": "tkeeper", "bg": "the_heart", "t": "I can hear the nearer dark. Half as far as before. It is a great deal more than nothing. He did not ask. ...I find I do not mind. That is how it began, you know. Tell him. Gently.", "to": "tz_end" }
 	n["tz_s_book"] = { "who": "sefa2", "set": ["tz_out=left"], "t": "Regulation nine. No request, no mandate. We record, and we withdraw. ...That's what the stone says too, isn't it. Only shorter. I never noticed they were the same rule.", "to": "tz_o_left2" }
 	n["tz_h_done"] = { "who": "sys", "t": "The cradle, under the great garden. It is done, whatever it was.", "to": "" }
