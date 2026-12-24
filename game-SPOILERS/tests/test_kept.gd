@@ -65,6 +65,16 @@ func run() -> void:
 			for a in after:
 				s3[a] = true
 			check(Kept.star_big(s3).begins_with("The star map."), "The star map has something to say")
+	# With all six answered, each trip after that finds something else on it.
+	var s5 := { "worlds": 6 }
+	for w in Kept.BIG:
+		s5[w + "_done"] = true
+	var seen := []
+	for w in ["", "tycho_done", "brink_done", "ember_done"]:
+		if w != "":
+			s5[w] = true
+		check(Kept.star_big(s5) == Kept.star_big(s5) and not seen.has(Kept.star_big(s5)), "The star map doesn't repeat itself")
+		seen.append(Kept.star_big(s5))
 	for n in Kept.SMALL.size() + 1:
 		var s4 := { }
 		for i in n:

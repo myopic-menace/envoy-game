@@ -178,8 +178,9 @@ static func nodes() -> Dictionary:
 	n["vd_ba_tip"] = { "who": "bao", "t": "Sit down. On the ground. Tall things that stand up are hunting; everything in this forest knows that. And don't stare. Look at your hands. Let them look at you. It's only manners.", "to": "" }
 	n["vd_ba_think"] = { "who": "bao", "t": "I think when my husband died, one of them left a flower on that sill. I hadn't told anybody here. I was only quieter. Efua says that isn't data. She's right. I've stopped needing it to be.", "to": "" }
 	n["vd_ba_fruit"] = { "who": "bao", "t": "Take it. But I'll tell you what I told Jonas: feed a thing and you'll learn what it does for food. You won't learn what it does.", "ch": [
-		{ "t": "Take a piece of fruit.", "set": ["vd_fruit"], "to": "" },
+		{ "t": "Take a piece of fruit.", "set": ["vd_fruit"], "to": "vd_ba_took" },
 		{ "t": "Leave the bowl.", "to": "" }] }
+	n["vd_ba_took"] = { "who": "sys", "t": "You choose one that's only a little bruised. Bao turns the bowl round, so that the gap doesn't show, and nods at the forest.", "to": "" }
 	n["vd_ba_done"] = { "branch": [["verdance==cleared", "vd_ba_d_c"], ["", "vd_ba_d_ok"]] }
 	n["vd_ba_d_c"] = { "who": "bao", "t": "I'm still putting it out. Every dusk till they make me stop. I don't know what else to say to them. I only ever had the one word, and it was fruit.", "to": "" }
 	n["vd_ba_d_ok"] = { "who": "bao", "t": "Eat. You look like someone who's signed something. It takes it out of you. There was a knock at the sill last night. I said come in. First time I've said it out loud.", "to": "" }

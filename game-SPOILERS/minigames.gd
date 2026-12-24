@@ -141,7 +141,7 @@ func say(who: String, words: String, now := false) -> void:
 		return
 	said = words
 	said_by = who
-	said_t = 1.7 + words.length() * 0.032
+	said_t = 2.0 + words.length() * 0.048
 	said_gap = said_t + 1.6
 
 # The voice in your helmet: Quill's, or your instructor's if this is only practice.
@@ -1242,10 +1242,10 @@ func _u_debate(d: float) -> void:
 				done = true
 		return
 	var n: int = d_opts[d_round].size()
-	if main._just("down"):
+	if main._rep("down"):
 		d_sel = (d_sel + 1) % n
 		main._sfx("move", -12)
-	if main._just("up"):
+	if main._rep("up"):
 		d_sel = (d_sel + n - 1) % n
 		main._sfx("move", -12)
 	if main._just("ok"):
@@ -1467,10 +1467,10 @@ func _u_translate(d: float) -> void:
 				summary = "Translation: %d of %d solved on the first try." % [q_first, tp.size()]
 				done = true
 		return
-	if main._just("down"):
+	if main._rep("down"):
 		q_sel = (q_sel + 1) % 4
 		main._sfx("move", -12)
-	if main._just("up"):
+	if main._rep("up"):
 		q_sel = (q_sel + 3) % 4
 		main._sfx("move", -12)
 	if main._just("right"):
@@ -1718,10 +1718,10 @@ func _u_tumble(d: float) -> void:
 				_n_say("glad" if _n_over() == 0 else "cross")
 		return
 	var top: int = mini(3, n_left)
-	if main._just("right") or main._just("up"):
+	if main._rep("right") or main._rep("up"):
 		n_take = n_take % top + 1
 		main._sfx("move", -12)
-	if main._just("left") or main._just("down"):
+	if main._rep("left") or main._rep("down"):
 		n_take = (n_take + top - 2) % top + 1
 		main._sfx("move", -12)
 	if main._just("ok"):

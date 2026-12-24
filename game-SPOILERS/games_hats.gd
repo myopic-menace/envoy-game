@@ -95,10 +95,10 @@ func update(g, d: float) -> void:
 					_next(swap)
 					main._sfx("step_soft", -12)
 		"pick":
-			if main._just("right"):
+			if main._rep("right"):
 				sel = (sel + 1) % spots.size()
 				main._sfx("move", -10)
-			if main._just("left"):
+			if main._rep("left"):
 				sel = (sel + spots.size() - 1) % spots.size()
 				main._sfx("move", -10)
 			if main._just("ok") and at > 0.2:

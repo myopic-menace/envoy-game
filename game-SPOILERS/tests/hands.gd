@@ -606,6 +606,11 @@ func turn() -> String:
 			await press("back")
 		St.MINI:
 			await activity()
+		St.CODEX:
+			# "Read it." opens Quill's log, and B is the way back.
+			await f(20)
+			await press("back")
+			ok(st != St.CODEX, "B leaves the Codex")
 		St.WARP:
 			await f()
 		St.PLAY:

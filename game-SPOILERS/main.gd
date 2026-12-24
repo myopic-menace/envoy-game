@@ -362,7 +362,33 @@ func _suit_sheet() -> String:
 func _make_player() -> void:
 	ptex = Art.player_set(Color(SUITS[clampi(int(look["suit"]), 0, SUITS.size() - 1)][1]), Color(VISORS[look["visor"]][1]), Color(PACKS[look["pack"]][1]))
 
+# Nothing of one save goes along into the next: no news, no half-heard remark, no page left open.
+func _leave_behind() -> void:
+	toasts = toasts.filter(func(t): return str(t[0]).begins_with("Recovered") or str(t[0]).begins_with("Restored"))
+	aside = ""
+	aside_who = { }
+	aside_gap = 0.0
+	banner_t = 0.0
+	asked_now = { }
+	dnode = { }
+	dnode_id = ""
+	dterm_id = ""
+	talk_src = ""
+	serving = ""
+	serving_for = ""
+	end_world = ""
+	music_at = { }
+	hud_nw = -1
+	for page in ["tab_i", "j_sel", "cx_page", "log_scroll", "jr_tab", "jr_scroll", "jr_key", "gal_i", "gal_tab", "map_exit_i", "travel_i", "photo_cap"]:
+		set(page, 0)
+	jr_folded = []
+	cx_key = ""
+	cx_cache = { }
+	map_exits_tab = false
+	_evening_off()
+
 func _new_state() -> void:
+	_leave_behind()
 	S = { "j": [], "m": { }, "bg": TRACKS[look["track"]][0], "chapter": 1, "name": pname }
 	dlog = []
 	shown_loc = ""
@@ -940,6 +966,7 @@ func _load() -> bool:
 		toasts.append(["Recovered your save after an interrupted replacement", 6.0])
 	elif source["path"] == SAVE_PATH + ".bak":
 		toasts.append(["Restored from the backup save", 6.0])
+	_leave_behind()
 	S = d["S"]
 	S.merge({"j": [], "m": {}})
 	Story.Den.remember(S)
@@ -2348,7 +2375,25 @@ func _u_aside(d: float) -> void:
 	if said != "":
 		aside = said
 		aside_t = 0.0
-		aside_len = 2.6 + said.length() * 0.06
+		aside_len = 3.0 + said.length() * 0.075
+		# It's in the conversation log too, for anyone who was looking the other way.
+		dlog.append([_aside_name(), said])
+
+func _aside_name() -> String:
+	if aside_who.is_empty():
+		return "Quill"
+	var id := str(aside_who["e"].get("node", ""))
+	for step in 6: # through the turnings to the first thing that they'd say
+		var n: Dictionary = nodes.get(id, { })
+		if n.has("branch"):
+			id = str(n["branch"][-1][1])
+		elif str(n.get("who", "sys")) == "sys" and str(n.get("to", "")) != "":
+			id = str(n["to"])
+		elif n.has("who") and str(n["who"]) != "sys":
+			return str(Story.WHO.get(n["who"], ["Somebody"])[0])
+		else:
+			break
+	return "Somebody"
 
 # People have things to say to one another, too, and to themselves, as you go by.
 const OVERHEAR := 95.0
@@ -6249,7 +6294,7 @@ func _u_gallery() -> void:
 	if gal_view:
 		if _just("ok") or _just("back"):
 			gal_view = false
-		var dv := int(_just("right")) - int(_just("left"))
+		var dv := int(_rep("right")) - int(_rep("left"))
 		if dv != 0:
 			for k in n:
 				gal_i = (gal_i + dv + n) % n
@@ -7309,7 +7354,7 @@ func _u_create() -> void:
 		create_row = (create_row + n - 1) % n
 		_sfx("move", -12)
 	var key: String = rows[create_row]
-	var dx := (1 if _just("right") else 0) - (1 if _just("left") else 0)
+	var dx := (1 if _rep("right") else 0) - (1 if _rep("left") else 0)
 	if dx != 0:
 		if key == "look":
 			_switch_hero()

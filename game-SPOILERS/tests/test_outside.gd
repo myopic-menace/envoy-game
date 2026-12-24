@@ -48,6 +48,18 @@ func _t() -> void:
 	_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	ppos = Vector2.ZERO
 	ok(_load() and ppos.distance_to(there) < 1.0, "closing the window on the pause menu saves first")
+	# One save's news, remarks and open pages don't come along into another.
+	toasts = [["From the other save", 5.0]]
+	aside = "Hm?"
+	banner_t = 2.0
+	log_scroll = 7
+	jr_tab = 1
+	cx_page = 3
+	gal_i = 5
+	evening = ["dive+"]
+	asked_now = { "x": 1 }
+	ok(_load() and toasts.is_empty() and aside == "" and banner_t <= 0.0, "no news from the save you left")
+	ok(log_scroll + jr_tab + cx_page + gal_i == 0 and evening.is_empty() and asked_now.is_empty(), "and every page is back at its start")
 	# Nothing that can't be written fails without a word.
 	toasts.clear()
 	var set_file := ProjectSettings.globalize_path("user://envoy_settings.json")

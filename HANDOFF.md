@@ -15,8 +15,9 @@ Template:
 
 ## 2026-12-24 · Claude (things on the way, 1.27.0)
 - Changed: `story_way.gd` holds short optional events between places: 14 that can happen and 11 that follow from them. The effect `tally:way` in `main.gd` draws one now and then (`pick`), and `weave` ties them back to where the player was going. New save keys only (`wy_*`, `wa_*`, `wq_*`). A test that needs travel to be plain sets `way_plain = true`.
+- Polish: `_leave_behind` in `main.gd` clears whatever belonged to the last save (called by `_load` and `_new_state`); overheard remarks go into `dlog`; `_rep` instead of `_just` wherever a direction moves a selection.
 - Tests: 41 suites. New: `test_way`.
-- Next: a second new chapter, then how the game feels.
+- Next: polish before anything new. Everett asked for the games he has to be as polished as they can be.
 - Questions for Everett: none.
 
 ## 2026-12-24 · Claude (a new place, 1.26.0)
