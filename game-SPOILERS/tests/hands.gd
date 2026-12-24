@@ -337,51 +337,17 @@ func converse(want := -1) -> void:
 	await press("ok")
 
 # ---- activities ------------------------------------------------------------
-func fly() -> void:
-	# towards the ring, round the rocks, slowing down in time
-	var m = mini
-	var to: Vector2 = m.target - m.pos
-	var want: Vector2 = to.normalized() * minf(95.0, to.length() * 0.9)
-	for r in m.rocks:
-		var ahead: Vector2 = r[0] + r[2] * 0.6 - m.pos
-		var room: float = ahead.length() - r[1] - 11.0
-		if room < 46.0 and ahead.dot(to) > -10.0:
-			var side: Vector2 = ahead.normalized().orthogonal()
-			if side.dot(to) < 0.0:
-				side = -side
-			want = (want.normalized() * 0.5 + side * 1.0 - ahead.normalized() * (46.0 - room) / 30.0).normalized() * 60.0
-	if to.length() < 14.0:
-		stick(Vector2.ZERO)
-		hold_ok(true)
-		return
-	hold_ok(false)
-	var push: Vector2 = want - m.vel
-	stick(push.normalized() if push.length() > 6.0 else Vector2.ZERO)
+# Steering and timing: small_player.gd looks, and these are the hands.
+var player = preload("res://tests/small_player.gd").new()
 
-func float_about() -> void:
-	var m = mini
-	if m.rep_i >= 0:
-		stick(Vector2.ZERO)
-		hold_back(false)
-		var w: float = 0.24 - 0.05 * m.fixed.count(true)
-		if absf(m._needle() - m.rep_zone) < w * 0.25:
-			await press("ok")
-		return
-	var goal: Vector2 = m.W_LOCK
-	var which := -1
-	for i in 3:
-		if not m.fixed[i]:
-			goal = m.W_PANELS[i]
-			which = i
-			break
-	var to: Vector2 = goal - m.pos
-	if which >= 0 and to.length() < 18.0 and m.vel.length() < 34.0:
-		stick(Vector2.ZERO)
-		await press("ok")
-		return
-	var want: Vector2 = to.normalized() * clampf(to.length() * 0.6, 16.0, 46.0)
-	var push: Vector2 = want - m.vel
-	stick(push.normalized() if push.length() > 9.0 else Vector2.ZERO)
+func hands_steer() -> void:
+	var w: Array = player.want(mini)
+	stick(w[0])
+	if w[3] != "":
+		await press(w[3])
+	else:
+		hold_ok(w[1])
+		hold_back(w[2])
 
 var mini_t := 0
 
@@ -398,15 +364,8 @@ func activity() -> void:
 	if shots != "" and frames - mini_t > 150:
 		await shoot("play-" + m.kind)
 	match m.kind:
-		"pilot", "land", "skiff", "shoals":
-			fly()
-			await f()
-		"walk", "dive":
-			await float_about()
-			await f()
-		"cook":
-			if m.c_wait <= 0.0 and absf(m._c_needle() - m.c_zone) < m._c_width() * 0.2:
-				await press("ok")
+		"pilot", "land", "skiff", "shoals", "walk", "dive", "cook":
+			await hands_steer()
 			await f()
 		"debate", "gdebate", "fdebate":
 			if m.d_reply != "":

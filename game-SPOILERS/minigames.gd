@@ -2,6 +2,11 @@ extends RefCounted
 
 
 
+const Story = preload("res://story.gd")
+const Cook = preload("res://games_cook.gd")
+const Race = preload("res://games_race.gd")
+const Fix = preload("res://games_fix.gd")
+
 var main
 var kind := ""
 var t := 0.0
@@ -24,22 +29,22 @@ const C_BAD := Color("efa8c8")
 const C_AMB := Color("ffd27a")
 
 const INTRO := {
-	"pilot": ["Flight: docking", "Bring the ship to rest inside each docking ring.\n\n{steer}: thrust. There is no air, so you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Hitting rock costs time."],
-	"walk": ["Spacewalk: hull repair", "Three hull panels are damaged. Repair each, then return to the airlock.\n\n{steer}: thruster puffs (uses propellant).\nHold {brake}: brake (uses more).\n{A} at a panel: start the repair, then press {A} when the needle is in the green.\n\nSmall puffs. Let yourself drift."],
+	"pilot": ["Flight: docking", "Bring the ship to rest inside each docking ring.\n\n{steer}: thrust. There is no air, so you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Hitting rock costs time. Somebody has dropped their parcels: pick one up, and it's two seconds back."],
+	"walk": ["Spacewalk: hull repair", "Three hull panels are damaged, each in its own way. Repair them, then return to the airlock.\n\n{steer}: thruster puffs (uses propellant).\nHold {brake}: brake (uses more).\n{A} at a panel: start the repair.\n\nSmall puffs. Let yourself drift. If you see a spare canister going past, it's ours."],
 	"debate": ["Debate practice", "The motion: 'A guest must always finish what is on their plate.'\nInstructor Odile argues for. You argue against.\n\nEach turn, pick the reply that answers what she actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
-	"land": ["Mountain approach", "Kiran's courier, your hands. Bring her to rest inside each marker ring on the way up the valley.\n\n{steer}: thrust. The air is thin: you keep drifting.\nHold {A}: brake.\n\nArrive slowly. Clipping rock costs time."],
-	"song1": ["The dusk song", "Noor has cut the song into phrases and marked the ones she is sure of.\n\nWork out what the new phrase says from the pattern. Three phrases."],
-	"song2": ["The Choir", "It is speaking slowly, for you. Noor writes each phrase as it comes.\n\nWork out what the new phrase says. Three phrases."],
-	"dive": ["The descent", "Three of Quillon's recorders hang on lines in the kelp. Read each one, then return to the bell.\n\n{steer}: suit jets (uses air).\nHold {brake}: brake (uses more).\n{A} at a recorder: take the reading, and press {A} again as the needle crosses the band."],
-	"cook": ["The Great Pot", "Six steps to a stew. For each one, press {A} as the spoon crosses the bright band.\n\nThe band gets narrower. Odo gets louder. Do not look at Odo."],
-	"skiff": ["The Canyon Run", "Bring the skiff to rest inside each gate, three in all. Fastest time wins.\n\n{steer}: lean on the wind. You keep drifting.\nHold {A}: brake.\n\nRocks cost three seconds each. They do not move for anyone."],
-	"tumble": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. {A}: take them."],
-	"tumblep": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nLeft and right: how many. {A}: take them."],
+	"land": ["Mountain approach", "Kiran's courier, your hands. Bring her to rest inside each marker ring on the way up the valley.\n\n{steer}: thrust. The air is thin: you keep drifting, and she pulls left.\nHold {A}: brake.\n\nArrive slowly, and watch the snow for gusts. Clipping rock costs time. Any post you pick up on the way gives you two seconds back."],
+	"song1": ["The dusk song", "Noor has cut the song into phrases and marked the ones she is sure of.\n\nWork out what the new phrase says from the pattern. Three phrases.\n\nLeft and right: hear a mark, and see where else it was sung."],
+	"song2": ["The Choir", "It is speaking slowly, for you. Noor writes each phrase as it comes.\n\nWork out what the new phrase says. Three phrases.\n\nLeft and right: hear a mark, and see where else it was sung."],
+	"dive": ["The descent", "Three of Quillon's recorders hang on lines in the kelp. Read each one, then return to the bell.\n\n{steer}: suit jets (uses air).\nHold {brake}: brake (uses more).\n{A} at a recorder: see to it. Each one needs something different.\n\nThe big bubbles are good air. Swim through them."],
+	"cook": ["The Great Pot", "Six steps to a stew, and each one is a different thing to do. It says what at the top.\n\nIt only takes {A} and {steer}. There's time. A step that goes wrong is still stew.\n\nOdo gets louder. Do not look at Odo."],
+	"skiff": ["The Canyon Run", "Three gates, and the third is the line. First one down wins.\n\n{steer} left and right: steer. You keep drifting.\n{steer} up: lean into it. Down: ease off.\nHold {A}: brake hard.\n\nThe pale streaks are wind: get into them. Go through a gate too fast and you'll be wearing it. The rocks do not move for anyone."],
+	"tumble": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nThere's a trick to it, and Vesh knows it. Watch what he says when he's pleased.\n\nLeft and right: how many. {A}: take them."],
+	"tumblep": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nThere's a trick to it, and Tik has had sixty years to learn it. Listen to the grumbling.\n\nLeft and right: how many. {A}: take them."],
 	"gdebate": ["The Speaking", "The motion: 'The canyon wall is unregistered ground, and may be claimed.'\nFactor Vesh speaks for. You speak against.\n\nAnswer what he actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
-	"lumen": ["The recordings", "Each clip shows a light pattern, and what was happening when it was made. Nobody from Camp Fern is in any of them.\n\nWork out what the new pattern says. Three clips."],
-	"vault": ["The spiral wall", "A few marks, cut deep, repeated in different orders. Beside each group there is a small carved picture. Whoever made this wanted it read.\n\nWork out what each new line says. Three lines."],
-	"push": ["A Push", "The tug is stronger than she looks, and slow to stop. Three legs: out through the ice, in close beside the ship to take the line, and away with her behind you.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
-	"shoals": ["The Shoals", "Ice and rock, all of it drifting. Three legs: out, in close beside the tug, and home with her on the line.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds."],
+	"lumen": ["The recordings", "Each clip shows a light pattern, and what was happening when it was made. Nobody from Camp Fern is in any of them.\n\nWork out what the new pattern says. Three clips.\n\nLeft and right: pick out one sign, and see where else it was made."],
+	"vault": ["The spiral wall", "A few marks, cut deep, repeated in different orders. Beside each group there is a small carved picture. Whoever made this wanted it read.\n\nWork out what each new line says. Three lines.\n\nLeft and right: put a finger on a mark, and see where else it was cut."],
+	"push": ["A Push", "The tug is stronger than she looks, and slow to stop. Three legs: out through the ice, in close beside the ship to take the line, and away with her behind you.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds. What's on the line swings, so turn early."],
+	"shoals": ["The Shoals", "Ice and rock, all of it drifting. Three legs: out, in close beside the tug, and home with her on the line.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds. She'll swing on the line, so turn early. The blue flares are worth two seconds back."],
 	"fdebate": ["The Floor", "The question: what becomes of the Outreach Service.\nDelegate Voss and Delegate Tanaka will each put two questions.\n\nAnswer what they actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
 	"waltz": ["The Weekend Waltz", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. They land on the beat, so you can go by ear or by eye.\n\nIf you miss one, somebody will cover for you. Nobody will mention it."],
 	"march": ["The Weekend March", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. They land on the beat, so you can go by ear or by eye.\n\nMostly you're on the first and third. In the middle you're on the second and fourth. It's a march; people will be walking on it."],
@@ -50,7 +55,7 @@ const INTRO := {
 	"radio": ["Sol's radio", "There's Earth in there somewhere. Find three things in the fuzz.\n\n{steer} left and right: tune.\n{steer} up and down: turn the aerial.\n\nWhen the picture on the little screen goes steady, you're there. Hold it still until Sol's sure. You can go by ear or by eye."],
 	"tray": ["The tray", "Make six things into two heaps. She'll take the heap that she'd rather have, and you keep the other. It's at its best when neither of you can choose.\n\nLeft and right: touch a thing. Up and down: put it on the blue cloth, or on the gold.\n{A}: offer the heaps.\n\nThe hearts are how much YOU'D like each thing. She isn't allowed to tell you how much she would. But look at her tea."],
 	"shoals_mags": ["The Shoals, for no reason", "Nobody's in trouble. Mags has put the Marigold out there, with the cat aboard, to give you something to go round. Three legs: out, in close beside the tug, and home.\n\n{steer}: thrust. You keep drifting.\nHold {A}: brake.\n\nCome to rest inside each ring. Collisions cost three seconds, and Mags will have seen."],
-	"translate": ["Translation", "You'll see a few sentences in an unknown script with their meanings, then a new sentence.\n\nWork out what it says from the pattern. Four puzzles, getting harder."],
+	"translate": ["Translation", "You'll see a few sentences in an unknown script with their meanings, then a new sentence.\n\nWork out what it says from the pattern. Four puzzles, getting harder.\n\nLeft and right: pick out a mark, and see where else it appears."],
 }
 
 func start(k: String, m) -> void:
@@ -65,6 +70,10 @@ func start(k: String, m) -> void:
 	summary = ""
 	phase = "intro"
 	struggle = 0
+	said_t = 0.0
+	said_gap = 0.0
+	bits = []
+	flash = 0.0
 	call("_s_" + k)
 
 func update(d: float) -> bool:
@@ -80,6 +89,7 @@ func update(d: float) -> bool:
 	if done:
 		return true
 	play_t += d
+	_u_said(d)
 	if play_t > 150.0:
 		struggle = maxi(struggle, 3)
 	if _can_skip() and main._just("hint"):
@@ -89,6 +99,70 @@ func update(d: float) -> bool:
 	if done and points < 0:
 		points = result
 	return done
+
+# ---------------------------------------------------------------- somebody's always watching
+# A line from whoever is there, with their face beside it. One at a time, unless it can't wait.
+var said := ""
+var said_by := ""
+var said_t := 0.0
+var said_gap := 0.0
+var bits := [] # sparks, crumbs, confetti: [where, how fast, how long, how long to begin with, colour]
+
+func say(who: String, words: String, now := false) -> void:
+	if said_t > 0.0 and not now or said_gap > 0.0 and not now or words == said and said_t > 0.0:
+		return
+	said = words
+	said_by = who
+	said_t = 1.7 + words.length() * 0.032
+	said_gap = said_t + 1.6
+
+# The voice in your helmet: Quill's, or your instructor's if this is only practice.
+func ear(quill: String, odile: String, now := false) -> void:
+	if main.sim_mode:
+		say("odile", odile, now)
+	else:
+		say("quill", quill, now)
+
+func burst(at: Vector2, col: Color, n: int) -> void:
+	if main.fx_off:
+		return
+	for i in n:
+		if bits.size() < 60:
+			var life := randf_range(0.35, 0.8)
+			bits.append([at, Vector2.from_angle(randf() * TAU) * randf_range(25.0, 110.0), life, life, col.lightened(randf() * 0.3)])
+
+func _u_said(d: float) -> void:
+	said_t = maxf(0.0, said_t - d)
+	said_gap = maxf(0.0, said_gap - d)
+	for b in bits:
+		b[1] = b[1] * exp(-d * 1.5) + Vector2(0, 60.0 * d)
+		b[0] += b[1] * d
+		b[2] -= d
+	bits = bits.filter(func(b): return b[2] > 0.0)
+
+func _d_bits(c: CanvasItem) -> void:
+	for b in bits:
+		c.draw_circle(b[0], 1.2 + 1.8 * b[2] / b[3], Color(b[4], b[2] / b[3]), true, -1.0, true)
+
+# At the foot of the screen, or at the top if something is happening down there.
+func _d_said(c: CanvasItem, high := false) -> void:
+	if said_t <= 0.0:
+		return
+	var sz := 13 if main._c("tsize") == 0 else 15
+	var one: float = main.font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	var w := minf(one + 2.0, 470.0)
+	var tall := 34.0 if one <= 470.0 else 44.0
+	var r := Rect2(320.0 - (w + 58.0) / 2.0, 30.0 if high else 368.0 - tall, w + 58.0, tall)
+	main._hud_pill(c, r)
+	var f: String = Story.WHO[said_by][1]
+	if f != "":
+		c.draw_texture_rect(main._face(f), Rect2(r.position.x + 10, r.get_center().y - 14, 28, 28), false)
+		c.draw_rect(Rect2(r.position.x + 10, r.get_center().y - 14, 28, 28), Color(C_AMB, 0.5), false, 1.0)
+	main._wrap(c, Vector2(r.position.x + 46, r.position.y + (22.0 if tall < 40.0 else 18.0)), 474.0, said, sz, C_TEXT)
+
+# The words for the buttons, in a line of instructions.
+func _keys(w: String) -> String:
+	return main._gtxt(w.replace("{steer}", _steer_word()))
 
 func _relaxed() -> bool:
 	return main._c("diff") == 1
@@ -208,15 +282,10 @@ var penalty := 0.0
 var flash := 0.0
 var thrust := Vector2.ZERO
 
-const K_STAGES := [
-	{ "start": Vector2(70, 330), "target": Vector2(300, 110), "rocks": [[170, 230, 26, 0, 0], [250, 300, 20, 0, 0]] },
-	{ "start": Vector2(300, 110), "target": Vector2(560, 300), "rocks": [[400, 150, 30, 0, 0], [450, 270, 22, 0, 0], [520, 180, 18, 0, 16]] },
-	{ "start": Vector2(560, 300), "target": Vector2(110, 90), "rocks": [[430, 200, 28, 0, 0], [300, 250, 24, 0, 0], [220, 130, 26, 0, 0], [340, 110, 16, 14, 0]] },
-]
 const H_STAGES := [
 	{ "start": Vector2(60, 340), "target": Vector2(560, 90), "rocks": [[180, 300, 26, 6, -8], [300, 200, 34, -5, 4], [420, 150, 22, 0, 10], [240, 100, 18, 9, 3], [470, 290, 28, -7, -4]] },
 	{ "start": Vector2(560, 90), "target": Vector2(320, 220), "rocks": [[440, 130, 20, -9, 6], [380, 260, 24, 6, -6], [250, 160, 28, 4, 8], [330, 110, 16, -6, 9]] },
-	{ "start": Vector2(320, 220), "target": Vector2(70, 330), "rocks": [[230, 250, 26, 5, 7], [150, 200, 30, -4, 9], [250, 340, 20, 8, -5], [120, 280, 16, 10, 2], [60, 220, 22, 6, 6]] },
+	{ "start": Vector2(320, 220), "target": Vector2(70, 330), "rocks": [[226, 262, 24, 4, 5], [130, 190, 28, 4, -5], [215, 352, 18, 5, -4], [420, 330, 26, -5, 3]] },
 ]
 # Up a mountain valley: this rock stays where it is.
 const L_STAGES := [
@@ -227,19 +296,31 @@ const L_STAGES := [
 func _pst() -> Array:
 	if kind == "land":
 		return L_STAGES
-	return K_STAGES if kind == "skiff" else (H_STAGES if kind == "shoals" else P_STAGES)
+	return H_STAGES if kind == "shoals" else P_STAGES
 func _s_shoals() -> void:
 	_s_pilot()
 func _u_shoals(d: float) -> void:
 	_u_pilot(d)
 func _d_shoals(c: CanvasItem) -> void:
 	_d_pilot(c)
+# The Canyon Run is in games_race.gd.
+var race = null
+
 func _s_skiff() -> void:
-	_s_pilot()
+	race = Race.new()
 func _u_skiff(d: float) -> void:
-	_u_pilot(d)
+	flash = maxf(0.0, flash - d)
+	race.update(self, d)
 func _d_skiff(c: CanvasItem) -> void:
-	_d_pilot(c)
+	race.draw(self, c)
+	_d_bits(c)
+	_d_said(c, true)
+
+func race_done(won: bool, secs: float, bumps: int, hot: int) -> void:
+	points = maxi(1, 100 - int(secs))
+	result = maxi(25, points) if won else 5
+	summary = "The Canyon Run: %d seconds. %s%s" % [int(secs), "You were first." if won else "Tully was first.", " You had words with %s." % ("one rock" if bumps == 1 else "%d rocks" % bumps) if bumps > 0 else (" You wore a gate." if hot > 0 else " And not a scratch.")]
+	done = true
 
 func _s_land() -> void:
 	_s_pilot()
@@ -250,10 +331,60 @@ func _u_land(d: float) -> void:
 func _d_land(c: CanvasItem) -> void:
 	_d_pilot(c)
 
+# Who is in the other seat, and what they have to say about it.
+const CREW := {
+	"odile": { "hit": ["That was a rock, cadet. It's on the chart.", "Again. You're looking at the rock. Look at the ring.", "In the field, that would be a letter to somebody's family."],
+		"in": ["Better. Now with something in the way.", "Good. Now with everything in the way."], "near": ["Close. I didn't say stop."], "find": ["You stopped for the post. ...I'd have stopped for the post."] },
+	"quill": { "hit": ["I felt that, Ambassador. So did the crockery.", "Dented. I'll add it to the list. It's a long list.", "That one was larger than it looked. So was the noise."],
+		"in": ["Very neat. I had my eyes shut.", "Beautifully done. Next one, and there's more in the way."], "near": ["I should like to keep that antenna, if it's all the same."], "find": ["Somebody's parcel! It says 'Do not drop'."] },
+	"kiran": { "hit": ["HEY. She's NEW. ...She's newish.", "That's coming out of somebody's pay, and I don't pay you!", "The mountain was THERE. It's always been there!"],
+		"in": ["Huh. All right. Up we go.", "Okay, now it gets narrow. Breathe. No, that was me."], "near": ["I could've licked that rock!"], "find": ["That's MY post! I wondered where that went!"], "gust": ["Gust! From the %s!", "Here it comes, off the %s!"] },
+	"tumm": { "hit": ["Other left! OTHER left!", "Ice! That's ice! Ice is slow and you still FOUND it!", "It's all right! I can fix that! I can fix nearly all of that!"],
+		"in": ["That's it! Now in close, gently, gently!", "Line's on! She'll swing! Turn early, turn EARLY!"], "near": ["Under! Under! ...You went over. Over's good too!"], "find": ["A flare! That's one of ours! Two seconds!"], "tug": ["Mind the Marigold! She's behind you! She's BESIDE you!", "She's all right! She bounces!"] },
+	"wynn": { "hit": ["HA! That one's got my paint on it from LAST time!", "You found another! They should put you on the chart!", "Right through the middle! Of the rock!"],
+		"in": ["Grandmother stops for a rest. Lovely. Come on.", "Got her. Now home, and don't you dare be careful."], "near": ["THAT'S the way! Closer!"], "find": ["Ooh, a flare. Finders keepers."], "tug": ["There goes the Marigold! Hello, Marigold!", "The cat's going to write to you about that."] },
+	"gerald": { "hit": ["We have struck something! I believe it was foreign!", "Not to worry! That's what the front is for!", "Magnificent says 'ow'. She says it's a formality."],
+		"in": ["Splendid! Alongside, if you please. As one would a dowager.", "She has the line! We are towing! Lunch is counting! He's reached four!"], "near": ["I do believe that I closed my eyes. How novel."], "find": ["A flare! We shall hand it in."], "tug": ["Our apologies, Captain! It's a very wide road!", "She's swinging! I've never been so proud!"] },
+}
+var finds := [] # parcels and flares: [where, whether it's still there]
+var bonus := 0.0
+var gust_t := 4.0
+var gust := 0.0
+var gust_way := 1.0
+var tug := Vector2.ZERO
+var tugv := Vector2.ZERO
+var tug_t := 0.0
+var near_t := 0.0
+var hits := 0
+var hurt := 0.0 # one knock at a time
+const ROPE := 46.0
+
+func _crew() -> String:
+	if kind == "land":
+		return "kiran"
+	if main.sim_mode:
+		return "odile"
+	if kind == "shoals" and main.mini_next != "den":
+		return { "reach": "gerald", "r_mags": "wynn" }.get(str(main.S.get("loc", "")), "tumm")
+	return "quill"
+
+func _crew_say(what: String, n: int, now := false) -> void:
+	var who := _crew()
+	if not CREW[who].has(what):
+		who = "quill"
+	var l: Array = CREW[who].get(what, ["She's swinging, Ambassador. Rather a lot."])
+	say(who, l[n % l.size()], now)
+
+func _towing() -> bool:
+	return kind == "shoals" and stage == 2
+
 func _s_pilot() -> void:
 	stage = 0
 	clock = 0.0
 	penalty = 0.0
+	bonus = 0.0
+	hits = 0
+	hurt = 0.0
 	_p_load()
 
 func _p_load() -> void:
@@ -265,10 +396,84 @@ func _p_load() -> void:
 	for r in s["rocks"]:
 		rocks.append([Vector2(r[0], r[1]), float(r[2]) * (0.85 if _relaxed() else 1.0), Vector2(r[3], r[4]) * (0.6 if _relaxed() else 1.0)])
 	hold = 0.0
+	gust = 0.0
+	gust_t = 3.0
+	tug = pos + Vector2(26, -24)
+	tugv = Vector2.ZERO
+	finds = []
+	var way := target - pos
+	for i in 3:
+		var p: Vector2 = pos + way * (0.22 + i * 0.26) + way.normalized().orthogonal() * [78.0, -74.0, 66.0][(i + stage) % 3]
+		p = p.clamp(Vector2(40, 60), Vector2(600, 345))
+		for r in s["rocks"]:
+			var off: Vector2 = p - Vector2(r[0], r[1])
+			if off.length() < float(r[2]) + 20.0:
+				p = Vector2(r[0], r[1]) + (off.normalized() if off.length() > 1.0 else Vector2.UP) * (float(r[2]) + 20.0)
+		finds.append([p, true])
+
+# Thin air, on the way up the valley: she pulls left, and now and then the wind has a go.
+func _wind(d: float) -> void:
+	var soft := 0.5 if _relaxed() else 1.0
+	vel.x -= 6.0 * soft * d
+	gust_t -= d
+	if gust_t <= 0.0:
+		if gust == 0.0:
+			gust = 2.4
+			gust_way = -1.0 if randf() < 0.5 else 1.0
+			_say_gust()
+		gust = maxf(0.0, gust - d)
+		if gust < 1.5:
+			vel.x += gust_way * 62.0 * soft * sin(gust / 1.5 * PI) * d
+		if gust <= 0.0:
+			gust_t = randf_range(3.0, 5.5)
+
+func _say_gust() -> void:
+	var l: Array = CREW["kiran"]["gust"]
+	say("kiran", str(l[int(clock) % l.size()]) % ("left" if gust_way > 0.0 else "right"), true)
+	main._sfx("far_steam", -14)
+
+# She's as heavy as you are, and she's only tied on by the front.
+func _tow(d: float) -> void:
+	tugv *= 1.0 - (0.25 if not Input.is_action_pressed("ok") else 1.4) * d
+	tug += tugv * d
+	tug_t = maxf(0.0, tug_t - d)
+	var line := tug - pos
+	if line.length() > ROPE:
+		var n := line.normalized()
+		var out := (tugv - vel).dot(n)
+		if out > 0.0:
+			vel += n * out * 0.24
+			tugv -= n * out * 0.76
+		tug -= n * (line.length() - ROPE) * 0.9
+		pos += n * (line.length() - ROPE) * 0.1
+	for r in rocks:
+		var off: Vector2 = tug - r[0]
+		if off.length() < r[1] + 12.0:
+			tug = r[0] + off.normalized() * (r[1] + 13.0)
+			tugv = off.normalized() * 48.0
+			if tug_t <= 0.0:
+				tug_t = 1.5
+				penalty += 0.5 if _relaxed() else 1.0
+				burst(tug, Color("bfe6ff"), 8)
+				main._sfx("clatter", -10)
+				_crew_say("tug", int(clock))
 
 func _u_pilot(d: float) -> void:
 	thrust = Input.get_vector("left", "right", "up", "down")
 	vel += thrust * 95.0 * d
+	near_t = maxf(0.0, near_t - d)
+	hurt = maxf(0.0, hurt - d)
+	if kind == "land":
+		_wind(d)
+	if _towing():
+		_tow(d)
+	for f in finds:
+		if f[1] and pos.distance_to(f[0]) < 19.0:
+			f[1] = false
+			bonus += 2.0
+			main._sfx("journal", -8)
+			burst(f[0], Color("ffd27a"), 10)
+			_crew_say("find", 0)
 	if Input.is_action_pressed("ok"):
 		vel = vel.move_toward(Vector2.ZERO, 150.0 * d)
 	vel *= (1.0 - 0.1 * d)
@@ -284,35 +489,47 @@ func _u_pilot(d: float) -> void:
 	for r in rocks:
 		r[0] += r[2] * d
 		if r[0].y < 50 or r[0].y > 370:
-			r[2].y *= -1
+			r[2].y = absf(r[2].y) * (1.0 if r[0].y < 50 else -1.0)
 		if r[0].x < 120 or r[0].x > 520:
-			r[2].x *= -1
+			r[2].x = absf(r[2].x) * (1.0 if r[0].x < 120 else -1.0)
 		if pos.distance_to(r[0]) < r[1] + 11.0:
 			vel = (pos - r[0]).normalized() * 75.0
 			pos = r[0] + (pos - r[0]).normalized() * (r[1] + 12.0)
+			if hurt > 0.0:
+				continue
+			hurt = 1.0
 			penalty += 1.5 if _relaxed() else 3.0
 			struggle += 1
 			flash = 0.4 if main._c("flash") == 1 else 0.0
-			main._sfx("back", -6)
+			main._sfx("dart", -4)
+			main._rumble(0.3, 0.3, 0.12)
+			burst(pos, Color("d8c4b0"), 10)
+			hits += 1
+			_crew_say("hit", hits, true)
+		elif near_t <= 0.0 and vel.length() > 62.0 and pos.distance_to(r[0]) < r[1] + 19.0:
+			near_t = 8.0
+			_crew_say("near", 0)
 	if pos.distance_to(target) < 16.0 and vel.length() < 20.0:
 		hold += d
 		if hold > 0.8:
 			main._sfx("mission", -8)
 			stage += 1
 			if stage >= _pst().size():
-				var total := clock + penalty
+				var total := maxf(1.0, clock + penalty - bonus)
 				result = int(total)
-				if kind == "skiff" or kind == "shoals":
+				if kind == "shoals":
 					result = maxi(1, 100 - int(total))
 				var grade := "Excellent" if total < 50 else ("Good" if total < 80 else "Completed")
 				summary = "Flight: %s. %d seconds, including %d seconds of penalties for collisions." % [grade, int(total), int(penalty)]
 				if kind == "shoals":
 					summary = "The Shoals: %d seconds, including %d seconds of ice and rock." % [int(total), int(penalty)]
-				if kind == "skiff":
-					summary = "The Canyon Run: %d seconds, including %d for arguing with rocks." % [int(total), int(penalty)]
+				if bonus > 0.0:
+					summary += " You were given %d back, for %s." % [int(bonus), "the flares" if kind == "shoals" else "the post"]
 				done = true
 			else:
 				_p_load()
+				burst(pos, C_GOOD, 14)
+				_crew_say("in", stage - 1, true)
 	else:
 		hold = 0.0
 
@@ -356,7 +573,6 @@ func _valley(c: CanvasItem) -> void:
 		c.draw_circle(Vector2(fposmod(i * i * 31.7 + i * 83.0 - q * (22.0 + i % 7 * 6.0), 660.0) - 10.0, fposmod(i * i * 17.3 + i * 47.0 + q * (14.0 + i % 5 * 5.0), 380.0) + 24.0), 0.9 + (i % 3) * 0.4, Color(1, 1, 1, 0.75), true, -1.0, true)
 
 func _d_pilot(c: CanvasItem) -> void:
-	var sk: bool = kind == "skiff"
 	var ld: bool = kind == "land"
 	if ld:
 		_valley(c)
@@ -366,38 +582,6 @@ func _d_pilot(c: CanvasItem) -> void:
 			var on := 1.0 if main.fx_off or int(t * 6.0) % 8 == i else 0.45
 			c.draw_circle(target + Vector2.from_angle(i * TAU / 8.0) * 27.0, 3.4, Color("5a4326"), true, -1.0, true)
 			c.draw_circle(target + Vector2.from_angle(i * TAU / 8.0) * 27.0, 2.3, Color("ffc861", on), true, -1.0, true)
-	elif sk:
-		for gx in 3:
-			for gy in 2:
-				c.draw_texture_rect(main._img("ground/canyon_sand.jpg"), Rect2(gx * 256, gy * 256, 256, 256), false, Color(1.0, 0.93, 0.86))
-		# the canyon walls, and the crowd's pennants along the top of them
-		for i in 9:
-			for low in 2:
-				var kw := 84.0 + fposmod(i * 37.0 + low * 19.0 + stage * 23.0, 46.0)
-				var kx := i * 80.0 + (36.0 if low else 0.0) - 10.0
-				var tx: Texture2D = main._img("spr/canyon_rock_%s.png" % ("a" if (i + low) % 2 else "b"))
-				var kh := kw * tx.get_height() / tx.get_width()
-				c.draw_circle(Vector2(kx + 4, 40.0 if low == 0 else 380.0), kw * 0.40, Color(0.32, 0.14, 0.08, 0.14), true, -1.0, true)
-				c.draw_texture_rect(tx, Rect2(kx - kw / 2.0, (60.0 - kh) if low == 0 else 356.0, kw, kh), false, Color(0.92, 0.84, 0.86))
-		for i in 28:
-			var fx := i * 24.0
-			var dip := 6.0 * sin(fposmod(i / 7.0, 1.0) * PI)
-			var fl := 0.0 if main.fx_off else sin(t * 5.0 + i) * 1.6
-			c.draw_line(Vector2(fx - 12, 30.0 + 6.0 * sin(fposmod((i - 0.5) / 7.0, 1.0) * PI)), Vector2(fx + 12, 30.0 + 6.0 * sin(fposmod((i + 0.5) / 7.0, 1.0) * PI)), Color("5a2a1c"), 1.0, true)
-			c.draw_colored_polygon(PackedVector2Array([Vector2(fx - 5, 30.0 + dip), Vector2(fx + 5, 30.0 + dip), Vector2(fx + fl, 42.0 + dip)]), [Color("e2563b"), Color("f2c14e"), Color("3fb5a8"), Color("fff0d8")][i % 4])
-		# blown sand, and the gate with its bunting
-		for i in 10:
-			var sx := fposmod(i * 97.0 + (0.0 if main.fx_off else t * (30.0 + i * 5.0)), 760.0) - 60.0
-			var sy := 40.0 + fposmod(i * 61.0, 340.0)
-			c.draw_line(Vector2(sx, sy), Vector2(sx + 34.0 + i * 3.0, sy + 3.0), Color(1.0, 0.86, 0.62, 0.22), 1.5, true)
-		for side in [-24.0, 24.0]:
-			c.draw_line(target + Vector2(side, 22), target + Vector2(side, -18), Color("7a3a22"), 5.0, true)
-			c.draw_line(target + Vector2(side - 1, 22), target + Vector2(side - 1, -18), Color("e8b26a"), 1.5, true)
-			c.draw_circle(target + Vector2(side, -20), 3.5, Color("f2c14e"), true, -1.0, true)
-		for k in 6:
-			var fx := -20.0 + k * 8.0
-			var fy := -18.0 + 5.0 * sin((k + 0.5) / 6.0 * PI)
-			c.draw_colored_polygon(PackedVector2Array([target + Vector2(fx - 4, fy), target + Vector2(fx + 4, fy), target + Vector2(fx + sin(t * 4.0 + k) * 1.5, fy + 9)]), [Color("e2563b"), Color("f2c14e"), Color("3fb5a8")][k % 3])
 	else:
 		c.draw_texture_rect(main._img("ground/starfield.jpg"), Rect2(0, 0, 640, 400), true)
 		_stars(c, stage + (4 if kind == "shoals" else 1), 60)
@@ -428,43 +612,67 @@ func _d_pilot(c: CanvasItem) -> void:
 			c.draw_circle(r[0] + Vector2(4, 5), r[1], Color(0.08, 0.12, 0.26, 0.35), true, -1.0, true)
 			c.draw_texture_rect(main._img("spr/snow_rock.png" if stage > 0 or ri % 2 else "spr/moon_rock_a.png"), Rect2(r[0].x - lw / 2.0, r[0].y - lw * 0.52, lw, lw * 0.93), false)
 			continue
-		if not sk:
-			var names := ["asteroid_a", "ice_chunk_a", "asteroid_b", "asteroid_c", "ice_chunk_b", "asteroid_d"] if kind == "shoals" else ["asteroid_a", "asteroid_b", "asteroid_c", "asteroid_d"]
-			var rr: float = r[1] * 1.18
-			c.draw_texture_rect(main._img("spr/%s.png" % names[ri % names.size()]), Rect2(r[0].x - rr, r[0].y - rr, rr * 2.0, rr * 2.0), false)
-			continue
-		# round shadow the size of what you would actually hit
-		c.draw_circle(r[0] + Vector2(3, 4), r[1], Color(0.32, 0.14, 0.08, 0.32), true, -1.0, true)
-		var rw: float = r[1] * 2.35
-		c.draw_texture_rect_region(main._img("spr/canyon_rock_a.png"), Rect2(r[0].x - rw / 2.0, r[0].y - rw * 0.36, rw, rw * 0.72), Rect2(0, 93, 240, 127))
+		var names := ["asteroid_a", "ice_chunk_a", "asteroid_b", "asteroid_c", "ice_chunk_b", "asteroid_d"] if kind == "shoals" else ["asteroid_a", "asteroid_b", "asteroid_c", "asteroid_d"]
+		var rr: float = r[1] * 1.18
+		c.draw_texture_rect(main._img("spr/%s.png" % names[ri % names.size()]), Rect2(r[0].x - rr, r[0].y - rr, rr * 2.0, rr * 2.0), false)
+	for f in finds:
+		if f[1]:
+			_find(c, f[0])
+	if ld and gust > 0.0 and not main.fx_off:
+		var blow := clampf((2.4 - gust) * 1.6, 0.0, 1.0) * clampf(gust * 2.0, 0.0, 1.0)
+		for i in 26:
+			var gx := fposmod(i * 71.0 + gust_way * t * (420.0 + i % 5 * 60.0), 760.0) - 60.0
+			var gy := 40.0 + fposmod(i * 47.0, 330.0)
+			c.draw_line(Vector2(gx, gy), Vector2(gx + 34.0 + i % 4 * 9.0, gy + 2.0), Color(1, 1, 1, 0.55 * blow), 1.6, true)
+	if _towing():
+		var slack := clampf(1.0 - pos.distance_to(tug) / ROPE, 0.0, 1.0) * 22.0
+		var rope := PackedVector2Array()
+		for k in 9:
+			rope.append(pos.lerp(tug, k / 8.0) + Vector2(0, sin(k / 8.0 * PI) * slack))
+		c.draw_polyline(rope, Color("e9c66f"), 1.6, true)
+		c.draw_set_transform(tug, 0.0 if main.fx_off else clampf(tugv.x / 160.0, -0.5, 0.5), Vector2.ONE)
+		c.draw_texture_rect(main._img("spr/fly_drifter.png"), Rect2(-20, -15, 40, 30), false, Color(1, 0.7, 0.7) if tug_t > 1.2 else Color.WHITE)
+		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if thrust.length() > 0.2:
 		for i in 3:
-			c.draw_circle(pos - thrust.normalized() * (14.0 + i * 5.0) + Vector2(randf() - 0.5, randf() - 0.5) * 3.0, 3.0 - i * 0.8, Color(1.0, 0.86, 0.62, 0.7 - i * 0.2) if sk else Color(0.6, 0.95, 1.0, 0.7 - i * 0.2), true, -1.0, true)
-	var tex: Texture2D = main._img("spr/sand_skiff.png" if sk else ("spr/fly_courier.png" if ld else "spr/fly_wren.png"))
-	if ld or sk:
-		var far := 16.0 if ld else 5.0
-		c.draw_texture_rect(tex, Rect2(pos.x - 13 + far, pos.y - 18 + far, 26, 34), false, Color(0.05, 0.08, 0.2, 0.35) if ld else Color(0.30, 0.10, 0.06, 0.4))
-	if sk and not main.fx_off:
-		# the dust it leaves behind it
-		for i in 9:
-			var u := fposmod(t * 1.4 + i / 9.0, 1.0)
-			var back := -vel * u * 0.55
-			c.draw_circle(pos + back + Vector2(sin(i * 2.3) * 7.0 * u, 12.0 + cos(i * 1.7) * 5.0 * u), 2.0 + u * 8.0, Color(1.0, 0.82, 0.58, 0.26 * (1.0 - u) * clampf(vel.length() / 60.0, 0.0, 1.0)), true, -1.0, true)
+			c.draw_circle(pos - thrust.normalized() * (14.0 + i * 5.0) + Vector2(randf() - 0.5, randf() - 0.5) * 3.0, 3.0 - i * 0.8, Color(0.6, 0.95, 1.0, 0.7 - i * 0.2), true, -1.0, true)
+	var tex: Texture2D = main._img("spr/fly_courier.png" if ld else "spr/fly_wren.png")
+	if ld:
+		c.draw_texture_rect(tex, Rect2(pos.x + 3, pos.y - 2, 26, 34), false, Color(0.05, 0.08, 0.2, 0.35))
 	# she leans the way she's going
 	c.draw_set_transform(pos, 0.0 if main.fx_off else clampf(vel.x / 120.0, -1.0, 1.0) * 0.32, Vector2.ONE)
-	c.draw_texture_rect(tex, Rect2(-13, -20, 26, 35) if sk else Rect2(-15, -17, 30, 33), false, Color(1, 0.6, 0.6) if flash > 0 else Color.WHITE)
+	c.draw_texture_rect(tex, Rect2(-15, -17, 30, 33), false, Color(1, 0.6, 0.6) if flash > 0 else Color.WHITE)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var sp := vel.length()
-	_hud(c, ("Gate %d of %d      Speed %d" if sk else ("Marker %d of %d      Speed %d" if ld else "Dock %d of %d      Speed %d")) % [stage + 1, _pst().size(), int(sp)], "Time %d  (+%d)" % [int(clock), int(penalty)])
+	_hud(c, ("Marker %d of %d      Speed %d" if ld else ("Ring %d of %d      Speed %d" if kind == "shoals" else "Dock %d of %d      Speed %d")) % [stage + 1, _pst().size(), int(sp)], "Time %d  (%s%d)" % [int(clock), "+" if penalty >= bonus else "-", absi(int(penalty - bonus))])
 	c.draw_rect(Rect2(250, 8, 60, 8), Color(1, 1, 1, 0.15))
 	c.draw_rect(Rect2(250, 8, clampf(sp / 120.0, 0, 1) * 60, 8), C_GOOD if sp < 20 else (C_AQUA if sp < 60 else C_BAD))
 	if main._c("cb") == 1:
 		main._txt(c, Vector2(316, 17), "slow enough" if sp < 20 else ("fast" if sp >= 60 else ""), 11, C_TEXT)
 	var x := 380.0
-	if ld or sk:
+	if ld:
 		c.draw_rect(Rect2(0, 372, 640, 28), Color(0.07, 0.10, 0.18, 0.78))
 	x += main._btn(c, Vector2(x, 386), "A", "Brake")
-	main._txt(c, Vector2(x, 391), _steer_word() + (": lean" if sk else ": thrust"), 13, C_TEXT if ld or sk else C_DIM)
+	main._txt(c, Vector2(x, 391), _steer_word() + ": thrust", 13, C_TEXT)
+	_d_bits(c)
+	_d_said(c, pos.y > 210.0 and target.y > 110.0)
+
+# Something that somebody would like back: a parcel, tied with string, or a blue flare.
+func _find(c: CanvasItem, p: Vector2) -> void:
+	var bob := 0.0 if main.fx_off else sin(t * 2.0 + p.x) * 2.5
+	p.y += bob
+	if kind == "shoals":
+		c.draw_circle(p, 13.0 + bob, Color(0.35, 0.75, 1.0, 0.16), true, -1.0, true)
+		c.draw_circle(p, 7.0, Color(0.45, 0.82, 1.0, 0.45), true, -1.0, true)
+		c.draw_circle(p, 3.2, Color("eafaff"), true, -1.0, true)
+		return
+	c.draw_circle(p, 13.0, Color(1.0, 0.85, 0.5, 0.16), true, -1.0, true)
+	c.draw_set_transform(p, 0.25 + bob * 0.05, Vector2.ONE)
+	c.draw_rect(Rect2(-7.5, -6, 15, 12), Color("8a5f38"))
+	c.draw_rect(Rect2(-6.5, -5, 13, 10), Color("d2a36a"))
+	c.draw_line(Vector2(0, -6), Vector2(0, 6), Color("fff0d8"), 1.4, true)
+	c.draw_line(Vector2(-7, 0), Vector2(7, 0), Color("fff0d8"), 1.4, true)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 # The side of the ship: one long rounded hull, lit from the upper left.
@@ -529,10 +737,10 @@ const W_LOCK := Vector2(320, 318)
 var prop := 100.0
 var fixed := [false, false, false]
 var rep_i := -1
-var rep_hits := 0
-var rep_zone := 0.5
+var fix = null # the job in hand, from games_fix.gd
+var cans := [] # spare canisters, or good air: [where, which way]
+var can_t := 0.0
 var tows := 0
-var rep_msg := 0.0
 
 func _s_walk() -> void:
 	pos = W_LOCK + Vector2(0, -20)
@@ -542,30 +750,52 @@ func _s_walk() -> void:
 	rep_i = -1
 	tows = 0
 	clock = 0.0
+	fix = null
+	cans = []
+	can_t = 3.0
 
-func _needle() -> float:
-	return pingpong(t * (0.9 + 0.25 * rep_hits) * (0.75 if _relaxed() else 1.0), 1.0)
+# Something useful, going past. There's always another.
+func _can(d: float) -> void:
+	can_t -= d
+	if can_t <= 0.0 and cans.size() < 2:
+		can_t = randf_range(5.0, 8.0)
+		if kind == "dive":
+			cans.append([Vector2(randf_range(70, 570), 410), Vector2(0, -26)])
+		else:
+			var left := randf() < 0.5
+			cans.append([Vector2(8 if left else 632, randf_range(70, 270)), Vector2(24 if left else -24, randf_range(-5, 5))])
+	for q in cans:
+		q[0] += q[1] * d
+		if kind == "dive":
+			q[0].x += sin(t * 1.6 + q[0].y * 0.02) * 12.0 * d
+		if rep_i < 0 and pos.distance_to(q[0]) < 24.0:
+			q[0] = Vector2(-999, 0)
+			prop = minf(100.0, prop + 12.0)
+			main._sfx("journal", -8)
+			burst(pos, C_AQUA, 10)
+			if kind == "dive":
+				say("quillon", ["Oh, well swum! That's a lungful of the good stuff!", "It breathes out, you know. Very, very slowly."][tows % 2])
+			else:
+				ear(["Ah. That's the canister I lost in the spring.", "And that's the one that I said I hadn't lost."][fixed.count(true) % 2], "Spare canister. Somebody was careless. It was me; I put it there.")
+	cans = cans.filter(func(q): return q[0].x > -30.0 and q[0].x < 670.0 and q[0].y > 20.0 and q[0].y < 430.0)
 
 func _u_walk(d: float) -> void:
 	clock += d
-	rep_msg = maxf(0.0, rep_msg - d)
+	_can(d)
 	if rep_i >= 0:
 		vel = Vector2.ZERO
-		if main._just("ok"):
-			var w := (0.24 - 0.05 * fixed.count(true)) * (1.5 if _relaxed() else 1.0)
-			if absf(_needle() - rep_zone) < w / 2.0:
-				rep_hits += 1
-				main._sfx("ok", -6)
-				rep_zone = randf_range(0.2, 0.8)
-				if rep_hits >= 2:
-					fixed[rep_i] = true
-					rep_i = -1
-					main._sfx("mission", -8)
+		if fix.update(self, d):
+			fixed[rep_i] = true
+			burst(Fix.MID, C_GOOD, 18)
+			main._sfx("mission", -8)
+			var n: int = fixed.count(true)
+			if kind == "dive":
+				say("quillon", ["That one's from the spring! It was humming, in the spring!", "Listen to that! No, don't. You'll be there all day. I was.", "All three! Home, please, before I cry on the radio."][n - 1], true)
+			elif main.sim_mode:
+				say("odile", ["Adequate. That is a compliment.", "Good. You read the panel before you touched it.", "All three. Now come in. People forget to come in."][n - 1], true)
 			else:
-				main._sfx("back", -6)
-				struggle += 1
-				rep_msg = 0.6
-				rep_zone = randf_range(0.2, 0.8)
+				say("quill", ["That's holding. I've stopped holding it from in here.", "Two. She's stopped whistling. I'd rather got used to it.", "That's all of them. Do come in, Ambassador. There's tea."][n - 1], true)
+			rep_i = -1
 		return
 	thrust = Input.get_vector("left", "right", "up", "down")
 	if prop > 0.0:
@@ -591,11 +821,14 @@ func _u_walk(d: float) -> void:
 		tows += 1
 		struggle += 2
 		main._sfx("door", -8)
+		if kind == "dive":
+			say("quillon", "I've got you. Back to the bell. Breathe. There's no prize for it.", true)
+		else:
+			ear("I have the line, Ambassador. In you come. We'll say no more about it.", "Empty. I'm pulling you in, cadet. Half a tank, and think about it this time.", true)
 	for i in 3:
 		if not fixed[i] and pos.distance_to(W_PANELS[i]) < 24.0 and vel.length() < 38.0 and main._just("ok"):
 			rep_i = i
-			rep_hits = 0
-			rep_zone = randf_range(0.25, 0.75)
+			fix = Fix.new(kind, i)
 			main._sfx("scan", -8)
 	if fixed.count(true) == 3 and pos.distance_to(W_LOCK) < 26.0 and vel.length() < 45.0:
 		result = int(prop)
@@ -667,14 +900,20 @@ func _d_walk(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(250, 8, clampf(prop / 100.0, 0, 1) * 80, 8), C_GOOD if prop > 30 else C_BAD)
 	if main._c("cb") == 1 and prop <= 30:
 		main._txt(c, Vector2(336, 17), "LOW", 11, C_TEXT)
+	for q in cans:
+		if dv:
+			for k in 3:
+				c.draw_circle(q[0] + Vector2([0, 12, -11][k], [0, 9, 11][k]), [11.0, 6.0, 5.0][k], Color(0.7, 0.95, 1.0, 0.22), true, -1.0, true)
+				c.draw_arc(q[0] + Vector2([0, 12, -11][k], [0, 9, 11][k]), [11.0, 6.0, 5.0][k], 0, TAU, 24, Color(0.85, 0.98, 1.0, 0.85), 1.3, true)
+		else:
+			c.draw_circle(q[0], 15.0, Color(0.6, 0.9, 1.0, 0.18), true, -1.0, true)
+			c.draw_set_transform(q[0], t * 0.9, Vector2.ONE)
+			main._box(c, Rect2(-5, -10, 10, 19), Color("2f7f9a"), 4)
+			c.draw_rect(Rect2(-5, -3, 10, 4), Color("fff0d8"))
+			c.draw_rect(Rect2(-2, -13, 4, 4), Color("d8b877"))
+			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if rep_i >= 0:
-		var bar := Rect2(170, 330, 300, 22)
-		main._panel(c, bar.grow(8))
-		c.draw_rect(bar, Color(1, 1, 1, 0.1))
-		var w := (0.24 - 0.05 * fixed.count(true)) * 300.0 * (1.5 if _relaxed() else 1.0)
-		c.draw_rect(Rect2(bar.position.x + rep_zone * 300.0 - w / 2, bar.position.y, w, 22), Color(C_GOOD, 0.75))
-		c.draw_rect(Rect2(bar.position.x + _needle() * 300.0 - 1.5, bar.position.y - 4, 3, 30), C_TEXT)
-		main._ctxt(c, 322, ("Reading %d of 2%s" if dv else "Seal %d of 2%s") % [rep_hits + 1, "   (missed)" if rep_msg > 0 else ""], 12, C_AQUA)
+		fix.draw(self, c)
 	else:
 		var x := 300.0
 		if main.kb_mode:
@@ -685,6 +924,8 @@ func _d_walk(c: CanvasItem) -> void:
 		main._txt(c, Vector2(x, 391), _steer_word() + ": puff thrusters", 13, C_DIM)
 		if fixed.count(true) == 3:
 			main._ctxt(c, 48, "All three read. Back to the bell." if dv else "All panels sealed. Return to the airlock.", 13, C_GOOD)
+	_d_bits(c)
+	_d_said(c, true)
 
 
 
@@ -781,6 +1022,46 @@ var d_last := 0
 
 var d_opts := []
 
+# The people in the room. They stand nearer whoever they're agreeing with, and
+# they walk over when they change their minds.
+const ROOM := {
+	"debate": ["reyes", "citizen_a", "moreau", "peer_woman", "juno", "peer_man", "citizen_c", "ines", "tomas", "citizen_d", "oskar", "citizen_b"],
+	"gdebate": ["jubb_citizen_a", "nim_citizen_a", "jubb_citizen_b", "nim_citizen_b", "nim_child", "jubb_citizen_a", "nim_engineer", "jubb_citizen_b", "nim_citizen_a", "chef", "nim_citizen_b", "racer"],
+	"fdebate": ["citizen_a", "delegate_ruiz", "journalist", "concord_citizen", "citizen_c", "old_ambassador", "citizen_b", "concord_citizen", "clerk_of_assembly", "citizen_d", "juno", "keeper"],
+}
+const ROOM_SAID := {
+	"over": ["%s to your side. One of them brings a chair.", "%s to your side, and pretend to have been there all along.", "%s to your side. Somebody at the back says, 'Hm!'", "%s to your side. It gets crowded. They're pleased about it."],
+	"away": ["Feet shuffle. %s the other way.", "Somebody coughs. %s the other way.", "%s the other way, looking at the floor."],
+	"still": ["Nobody moves, but there's a good deal of nodding.", "A quiet sort of rustle. They liked that you said it.", "Nobody changes sides. Somebody writes it down."],
+}
+var room := [] # each of them: [who, where they are, where they're going]
+var room_said := ""
+
+func _room_place(i: int, mine: bool) -> float:
+	return 352.0 + (i / 2) * 42.0 + (i % 2) * 14.0 if mine else 288.0 - (i / 2) * 42.0 - (i % 2) * 14.0
+
+# How many of the twelve are on your side. It starts even.
+func _room_count() -> int:
+	return clampi(6 + int(round(d_ground * 0.75)), 1, 12)
+
+func _room_sort() -> void:
+	var n := _room_count()
+	var by := range(room.size())
+	by.sort_custom(func(a, b): return room[a][1] > room[b][1])
+	for k in by.size():
+		room[by[k]][2] = _room_place(n - 1 - k, true) if k < n else _room_place(k - n, false)
+
+func _room_moves(was: int) -> void:
+	var n := _room_count() - was
+	var words := ["Nobody comes", "One of them comes", "Two of them come", "Three of them come", "Four of them come"]
+	if n > 0:
+		room_said = str(ROOM_SAID["over"][d_round % 4]) % (words[mini(n, 4)] + " over")
+	elif n < 0:
+		room_said = str(ROOM_SAID["away"][d_round % 3]) % str(words[mini(-n, 4)]).replace("comes", "goes").replace("come", "go")
+	else:
+		room_said = str(ROOM_SAID["still"][d_round % 3])
+	_room_sort()
+
 func _s_debate() -> void:
 	d_opts = []
 	dr = G_ROUNDS if kind == "gdebate" else (F_ROUNDS if kind == "fdebate" else D_ROUNDS)
@@ -793,8 +1074,15 @@ func _s_debate() -> void:
 	d_ground = 0
 	d_cred = 0
 	d_reply = ""
+	room = []
+	for i in 12:
+		var x := _room_place(i / 2, i % 2 == 0)
+		room.append([ROOM[kind][i], x, x])
+	_room_sort()
 
-func _u_debate(_d: float) -> void:
+func _u_debate(d: float) -> void:
+	for p in room:
+		p[1] = p[2] if main.fx_off else move_toward(p[1], p[2], 70.0 * d)
 	if d_reply != "":
 		if main._just("ok"):
 			d_reply = ""
@@ -816,11 +1104,15 @@ func _u_debate(_d: float) -> void:
 		main._sfx("move", -12)
 	if main._just("ok"):
 		var o: Array = d_opts[d_round][d_sel]
+		var was := _room_count()
 		d_ground += o[1]
 		d_cred += o[2]
 		d_last = o[1]
 		d_reply = o[3]
 		main._sfx("ok" if o[1] > 0 or o[2] > 0 else "back", -6)
+		_room_moves(was)
+		if o[1] >= 2:
+			burst(Vector2(470, 300), C_AMB, 16)
 		if not (o[1] > 0 or o[2] > 0):
 			struggle += 1
 
@@ -849,7 +1141,9 @@ func _d_debate(c: CanvasItem) -> void:
 	if d_reply != "":
 		var verdict := "Strong point" if d_last >= 2 else ("Fair point" if d_last == 1 else ("Conceded honestly" if d_last == 0 else "Dodged"))
 		main._ctxt(c, 226, verdict, 15, C_GOOD if d_last > 0 else (C_LAV if d_last == 0 else C_BAD))
-		main._btns(c, 260, [["A", "Continue"]])
+		main._ctxt(c, 248, room_said, 13, C_TEXT)
+		main._btns(c, 272, [["A", "Continue"]])
+		_d_room(c)
 	else:
 		var opts: Array = d_opts[d_round]
 		main._panel(c, Rect2(40, 206, 560, opts.size() * 40 + 12))
@@ -885,6 +1179,9 @@ var q_sel := 0
 var q_tries := 0
 var q_first := 0
 var q_state := ""
+var q_at := 0 # the mark in the question that you're pointing at
+var q_out := [] # answers it isn't
+var q_note := -1.0 # the phrase, played through when you have it
 
 var q_order := [0, 1, 2, 3]
 var tp: Array = T_PUZZLES
@@ -963,6 +1260,26 @@ func _u_dive(d: float) -> void:
 func _d_dive(c: CanvasItem) -> void:
 	_d_walk(c)
 
+# The floor between the two of you, and everyone standing on it.
+func _d_room(c: CanvasItem) -> void:
+	c.draw_rect(Rect2(0, 340, 640, 60), Color(0.05, 0.06, 0.13, 0.72))
+	c.draw_line(Vector2(0, 340), Vector2(640, 340), Color("d8b877"), 1.5, true)
+	c.draw_dashed_line(Vector2(320, 342), Vector2(320, 398), Color(C_AMB, 0.7), 1.5, 5.0)
+	for side in 2:
+		var i := 0
+		for p in room:
+			var walking: bool = absf(p[2] - p[1]) > 1.0
+			var right: bool = p[1] > 320.0
+			var front := i % 2 == 1
+			i += 1
+			if front != (side == 1):
+				continue
+			var tall := 62.0 if not str(p[0]).begins_with("nim") else 46.0
+			var hop := 0.0 if walking or main.fx_off or not right or d_last < 1 else absf(sin(t * 7.0 + p[1])) * 3.0
+			j_at = t
+			_j_fig(c, p[0], Vector2(p[1], 382.0 + side * 9.0 - hop), (2 if p[2] > p[1] else 1) if walking else 0, walking, tall)
+	_d_bits(c)
+
 func _s_translate() -> void:
 	tp = S1_PUZZLES if kind == "song1" else (S2_PUZZLES if kind == "song2" else (L_PUZZLES if kind == "lumen" else (V_PUZZLES if kind == "vault" else T_PUZZLES)))
 	q_order.shuffle()
@@ -971,14 +1288,33 @@ func _s_translate() -> void:
 	q_tries = 0
 	q_first = 0
 	q_state = ""
+	q_at = 0
+	q_out = []
+	q_note = -1.0
 
-func _u_translate(_d: float) -> void:
+# Every mark has a note of its own, the same wherever it turns up.
+func _q_sing(id: int) -> void:
+	main._pitched("crystal", [0, 2, 4, 7, 9, 12, 14, 16, 5, 11][(id * 3 + id / 10) % 10], -11.0)
+
+func _u_translate(d: float) -> void:
+	var line: Array = tp[q_i]["q"]
+	if q_note >= 0.0:
+		var was := int(q_note)
+		q_note += d * 3.4
+		if int(q_note) != was:
+			if int(q_note) < line.size():
+				_q_sing(int(line[int(q_note)]))
+			else:
+				q_note = -1.0
 	if q_state == "right":
 		if main._just("ok"):
 			q_i += 1
 			q_sel = 0
 			q_tries = 0
 			q_state = ""
+			q_at = 0
+			q_out = []
+			q_note = -1.0
 			q_order.shuffle()
 			if q_i >= tp.size():
 				result = q_first
@@ -991,16 +1327,26 @@ func _u_translate(_d: float) -> void:
 	if main._just("up"):
 		q_sel = (q_sel + 3) % 4
 		main._sfx("move", -12)
+	if main._just("right"):
+		q_at = (q_at + 1) % line.size()
+		_q_sing(int(line[q_at]))
+	if main._just("left"):
+		q_at = (q_at + line.size() - 1) % line.size()
+		_q_sing(int(line[q_at]))
 	if main._just("ok"):
 		if q_order[q_sel] == int(tp[q_i]["a"]):
 			if q_tries == 0:
 				q_first += 1
 			q_state = "right"
-			main._sfx("mission", -8)
+			q_note = 0.0
+			_q_sing(int(line[0]))
+			burst(Vector2(320, 200), C_LAV, 14)
 		else:
 			q_tries += 1
 			struggle += 1
 			q_state = "wrong"
+			if not q_out.has(q_order[q_sel]):
+				q_out.append(q_order[q_sel])
 			main._sfx("back", -6)
 
 func _glyph(c: CanvasItem, id: int, p: Vector2, s: float, col: Color) -> void:
@@ -1019,9 +1365,11 @@ func _glyph(c: CanvasItem, id: int, p: Vector2, s: float, col: Color) -> void:
 			c.draw_circle(p + a, 2.2, col, true, -1.0, true)
 			c.draw_line(p + a, p + Vector2(a.x, b.y), col, 2.0, true)
 
-func _sentence(c: CanvasItem, ids: Array, p: Vector2, s: float, col: Color) -> float:
+func _sentence(c: CanvasItem, ids: Array, p: Vector2, s: float, col: Color, lit := -1) -> float:
 	var x := p.x
 	for id in ids:
+		if int(id) == lit:
+			main._box(c, Rect2(x - 3, p.y - 3, s + 6, s + 6), Color(C_AMB, 0.26), 5)
 		_glyph(c, int(id), Vector2(x, p.y), s, col)
 		x += s + 8.0
 	return x
@@ -1037,69 +1385,60 @@ func _d_translate(c: CanvasItem) -> void:
 	var mx := 250.0
 	for ex in pz["ex"]:
 		mx = minf(mx, 584.0 - main.font.get_string_size(str(ex[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, tz).x)
+	var here := q_at
+	if q_state == "right":
+		here = int(q_note)
+	var mark: int = int(pz["q"][here]) if here >= 0 and here < pz["q"].size() else -1
 	for ex in pz["ex"]:
-		_sentence(c, ex[0], Vector2(58, y), 22.0, C_AQUA)
+		_sentence(c, ex[0], Vector2(58, y), 22.0, C_AQUA, mark)
 		main._txt(c, Vector2(mx, y + 17), ex[1], tz, C_TEXT)
 		y += 34.0
 	y += 22.0
 	main._txt(c, Vector2(58, y + 20), "What does this say?", 13, C_DIM)
-	_sentence(c, pz["q"], Vector2(maxf(mx, 200.0), y), 28.0, C_LAV)
+	var qx := maxf(mx, 200.0)
+	if mark >= 0:
+		main._box(c, Rect2(qx + here * 36.0 - 4, y - 4, 36, 36), Color(C_AMB, 0.26), 6)
+	_sentence(c, pz["q"], Vector2(qx, y), 28.0, C_LAV)
+	if q_state != "right":
+		main._txt(c, Vector2(maxf(qx + pz["q"].size() * 36.0 + 14.0, 470.0), y + 20), "<  >  Where else?", 13, C_DIM)
 	y += 44.0
 	main._panel(c, Rect2(40, y, 560, 4 * 26 + 12))
 	for i in 4:
 		var oy := y + 6 + i * 26
 		if i == q_sel:
 			main._box(c, Rect2(44, oy, 552, 26), Color(C_AQUA, 0.16))
-		main._txt(c, Vector2(60, oy + 18), pz["opts"][q_order[i]], tz, C_TEXT if i == q_sel else C_DIM)
+		main._txt(c, Vector2(60, oy + 18), pz["opts"][q_order[i]], tz, Color(C_DIM, 0.55) if q_out.has(q_order[i]) else (C_TEXT if i == q_sel else C_DIM))
+		if q_out.has(q_order[i]):
+			var long: float = main.font.get_string_size(pz["opts"][q_order[i]], HORIZONTAL_ALIGNMENT_LEFT, -1, tz).x
+			c.draw_line(Vector2(58, oy + 13), Vector2(62 + long, oy + 13), Color(C_BAD, 0.6), 1.4, true)
 	y += 4 * 26 + 22
 	if q_state == "wrong":
-		main._ctxt(c, y + 8, "Not that one. Look at the examples again.", 13, C_BAD)
+		main._ctxt(c, y + 8, ["Not that one. Left and right will show you where each mark has been before.", "Not that either. Start with the first mark. Who, or what, does it always go with?", "That leaves one. You'd have got there. You HAVE got there."][clampi(q_out.size() - 1, 0, 2)], 13, C_BAD)
 	elif q_state == "right":
-		main._wrap(c, Vector2(60, y + 6), 520, "Correct. " + pz["why"], 13, C_GOOD)
+		main._wrap(c, Vector2(60, y + 6), 520, ("Yes. " if q_tries == 0 else "That's it. ") + pz["why"], 13, C_GOOD)
 		main._btns(c, 388, [["A", "Next"]])
+	_d_bits(c)
 
 
 
-const C_STEPS := ["Chop the canyon-root", "Sear. Do not rush it", "Stir", "Skim", "Taste it", "Salt. Last"]
-const C_ODO := ["Odo is chopping with four knives. Do not look at Odo.", "Odo's pan is singing. Yours is thinking about it.", "Odo is weeping into a ladle.", "Odo has apologised to a turnip.", "Odo has not tasted his. He never does.", "Odo salted ten minutes ago. He is looking at you with dread."]
-var c_step := 0
+# ---------------------------------------------------------------- The Great Pot
+# The six steps are in games_cook.gd.
 var c_hits := 0
-var c_zone := 0.5
-var c_wait := 0.0
-var c_last := false
-
-func _c_needle() -> float:
-	return pingpong(t * (0.85 + 0.16 * c_step) * (0.8 if _relaxed() else 1.0), 1.0)
-
-func _c_width() -> float:
-	return (0.27 - 0.026 * c_step) * (1.4 if _relaxed() else 1.0)
+var cook = null
 
 func _s_cook() -> void:
-	c_step = 0
 	c_hits = 0
-	c_zone = randf_range(0.25, 0.75)
-	c_wait = 0.0
+	cook = Cook.new()
+	cook.begin(self)
 
 func _u_cook(d: float) -> void:
-	if c_wait > 0.0:
-		c_wait -= d
-		if c_wait <= 0.0:
-			c_step += 1
-			c_zone = randf_range(0.2, 0.8)
-			if c_step >= C_STEPS.size():
-				result = c_hits
-				var grade := "A stew to be proud of" if c_hits >= 5 else ("A respectable stew" if c_hits >= 3 else "Technically a stew")
-				summary = "The Great Pot: %s. %d of %d steps done well." % [grade, c_hits, C_STEPS.size()]
-				done = true
-		return
-	if main._just("ok"):
-		c_last = absf(_c_needle() - c_zone) < _c_width() / 2.0
-		if c_last:
-			c_hits += 1
-		else:
-			struggle += 1
-		main._sfx("mission" if c_last else "back", -8)
-		c_wait = 0.8
+	cook.update(self, d)
+
+func cook_done() -> void:
+	result = c_hits
+	var grade := "A stew to be proud of" if c_hits >= 5 else ("A respectable stew" if c_hits >= 3 else "Technically a stew")
+	summary = "The Great Pot: %s. %d of %d steps done well." % [grade, c_hits, Cook.STEPS.size()]
+	done = true
 
 # One canvas point per hundredth of a pot. Pictures were made with their point
 # of use (the middle of the food, the tip of the tool) at a known place.
@@ -1115,60 +1454,9 @@ func _steam(c: CanvasItem, at: Vector2, n: int, col: Color) -> void:
 		c.draw_circle(at + Vector2(sin(u * 5.0 + i * 2.1) * 12.0 + (i % 5 - 2) * 26.0, -u * 90.0), 7.0 + u * 17.0, Color(col, 0.13 * sin(u * PI)), true, -1.0, true)
 
 func _d_cook(c: CanvasItem) -> void:
-	main._scene(c, "the_cook_off", 0.45)
-	var st: int = mini(c_step, C_STEPS.size() - 1)
-	# the bench
-	c.draw_texture_rect_region(main._img("ground/deck_planks.jpg"), Rect2(0, 236, 640, 164), Rect2(0, 0, 768, 197), Color(0.72, 0.60, 0.56))
-	c.draw_rect(Rect2(0, 236, 640, 3), Color("e8b26a"))
-	for k in 6:
-		c.draw_rect(Rect2(0, 239 + k * 3, 640, 3), Color(0.10, 0.05, 0.08, 0.30 - k * 0.05))
-	var at := Vector2(320, 262)
-	for k in 4:
-		c.draw_set_transform(Vector2(320, 318 if st > 1 else 290), 0.0, Vector2(1.0, 0.42))
-		c.draw_circle(Vector2.ZERO, 126.0 - k * 9.0, Color(0.06, 0.03, 0.06, 0.13), true, -1.0, true)
-		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var mv: float = _c_needle()
-	var still: bool = c_wait > 0.0
-	var q := 0.0 if still else t
-	_cput(c, ["cook_board", "cook_pan", "cook_stir", "cook_skim", "cook_taste", "cook_taste"][st], at + (Vector2(sin(q * 5.0) * 2.5, 0) if st == 1 and not main.fx_off else Vector2.ZERO), 3.5, 2.9, -0.077)
-	match st:
-		0:
-			var up := 0.0 if still else absf(sin(q * 7.0)) * 26.0
-			_cput(c, "cook_knife", at + Vector2(-4, -8.0 - up), 2.4, 1.6, -0.354)
-		1:
-			_steam(c, at + Vector2(0, -10), 12, Color("fff0dc"))
-			for i in 9:
-				var u := fposmod(q * 1.7 + i * 0.37, 1.0)
-				c.draw_circle(at + Vector2((i - 4) * 17.0 + u * (i - 4) * 5.0, -4.0 - sin(u * PI) * (16.0 + i % 3 * 9.0)), 1.5, Color(1.0, 0.86, 0.5, 1.0 - u), true, -1.0, true)
-		2:
-			_steam(c, at + Vector2(0, -20), 10, Color.WHITE)
-			_cput(c, "cook_spoon", at + Vector2(cos(q * 2.6) * 46.0, sin(q * 2.6) * 24.0 + 10.0), 1.7, 2.6, -0.354, cos(q * 2.6) * 0.10)
-		3:
-			_steam(c, at + Vector2(0, -20), 8, Color.WHITE)
-			_cput(c, "cook_skimmer", at + Vector2(-50.0 + mv * 100.0, 14), 1.7, 2.6, -0.354)
-		4:
-			_steam(c, at + Vector2(0, -20), 8, Color.WHITE)
-			_cput(c, "cook_ladle", at + Vector2(6, 6.0 - (34.0 if still else mv * 34.0)), 1.7, 2.6, -0.354)
-		5:
-			_steam(c, at + Vector2(0, -20), 8, Color.WHITE)
-			for i in 16:
-				var u := fposmod(q * 1.5 + i * 0.29, 1.0)
-				c.draw_circle(at + Vector2(-4.0 + (i % 8) * 4.0 - u * 8.0, -66.0 + u * 64.0), 1.0, Color(1, 1, 1, 0.9), true, -1.0, true)
-			_cput(c, "cook_salt", at + Vector2(32, -84), 1.2, 1.0, -0.354, -0.75 + sin(q * 9.0) * 0.08)
-	_hud(c, "Step %d of %d" % [st + 1, C_STEPS.size()], "Done well: %d" % c_hits)
-	main._panel(c, Rect2(150, 34, 340, 92))
-	main._ctxt(c, 58, C_STEPS[st], 20, C_AQUA)
-	var bar := Rect2(170, 70, 300, 20)
-	c.draw_rect(bar, Color(1, 1, 1, 0.1))
-	var w := _c_width() * 300.0
-	c.draw_rect(Rect2(bar.position.x + c_zone * 300.0 - w / 2, bar.position.y, w, 20), Color(C_GOOD, 0.75))
-	if still:
-		main._ctxt(c, 113, "Good." if c_last else "Hm.", 16, C_GOOD if c_last else C_BAD)
-	else:
-		c.draw_rect(Rect2(bar.position.x + mv * 300.0 - 1.5, bar.position.y - 4, 3, 28), C_TEXT)
-		main._btn(c, Vector2(300, 108), "A", "Now")
-	c.draw_rect(Rect2(0, 374, 640, 26), Color(0.07, 0.06, 0.14, 0.82))
-	main._ctxt(c, 391, C_ODO[st], 13, C_TEXT)
+	cook.draw(self, c)
+	_d_bits(c)
+	_d_said(c)
 
 
 var n_left := 21
@@ -1176,6 +1464,45 @@ var n_take := 1
 var n_turn := 0
 var n_wait := 0.0
 var n_log := ""
+var n_piles := [0, 0] # yours, and theirs
+var n_fly := [] # stones on their way to a pile: [from, whose, how far along]
+# What they let slip. If it's your turn and the count is good for you, they know it.
+const TELLS := {
+	"tumble": {
+		"glad": ["I find that I'm enjoying this.", "Take your time. It won't help, but take it.", "A pleasant evening. Don't you think?", "Do go on. I'm in no hurry whatever."],
+		"cross": ["...I ought to have counted that.", "It's warm in here. Is it warm in here?", "You needn't look at it quite so closely.", "Hm. Was that three? I'd meant two."],
+		"caught": ["...Oh. Oh, that IS annoying.", "I see. You've been counting. In fours.", "I taught that to somebody once. I regret it."],
+	},
+	"tumblep": {
+		"glad": ["I have played this for sixty years. No reason. Carry on.", "Good. Yes. Lovely move. For me.", "My knees don't hurt at all just now. Funny, that.", "Oh, take whichever you like, dear."],
+		"cross": ["...Somebody moved my stones. It was me.", "Let's say that I was distracted by a bird.", "Don't count. It's rude to count.", "Hm! No, no. I meant to do that. Don't look at it."],
+		"caught": ["Who's been TEACHING you?", "Fours! It's always fours! Sixty years, and it's still fours!", "I'm old. You might at least have pretended."],
+	},
+}
+
+func _n_say(what: String) -> void:
+	var l: Array = TELLS[kind][what]
+	say(_n_who(), l[(n_left + n_piles[1]) % l.size()], true)
+
+func _n_who() -> String:
+	return "vesh" if kind == "tumble" else "tik"
+
+# Where stone number i sits on the slab.
+func _n_at(i: int) -> Vector2:
+	var row := 0
+	while i >= 6 - row:
+		i -= 6 - row
+		row += 1
+	return Vector2(320.0 + (i - (5 - row) / 2.0) * 34.0, 92.0 + row * 31.0)
+
+func _n_pile(whose: int, k: int) -> Vector2:
+	return Vector2((566.0 if whose == 0 else 74.0) + (k % 3 - 1) * 25.0 + (k / 3 % 2) * 5.0, 268.0 - (k / 3) * 17.0)
+
+func _n_takes(whose: int, k: int) -> void:
+	for i in k:
+		n_fly.append([_n_at(n_left - 1 - i), whose, -0.15 * i, n_piles[whose]])
+		n_piles[whose] += 1
+	n_left -= k
 
 func _s_tumble() -> void:
 	n_left = 21
@@ -1183,6 +1510,8 @@ func _s_tumble() -> void:
 	n_turn = 0
 	n_wait = 0.0
 	n_log = "Your move."
+	n_piles = [0, 0]
+	n_fly = []
 
 func _s_tumblep() -> void:
 	_s_tumble()
@@ -1203,6 +1532,11 @@ func _n_end(won: bool) -> void:
 	n_wait = 1.4
 
 func _u_tumble(d: float) -> void:
+	for f in n_fly:
+		var was: float = f[2]
+		f[2] = 1.0 if main.fx_off else minf(1.0, f[2] + d * 2.6)
+		if was < 1.0 and f[2] >= 1.0:
+			main._sfx("clatter", -20)
 	if n_turn == 2:
 		n_wait -= d
 		if n_wait <= 0.0:
@@ -1212,11 +1546,12 @@ func _u_tumble(d: float) -> void:
 		n_wait -= d
 		if n_wait <= 0.0:
 			var k: int = n_left % 4
-			if _relaxed() and randf() < 0.4:
+			# they know the trick, but they do like to talk, and it's early yet
+			if randf() < (0.4 if _relaxed() else 0.3) and (_relaxed() or n_left > 7):
 				k = 0
 			if k == 0:
 				k = 1 + randi() % mini(3, n_left)
-			n_left -= k
+			_n_takes(1, k)
 			n_log = "%s takes %d." % [_n_name(), k]
 			main._sfx("move", -8)
 			if n_left <= 0:
@@ -1224,6 +1559,7 @@ func _u_tumble(d: float) -> void:
 			else:
 				n_turn = 0
 				n_take = mini(n_take, n_left)
+				_n_say("glad" if n_left % 4 == 0 else "cross")
 		return
 	var top: int = mini(3, n_left)
 	if main._just("right") or main._just("up"):
@@ -1233,14 +1569,16 @@ func _u_tumble(d: float) -> void:
 		n_take = (n_take + top - 2) % top + 1
 		main._sfx("move", -12)
 	if main._just("ok"):
-		n_left -= n_take
+		_n_takes(0, n_take)
 		n_log = "You take %d." % n_take
 		main._sfx("ok", -8)
 		if n_left <= 0:
 			_n_end(true)
 		else:
 			n_turn = 1
-			n_wait = 1.0
+			n_wait = 1.5
+			if n_left % 4 == 0 and n_left <= 12:
+				_n_say("caught")
 
 func _d_tumble(c: CanvasItem) -> void:
 	main._scene(c, "the_board", 0.7)
@@ -1273,6 +1611,19 @@ func _d_tumble(c: CanvasItem) -> void:
 				c.draw_circle(p, 12.0, Color(0, 0, 0, 0.22), true, -1.0, true)
 				c.draw_arc(p, 12.0, 0.3, 2.8, 16, Color(1, 1, 1, 0.10), 1.0, true)
 			i += 1
+	for side in 2:
+		var px := 566.0 if side == 0 else 74.0
+		main._ctxt(c, 306, "You" if side == 0 else _n_name(), 13, C_DIM, px - 60.0, 120.0)
+		main._box(c, Rect2(px - 46, 206, 92, 82), Color(0.05, 0.06, 0.13, 0.5), 8)
+	c.draw_texture_rect(main._face(str(Story.WHO[_n_who()][1])), Rect2(40, 126, 68, 68), false)
+	c.draw_rect(Rect2(40, 126, 68, 68), Color("e8b26a"), false, 1.5)
+	for f in n_fly:
+		var k: float = smoothstep(0.0, 1.0, clampf(f[2], 0.0, 1.0))
+		var p: Vector2 = f[0].lerp(_n_pile(f[1], f[3]), k) - Vector2(0, sin(k * PI) * 40.0)
+		c.draw_circle(p, 11.0, Color("b5452f").darkened(0.35), true, -1.0, true)
+		c.draw_circle(p + Vector2(-0.8, -1.0), 9.6, Color("b5452f"), true, -1.0, true)
+		c.draw_circle(p + Vector2(-2.4, -3.0), 6.0, Color("b5452f").lightened(0.14), true, -1.0, true)
+	_d_said(c, true)
 	main._ctxt(c, 320, n_log, 16, C_TEXT)
 	if n_turn == 0:
 		main._ctxt(c, 346, "Take:   <  %d  >" % n_take, 16, C_AQUA)
@@ -1295,6 +1646,8 @@ var b_stray := 0
 var b_word := ""
 var b_word_t := 0.0
 var b_ring := 0.0
+var b_run := 0 # how many in a row: each one lights a lamp on the string
+const LAMPS := 12
 
 func musical() -> bool:
 	return kind in ["waltz", "march", "slowair", "hum", "radio"] and phase == "play"
@@ -1308,6 +1661,7 @@ func _s_waltz() -> void:
 	b_word = ""
 	b_word_t = 0.0
 	b_ring = 0.0
+	b_run = 0
 func _s_march() -> void:
 	_s_waltz()
 func _s_slowair() -> void:
@@ -1340,6 +1694,10 @@ func _u_waltz(d: float) -> void:
 				best = i
 		if best >= 0 and gap <= win:
 			b_hit[best] = 2 if gap <= win * 0.45 else 1
+			b_run += 1
+			if b_run % LAMPS == 0:
+				for i in 6:
+					burst(Vector2(214 + i * 35, 376), [C_AMB, C_AQUA, C_BAD][i % 3], 7)
 			b_ring = 1.0
 			_b_say("Right on it" if b_hit[best] == 2 else ("A shade early" if float(at[best]) * spb > clock else "A shade late"))
 			main._rumble(0.0, 0.25, 0.05)
@@ -1348,6 +1706,7 @@ func _u_waltz(d: float) -> void:
 	for i in at.size():
 		if b_hit[i] == 0 and clock > float(at[i]) * spb + win:
 			b_hit[i] = -1
+			b_run = 0
 			struggle = maxi(struggle, int(b_hit.count(-1) / 4))
 			_b_say(["Lunch covers for you", "Doris hums that one", "Derek stirs, and settles", "Gerald nods encouragingly"][i % 4])
 	if clock >= float(BAND[kind][3]) * spb + 1.2:
@@ -1374,6 +1733,18 @@ func _d_waltz(c: CanvasItem) -> void:
 	var beat := clock / spb
 	var bar: int = BAND[kind][1]
 	var pulse := 0.0 if main.fx_off else pow(1.0 - fposmod(beat, 1.0), 3.0)
+	# lamps along the footlights: one comes on for every note you get in a row
+	var full := b_run >= LAMPS
+	for i in LAMPS:
+		var fp := Vector2(214.0 + i * 16.0, 384)
+		var tint: Color = [Color("ffc46b"), Color("7fd8e8"), Color("f59ac0")][i % 3]
+		var on := full or i < b_run
+		if on:
+			c.draw_circle(fp, 9.0 + (2.5 * pulse if full else 0.0), Color(tint, 0.28), true, -1.0, true)
+		c.draw_circle(fp, 5.0, tint if on else Color(tint.darkened(0.65), 0.9), true, -1.0, true)
+		if on:
+			c.draw_circle(fp, 2.4, Color("fffaf0"), true, -1.0, true)
+	_d_bits(c)
 	# lamps along the front of the bandstand, one lit for each beat of the bar
 	for i in bar:
 		var lp := Vector2(320.0 + (i - (bar - 1) / 2.0) * 26.0, 282)

@@ -153,7 +153,7 @@ static func journal() -> Dictionary:
 		"p_quill": { "cat": "People", "world": "Wren", "title": "Quill", "text": "A survey unit, eighty-one years in service. Has flown with four ambassadors before you. Dry. Observant. Has opinions about topiary." },
 		"p_bex": { "cat": "People", "world": "Earth", "title": "Bex", "text": "Flight technician. Has rebuilt the Wren's drive twice and refers to the ship as 'her' and to ambassadors as 'cargo that talks'." },
 		"r_rank": { "cat": "Records", "world": "Earth", "title": "Final rankings", "text": "1. Varga, I.   2. You.   3. Moreau, E.   4. Reyes, C.   ...   7. Adeyemi, T.   9. Pim.   Posted beneath: 'Postings available this year: ONE.'" },
-		"r_asterion": { "cat": "Records", "world": "Asterion", "title": "The Asterion Contact", "text": "Public record. Two hundred years ago the Coalition made its first contact with another people, on Asterion. Humanity gave freely: medicine, power, food. Within forty years Asterion's own institutions had collapsed. The Outreach Service was founded in the years after. One section of the record is sealed." },
+		"r_asterion": { "cat": "Records", "world": "Asterion", "title": "The Asterion Contact", "text": "Public record. Two hundred years ago the Coalition met another people for the first time, on Asterion, and gave them everything it could carry. It did not go well. The Outreach Service was founded in the years after. One section of the record is sealed." },
 		"r_asked": { "cat": "Records", "world": "Asterion", "title": "Asterion: the sealed line", "text": "Told to every ambassador on the day they are sworn, and to no one else: 'In the ninth year, the Asterians asked us to go. We stayed, because we believed we were helping.'" },
 		"r_wall": { "cat": "Records", "world": "Earth", "title": "The Quiet Wall", "text": "A memorial on campus. It carries no human names. It lists the cities of Asterion, in their own script, as they were before we came." },
 		"r_requests": { "cat": "Records", "world": "Wren", "title": "Open requests", "text": "OUM (Lowtide): 'Our water is forgetting how to be water.'\nSEDGE: 'Two cities share one river. Each has asked you to tell the other to stop.'\nGALA: 'We are told we may win if we are taller. Please send someone tall.'\nKILN: 'We do not need help. We need a witness.'\nHALCYON DEEP: 'Something below us is singing. Our children have started singing back.'" },
@@ -498,7 +498,7 @@ static func nodes() -> Dictionary:
 	n["vault_eng"] = { "who": "sys", "set": ["vault_eng", "knows_entry", "m:ines"], "t": "You know this lock. There's a fresh scuff on the override plate, and the status light is amber, not green. It's been opened since its last audit. Recently. By someone who knew what they were doing.", "to": "" }
 	n["e_record"] = { "who": "sys", "set": ["j:r_asterion", "j_ast_seen"], "t": [
 		"The reading-desk copy of the Asterion record, open where the last reader left it.",
-		"'...in the ninth year of contact, Asterian councils raised concerns about the pace of assistance. [SECTION SEALED: VAULT REF. 9-A]'",
+		"'...in the ninth year of contact, [SECTION SEALED: VAULT REF. 9-A]'",
 		"Someone has pressed so hard on the page beside that line that their pencil went through."], "to": "" }
 	n["e_stacks"] = { "who": "sys", "t": "Field reports, two centuries of them. The early ones are thrilled. The middle ones are careful. The recent ones are short.", "to": "" }
 	n["e_stacks2"] = { "who": "sys", "t": "Comparative linguistics. A whole shelf is given to scripts nobody has deciphered, each spine labelled in the same weary hand: 'PROVENANCE UNKNOWN.'", "to": "" }
@@ -527,7 +527,7 @@ static func nodes() -> Dictionary:
 	n["ines_tell"] = { "who": "ines", "t": [
 		"Four minutes. That's all I was in there. I didn't touch the exam files. I'm first without them.",
 		"I went to see the relic. We're taught it's Asterian. It isn't. The carving is older than their whole civilisation. Somebody was there before them, and nobody will say who.",
-		"And there's a sealed line in the record. I had it in my hand. I read it. ...No. I won't tell you what it says. They read it to whoever gets the ship. If that's you, listen to how it's worded."], "to": "ines_choice" }
+		"And I read the sealed line, since I was there. ...No. They tell it to whoever gets the ship. I won't spoil your morning as well as mine."], "to": "ines_choice" }
 	n["ines_choice"] = { "who": "ines", "t": "So. You have my page. One ship, and you're second. I can do arithmetic. What happens now?", "ch": [
 		{ "t": "Tell the Board yourself, before the ceremony. I'll stand next to you.", "to": "ines_self" },
 		{ "t": "I have to report this. The rule protects everyone.", "to": "ines_report" },
@@ -637,7 +637,7 @@ static func nodes() -> Dictionary:
 	n["cer_sworn"] = { "bg": "ceremony", "who": "sys", "set": ["sworn", "md:hall"], "t": "The Hall is on its feet. Somewhere at the back Pim is making a noise like a kettle.", "to": "cer_private" }
 	n["cer_private"] = { "who": "ok", "t": [
 		"Ambassador {name}. A word, while they're busy. Every one of us is told this on the day, and not before.",
-		"You know the history. The first people we ever met: we gave them everything, and in forty years there was nothing left of theirs. We tell it as a story about being too generous. One line of it is sealed.",
+		"You know the history. The first people we ever met, and how badly it went. One line of it is sealed. I'm to read it to you, and then we're to have lunch.",
 		"'In the ninth year, the Asterians asked us to go. We stayed, because we believed we were helping.'",
 		"That's all of it. I shan't make a lesson of it. You've had four years of lessons."], "to": "cer_relic" }
 	n["cer_relic"] = { "who": "ok", "set": ["j:r_asked", "j:a_relic", "has_relic"], "t": [

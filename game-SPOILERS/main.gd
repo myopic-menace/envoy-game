@@ -2931,8 +2931,8 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.20.0"
-const SLOTS := 3
+const VERSION := "1.21.0"
+const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
 const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1, "asides": 1, "rests": 1,
@@ -3635,8 +3635,15 @@ func _copy_slot(a: int, b: int) -> bool:
 func _open_saves(mode: String) -> void:
 	saves_mode = mode
 	_refresh_saves()
-	saves_i = slot
+	# Something new goes in an empty save if there is one, and never starts out pointing at a game.
+	saves_i = _empty_slot() if mode in ["new", "chapter"] else slot
 	st = St.SAVES
+
+func _empty_slot() -> int:
+	for i in SLOTS:
+		if not saves_info[i]["ok"]:
+			return i
+	return slot
 
 func _saves_title() -> String:
 	return { "load": "Load game", "new": "New game: choose a save", "copy": "Copy Save %d to..." % (saves_src + 1), "chapter": "Replay a chapter: choose a save to use",
@@ -3713,6 +3720,7 @@ func _u_saves() -> void:
 			saves_src = i
 			saves_prev = saves_mode
 			saves_mode = "copy"
+			saves_i = _empty_slot()
 			_sfx("ok", -10)
 			return
 		if _just("hint"):
@@ -3788,9 +3796,9 @@ func _u_saves() -> void:
 
 func _d_saves(c: CanvasItem) -> void:
 	_scene(c, "title", 0.6)
-	_ctxt(c, 46, _saves_title(), 22, C_TEXT)
+	_ctxt(c, 29, _saves_title(), 20, C_TEXT)
 	for i in SLOTS:
-		var r := Rect2(70, 62 + i * 98, 500, 88)
+		var r := Rect2(54, 41 + i * 63, 532, 58)
 		var sel := i == saves_i
 		_hit(r, "slot", i)
 		_panel(c, r)
@@ -3798,21 +3806,26 @@ func _d_saves(c: CanvasItem) -> void:
 			_box(c, r, Color(C_AMBER, 0.14), 7)
 			_ring(c, r)
 		var inf: Dictionary = saves_info[i] if i < saves_info.size() else { "ok": false }
-		_txt(c, Vector2(r.position.x + 14, r.position.y + 22), "Save %d" % (i + 1), 13, C_TEAL)
+		var right := r.end.x - 14.0
+		var tag := "Save %d" % (i + 1)
 		if not inf["ok"]:
-			_txt(c, Vector2(r.position.x + 96, r.position.y + 52), "Empty", 18, C_DIM)
+			_txt(c, Vector2(r.position.x + 70, r.position.y + 35), "Empty", 17, C_DIM)
+			_rtxt(c, right, r.position.y + 24, tag, 13, C_TEAL)
 			continue
 		var fc := "ev_f" if (inf["her"] and _has_her()) else "ev"
-		c.draw_texture_rect(_face(fc), Rect2(r.position.x + 14, r.position.y + 28, 52, 52), false)
-		_txt(c, Vector2(r.position.x + 82, r.position.y + 40), "Ambassador " + str(inf["name"]), 18, C_TEXT)
-		_txt(c, Vector2(r.position.x + 82, r.position.y + 60), str(inf["place"]), 14, C_AMBER)
-		_txt(c, Vector2(r.position.x + 82, r.position.y + 78), "Played %s      Last played %s" % [_fmt_time(inf["pt"]), _fmt_when(inf["when"])], 12, C_DIM)
-		if inf["done"]:
-			c.draw_string(font, Vector2(r.position.x + 330, r.position.y + 22), "Story finished", HORIZONTAL_ALIGNMENT_RIGHT, 156, 12, C_TEAL)
+		c.draw_texture_rect(_face(fc), Rect2(r.position.x + 10, r.position.y + 7, 44, 44), false)
+		_txt(c, Vector2(r.position.x + 70, r.position.y + 25), "Ambassador " + str(inf["name"]), 17, C_TEXT)
+		_txt(c, Vector2(r.position.x + 70, r.position.y + 46), str(inf["place"]), 13, C_AMBER)
+		_rtxt(c, right, r.position.y + 24, ("Story finished      " if inf["done"] else "") + tag, 13, C_TEAL)
+		_rtxt(c, right, r.position.y + 46, "%s played, %s" % [_fmt_time(inf["pt"]), _fmt_when(inf["when"])], 12, C_DIM)
 	if saves_mode == "chapter":
-		_ctxt(c, 366, "A replay uses the outfit and field suit saved with that chapter.", 13, C_TEAL)
+		_ctxt(c, 371, "A replay uses the outfit and field suit saved with that chapter.", 12, C_TEAL)
 	var tidy := [["X", "Copy"], ["Y", "Delete"]] if saves_mode == "load" or saves_mode == "new" else []
 	_btns(c, 384, [["A", "Choose"]] + tidy + [["B", "Back"]])
+
+# Text that ends at x.
+func _rtxt(c: CanvasItem, x: float, y: float, words: String, size: int, col: Color) -> void:
+	c.draw_string(font, Vector2(x - 400.0, y), words, HORIZONTAL_ALIGNMENT_RIGHT, 400, size, col)
 
 func _to_title() -> void:
 	menu_i = 0
