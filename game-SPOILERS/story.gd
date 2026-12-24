@@ -5,6 +5,8 @@ extends RefCounted
 
 
 const WHO := {
+	"buoy": ["Lane Control", "", 0.9, "r"], "drone": ["Delivery", "", 1.35, "r"], "host": ["Lines Are Open", "", 1.1, "h"], "caravan": ["A Small Old Ship", "", 1.05, "h"],
+	"tiny": ["A Very Small Voice", "", 1.7, "h"], "wee": ["Somebody Small", "", 1.6, "h"], "keeperl": ["Farthing Light", "", 0.72, "h"],
 	"sys": ["", "", 0.0, ""], "quill": ["Quill", "quill", 1.0, "r"], "pim": ["Pim", "pim", 1.32, "h"],
 	"hale": ["Proctor Hale", "hale", 0.74, "h"], "ok": ["Director Okonkwo", "okonkwo", 0.96, "h"],
 	"lind": ["Assessor Lindqvist", "lindqvist", 1.08, "h"], "ines": ["Ines Varga", "ines", 1.18, "h"],
@@ -69,6 +71,7 @@ const Reach = preload("res://story_reach.gd")
 const Weekend = preload("res://story_weekend.gd")
 const Clinker = preload("res://story_clinker.gd")
 const Harbour = preload("res://story_harbour.gd")
+const Way = preload("res://story_way.gd")
 const Quarter = preload("res://story_quarter.gd")
 const Again = preload("res://story_again.gd")
 const Round = preload("res://story_round.gd")
@@ -801,6 +804,7 @@ static func nodes() -> Dictionary:
 	Supper.weave(n)
 	Quarter.weave(n)
 	Round.weave(n)
+	Way.weave(n, Again.WORLDS + Round.WORLDS + After.WORLDS)
 	Den.weave(n)
 	var hub: Array = n["qs_hub"]["ch"]
 	hub.insert(hub.size() - 1, { "t": "Supper, Quill?", "if": "launched", "to": "sup_hub" })

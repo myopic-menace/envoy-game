@@ -164,6 +164,22 @@ const ENTRIES := [
 		["ck_pet==yes", "They took the Ambassador for my pet, and the Ambassador did a trick. I should have put a stop to it at once. I put a stop to it in four seconds. I have been back over those four seconds many times. I regret none of them."],
 		["ck_pet==no", "They took the Ambassador for my pet, and were told otherwise, and were very nice about it. A parcel has come. It's a bowl. It says 'PUDDLE' on it. I've put it away until I can think of how to bring it up."],
 		["ck_pet==quill", "They took me for the ambassador. The Ambassador looked at me, and said, 'You take this one.' It was a very short job. I'd like it put down somewhere that I had it, and so I have put it down."]]],
+	# ---------------------------------------------------------------- On the way
+	["wy_buoy", "On the way", "wy_buoy2", "Number one in the queue", [
+		["wq_buoy==held", "The Ambassador stayed on hold for a lane that has been shut for three hundred and forty years, and hummed along. I've worked with people who couldn't manage that for a lift."],
+		["wq_buoy==stop", "We told a buoy that its work was over, and I worried about it for some time. I needn't have. There ought to be a word for what it did next. I don't think that it's 'malfunction'."],
+		["", "I have explained soup to a navigational aid. It's not in my list of duties. I've put it in."]]],
+	["wy_bottle", "On the way", "wy_bottle2", "Arthur", [
+		["", "It took a hundred and twenty years, and a good many ships, to tell a man that he'd been right about a tap. I've been over the sums. I make it worth the fuel."]]],
+	["wy_flag", "On the way", "wy_flag2", "A sitting tenant", [
+		["wq_flag==given", "There's a nation on our port landing lamp. The Ambassador gave it to them, without so much as a form, inside a minute. I've seen it done with whole moons and a great deal more shouting."],
+		["wq_flag==rent", "We're landlords. I've told nobody at the Service. One grain of salt a year, and a song. I've got the salt in an envelope, and the date on it."],
+		["", "There's a railway on the galley fern. I'm not to water it at half past eight. I have been asked to open a bridge."]]],
+	["wy_whale", "On the way", "wy_whale2", "Not on any list", [
+		["", "I'm obliged to report anything over a mile long. I wrote out the report, and read it through. Then I thought of all the ships that would come to look; and I've filed it here instead, between the soup and the spoons."]]],
+	["wy_nan", "On the way", "wy_nan2", "The wrong number", [
+		["", "I kept that line open for four hundred light years and eleven nights. It's down in the accounts as 'survey'. If anybody asks me what we surveyed, I shall say that we were finding out how far it was."]]],
+
 	["hb_red", "Harbour Street", "harbour_done & hb_red", "What red is", [
 		["hb_red==warm", "The Doctor had wondered for a lifetime what red was. 'It's warm,' said the Ambassador. I've looked into it, and it's quite wrong, and I shouldn't dream of correcting it. He goes home to that door every night with his hand out."],
 		["hb_red==loud", "The Doctor had wondered for a lifetime what red was. 'It's loud,' said the Ambassador. I've checked that against every red thing we've got aboard. I have to say that I can hear it now."],

@@ -794,6 +794,7 @@ func _cond(c) -> bool:
 			return false
 	return true
 
+var way_plain := false # nothing turns up between places (the tests that count on it)
 func _apply(effects: Array) -> void:
 	for e in effects:
 		var s: String = e
@@ -809,6 +810,11 @@ func _apply(effects: Array) -> void:
 			_music(s.substr(4))
 		elif s == "tally:earth":
 			Story.Earth.tally(S)
+		elif s == "tally:way":
+			if sim_mode or way_plain:
+				S["wy_now"] = "" # a plain journey, the same every time
+			else:
+				Story.Way.pick(S, _cond)
 		elif s == "tally:vote":
 			Story.Earth.vote(S)
 		elif (s.begins_with("md:") or s.begins_with("m:")) and _revisiting():
@@ -3093,7 +3099,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.26.0"
+const VERSION := "1.27.0"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "tz_out"]

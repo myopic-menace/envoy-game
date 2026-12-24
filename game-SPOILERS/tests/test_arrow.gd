@@ -236,6 +236,7 @@ func obj_empty() -> bool:
 
 # A free player pokes at something else in the room instead.
 func wander() -> bool:
+	way_plain = true
 	var can := []
 	for i in actors.size():
 		var e: Dictionary = actors[i]["e"]
