@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (new twists for the small games, for the next release)
+- Changed: `games_again.gd` holds what keeps a second go from being the first one over again. A translation can ask for more than a meaning (`how` on a puzzle: `gap`, `say`, `pick`, `order`; none means reading), Kiran's runs have their own legs and loads (`RUNS`), and Noor's extra walls have their own lines (`WALLS`). Which one it is comes from where the activity goes next (`_again` in `minigames.gd`). `way` on a leg is a current that goes round the rocks. A flight that has been learned starts at its second leg (`first`), is judged as though all three had been flown, and is nobody's record. In a debate somebody on the floor says what the answer did (`ROOM`, one line for each answer, in the order they are written). No new save keys, and every threshold in the story is the same.
+- Tests: 42 suites. `test_small` plays all of it (`twice`). `tests/small_player.gd` can read, so `hands.gd` and the layout walk use it.
+- Next: a release, from the thread that does them. No version or changelog yet.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (no hurry, 1.27.4)
 - Changed: a button pressed over and over no longer answers the screen that comes up in the middle of it (`BREATH`, `_too_soon` and `hush_t` in `main.gd`): a small game's first page, its result, and the page at the end of a chapter. The name of a new place can be skipped with A or B. More lines know what was settled elsewhere; the details are in `game-SPOILERS/`.
 - Tests: 42 suites. `test_control` covers the buttons, `test_first_meeting` the lines.
