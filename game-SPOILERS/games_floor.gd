@@ -181,7 +181,7 @@ func _figure(g, c: CanvasItem, sheet: String, a: Vector2, b: Vector2, k: float, 
 func draw(g, c: CanvasItem) -> void:
 	var main = g.main
 	var still: bool = main.fx_off
-	c.draw_texture_rect(main._img("scene/kiln_arrival.jpg"), Rect2(-20, -60, 720, 450), false, Color(0.42, 0.38, 0.42))
+	c.draw_texture_rect(main._img("scene/kiln_arrival.jpg"), Rect2(-20, -50, 720, 450), false, Color(0.42, 0.38, 0.42))
 	var all := Rect2(AT, Vector2(W, H) * TILE)
 	main._box(c, all.grow(12), Color("120d12"), 8)
 	main._box(c, all.grow(9), Color("4a3a38"), 7)
@@ -222,6 +222,6 @@ func draw(g, c: CanvasItem) -> void:
 	for f in ([mine, hers] if me.y <= pell.y else [hers, mine]):
 		_figure(g, c, f[3], f[1], Vector2(f[0]), f[2], f[4], f[5])
 	g._hud(c, "Chalk: %d of %d" % [got, WANT], "The bell: %d" % maxi(0, int(ceil(long - at))))
-	main._txt(c, Vector2(24, 392), g._steer_word() + ": hop. Off the glowing ones!", 13, Color("f0f4fa"))
+	main._foot(c, g._steer_word() + ": hop. Off the glowing ones!")
 	g._d_bits(c)
 	g._d_said(c, me.y >= 2)

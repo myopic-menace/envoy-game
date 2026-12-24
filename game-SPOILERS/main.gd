@@ -1339,8 +1339,10 @@ func _d_options(c: CanvasItem) -> void:
 		_hit(Rect2(126, y - 19, 388, step - 2.0), "opt", i)
 		if sel:
 			_ebar(c, "opt", Rect2(126, y - 19, 388, step - 2.0), Color(1, 1, 1, 0.08))
-		_txt(c, Vector2(144, y), row[1], 15, C_AMBER if sel else (C_DIM if key.begins_with("@") else C_TEXT))
+		_txt(c, Vector2(144, y), row[1], 15, C_AMBER if sel else C_TEXT)
 		if key.begins_with("@"):
+			if key in ["@binds", "@controls", "@howto"]: # opens a page of its own
+				c.draw_string(font, Vector2(330, y), ">", HORIZONTAL_ALIGNMENT_CENTER, 180, 15, C_AMBER if sel else C_DIM)
 			continue
 		if row[2] is int:
 			var v := _c(key)
@@ -1352,7 +1354,7 @@ func _d_options(c: CanvasItem) -> void:
 			var lab: String = opts[clampi(_c(key), 0, opts.size() - 1)]
 			c.draw_string(font, Vector2(330, y), ("<  %s  >" % lab) if sel else lab, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, C_TEXT if sel else C_DIM)
 	_ctxt(c, 370, str(SET_ABOUT.get(rows[opt_i][0], "")), 12, C_TEAL)
-	_btns(c, 387, [["A", "Change"], ["B", "Back"]], "%s / %s: page" % [_gl("L1"), _gl("R1")])
+	_btns(c, 387, [["A", "Select" if str(rows[opt_i][0]).begins_with("@") else "Change"], ["B", "Back"]], "%s / %s: page" % [_gl("L1"), _gl("R1")])
 
 func _u_info() -> void:
 	if info_action.is_valid() and _just("ok"):
@@ -1664,7 +1666,9 @@ func _nearest():
 		var e: Dictionary = a["e"]
 		if e.get("node", "") == "" or e["kind"] == "door" or e.get("auto", false) or not _vis(e):
 			continue
-		var dd := _rect_dist(_zone(a), p)
+		var zone := _zone(a)
+		zone.size.y += float(e.get("over", 0)) # somebody on a table is reached across it
+		var dd := _rect_dist(zone, p)
 		if dd < bd:
 			bd = dd
 			best = a
@@ -2420,6 +2424,12 @@ func _btns(c: CanvasItem, y: float, keys: Array, tail := "", x := 320.0) -> void
 	if tail != "":
 		_txt(c, Vector2(at - 5.0, y + 5.0), tail, 13, C_DIM)
 
+# One quiet line along the bottom of a small game, over whatever is behind it.
+func _foot(c: CanvasItem, s: String, col := C_TEXT) -> void:
+	var w: float = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 26.0
+	_box(c, Rect2(320.0 - w / 2.0, 376, w, 21), Color(0.05, 0.08, 0.15, 0.62))
+	_ctxt(c, 391, s, 13, col)
+
 func _btns_w(keys: Array, tail := "") -> float:
 	var w := 0.0
 	for k in keys:
@@ -2558,11 +2568,11 @@ func _d_title(c: CanvasItem) -> void:
 		_ctxt(c, 174, "%s  ·  %s" % [str(inf.get("place", "")), _fmt_time(float(inf.get("pt", 0.0)))], 11, Color(C_DIM, ta))
 	if ta <= 0.0:
 		return
-	_ebar(c, "title", Rect2(210, 188 + menu_i * 28, 220, 26), Color(1, 1, 1, 0.06 * ta))
+	_ebar(c, "title", Rect2(210, 188 + menu_i * 28, 220, 26), Color(0.03, 0.06, 0.13, 0.42 * ta))
 	for i in items.size():
 		var sel := i == menu_i
 		_hit(Rect2(210, 188 + i * 28, 220, 26), "menu", i)
-		_ctxt(c, 206 + i * 28, items[i], 18, Color(C_AMBER if sel else C_DIM.lerp(C_TEXT, 0.35), ta))
+		_ctxt(c, 206 + i * 28, items[i], 18, Color(C_AMBER if sel else C_DIM.lerp(C_TEXT, 0.7), ta))
 	_btns(c, 384, [["A", "Select"]])
 	if kb_mode and not has_save and not sim_build: # the first time; later the list is in Settings
 		c.draw_rect(Rect2(0, 4, 640, 18), Color(0.05, 0.07, 0.14, 0.55))
@@ -6046,7 +6056,10 @@ func _d_roll(c: CanvasItem) -> void:
 			continue
 		var style: int = roll_lines[i][1]
 		var a := clampf(minf(y / 60.0, (410.0 - y) / 60.0), 0.0, 1.0)
-		c.draw_string(font, Vector2(0, y), str(roll_lines[i][0]), HORIZONTAL_ALIGNMENT_CENTER, 640, 44 if style == 2 else (18 if style == 1 else 14), Color(C_AMBER if style == 1 else C_TEXT, a))
+		if style == 2: # the name, lettered as it is on the title
+			opening.letter(c, str(roll_lines[i][0]), y, 46, 16.0, Color(C_TEXT, a))
+			continue
+		c.draw_string(font, Vector2(0, y), str(roll_lines[i][0]), HORIZONTAL_ALIGNMENT_CENTER, 640, 18 if style == 1 else 14, Color(C_AMBER if style == 1 else C_TEXT, a))
 	_txt(c, Vector2(500, 392), "Hold " + _gl("A") + ": faster", 11, Color(C_DIM, 0.6))
 
 func _rsize(base: int) -> int:
