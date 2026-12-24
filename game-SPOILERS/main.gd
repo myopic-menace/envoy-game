@@ -593,6 +593,7 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 	hud_show = 6.0
 	talk_src = ""
 	map_id = id
+	Story.Den.remember(S) # the games table fills up as the journey goes, not only when a save is opened
 	M = maps[id]
 	ppos = Vector2(tx * TS, ty * TS)
 	facing = face
