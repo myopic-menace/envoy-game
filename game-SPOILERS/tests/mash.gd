@@ -164,7 +164,7 @@ func _run() -> void:
 			var where: String = g.St.keys()[g.st]
 			seen[where] = int(seen.get(where, 0)) + 1
 			t += Engine.get_process_frames() - at
-			var now := "%s %s %s %s %d %s" % [where, g.map_id, g.dnode_id, g.ppos, g.menu_i, g.dpage]
+			var now := "%s %s %s %s %d %s %d %s" % [where, g.map_id, g.dnode_id, g.ppos, g.menu_i, g.dpage, g.create_row, g.look]
 			same = same + 1 if now == was else 0
 			was = now
 			if same > 120:
