@@ -150,7 +150,7 @@ static func _echo(w: String, s: Dictionary) -> Array:
 		"tycho":
 			return [str({
 				"rule": "On Tycho somebody's letter home has a small box on it. They've ticked it, and thought about it, and unticked it.",
-				"told": "The Service is still deciding about Halima Diallo. She has run out of shower, and is growing tea in the kettle.",
+				"told": "They're still deciding about Halima Diallo. She has run out of shower, and is growing tea in the kettle.",
 				"taught": "On Tycho a grey box in a knitted cover has held one letter back for four days. An old woman is sitting up with it." }.get(str(s.get("tycho", "")),
 				"At the foot of the hardest letters, now, there's a line that isn't from the sender. 'There's a chair at Tycho.' People come.")), "tycho_earthrise"]
 		"brink":

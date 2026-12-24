@@ -354,6 +354,8 @@ func c_leaving() -> void:
 		card_done.call()
 		virt.append("ok")
 		_u_summary()
+	ok(st == St.DIALOG and dnode_id.begins_with("hm_"), "Quill has a suggestion for the evening")
+	_end_dialog()
 	ok(st == St.PLAY and _pinned() == "" and _objective_line() == "" and _objective_target().is_empty(), "and afterwards there is no objective in flight")
 	fresh("", { "launch": 1, "tomas": 0, "wren": 1 })
 	_set_map("ship", 12.0, 12.2, "u")
@@ -693,7 +695,7 @@ func standing() -> void:
 		flaw("the Codex marks %s as tracked while the missions to do are %s (%s)" % [str(marked), str(queue), where])
 	elif not marked.is_empty() and marked[0] != (pin_was if queue[0] == pin_was else serve1):
 		flaw("the Codex marks %s, the arrow serves %s, the player tracks '%s'" % [marked[0], serve1, pin_was])
-	if (_objective_line() == "") != queue.is_empty():
+	if (_objective_line() == "") != (queue.is_empty() and not S.has("lv")):
 		flaw("the top bar names a mission exactly when there is one (%s)" % where)
 	# What Quill says about the way.
 	var wt := _where_text()

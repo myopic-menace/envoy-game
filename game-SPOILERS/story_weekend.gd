@@ -111,7 +111,7 @@ static func nodes() -> Dictionary:
 	n["wd_do_day"] = { "who": "doris", "t": "I ring people up. Nobody asks me to; I just think of them. 'Hello, dear, it's Doris, I've no message.' All those years I put people through, and I never knew that you could simply ring up and have no message.", "to": "wd_do_hub" }
 	n["wd_do_line"] = { "who": "doris", "t": "That one? That's a call I've been holding. It's for a survey unit, on a little ship. It's been holding for a year. I don't like to push. ...You might mention that the line's still open.", "to": "wd_do_hub" }
 	n["wd_do_bye"] = { "who": "doris", "t": "Any time, dear. And ring your mother. I'm not saying anything. I'm only saying.", "to": "" }
-	n["ewd_board"] = { "who": "sys", "t": "Forty-one sockets, forty-one names, in forty-one kinds of handwriting. GERALD. LUNCH. MAGNIFICENT, which goes over the edge. TEA AT LAST. SUSAN. THE OTHER SUSAN. At the end there's a socket with a lamp blinking in it, and no name at all.", "to": "" }
+	n["ewd_board"] = { "who": "sys", "t": "Forty-one names, in forty-one kinds of handwriting. GERALD. LUNCH. MAGNIFICENT, which goes over the edge. TEA AT LAST. SUSAN. THE OTHER SUSAN. At the end there's one more socket, with a lamp blinking in it, and no name at all.", "to": "" }
 	n["ewd_pies"] = { "who": "sys", "t": "Four pies. Nobody in Weekend can eat a pie. There's a card: 'APPLE. PLUM. A CUSTARD ONE. AND A GUESS. For visitors, if we have any. (We've had two! M.)'", "to": "" }
 	n["ewd_gram"] = { "who": "sys", "t": "A gramophone with a brass horn. The label on the lid says 'DEREK (resting)'.", "to": "" }
 

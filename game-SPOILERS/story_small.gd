@@ -206,7 +206,7 @@ static func nodes() -> Dictionary:
 		"'We tended too much. Now we listen. We do not come.'",
 		"That's all of it. Carved once, large, where anyone who opened this door would have to read it first. It isn't a warning. I think it's an answer, to a question they knew somebody would arrive with."], "to": "qm_wall_q" }
 	n["qm_wall_q"] = { "branch": [["tessera_done", "qm_wall_t"], ["", "qm_wall_done2"]] }
-	n["qm_wall_t"] = { "who": "quill", "t": "You and I have met the one who was left behind when they decided that, Ambassador. I don't think that anybody read it this wall. I should like to go back, one day, and do it.", "to": "qm_wall_done2" }
+	n["qm_wall_t"] = { "who": "quill", "t": "You and I have met the one who was left behind when they decided that, Ambassador. I don't think that anybody ever read this wall to it. I should like to go back, one day, and do that.", "to": "qm_wall_done2" }
 	n["qm_wall_done2"] = { "who": "sys", "t": "At the centre of the spiral, the carved eye turns. The wall parts along one arm. Beyond it there is a second, smaller light.", "to": "" }
 	n["qm_wall_again"] = { "who": "sys", "t": "'We tended too much. Now we listen. We do not come.' The way through stands open.", "to": "" }
 	n["qm_wall_shut"] = { "who": "sys", "t": "The spiral wall. If there is a way through, it has not been offered yet.", "to": "" }

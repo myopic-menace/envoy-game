@@ -332,7 +332,7 @@ static func nodes() -> Dictionary:
 	# There are doors and hollows out there that still want something warm in your pocket,
 	# so one piece is lent back while any of them is unanswered.
 	n["ea_rel_lend"] = { "branch": [["ea_set & !ea_lent & " + LEND, "ea_rel_lend1"], ["", "ea_rel_end"]] }
-	n["ea_rel_lend1"] = { "who": "noor", "bg": "the_relic", "set": ["ea_lent"], "t": "Hold out your hand. There. It's a loan. The rim's stayed lit, look; it's said what it had to say. But you've calls left to make, and I've read your reports. Things out there open for one of these. They've waited two hundred years for it. They can wait until you're done.", "to": "ea_rel_end" }
+	n["ea_rel_lend1"] = { "who": "noor", "bg": "the_relic", "set": ["ea_lent"], "t": "Hold out your hand. There. It's a loan. The rim's stayed lit, look; it's said what it had to say. But you've calls left to make, and I've read your reports. Things out there open for one of these. They've waited two hundred years for it. The rim can wait until you're done.", "to": "ea_rel_end" }
 	n["ea_rel_end"] = { "who": "noor", "t": "Somebody has to tell the Assembly what is under their bell. I'm a linguist; they'll ask for my sources. You, they have to listen to. Today, anyway.", "to": "" }
 	n["ea_rel_kept"] = { "who": "noor", "set": ["ea_truth", "ea_lvl=0", "ea_kept"], "t": "...All right. They gave it to you; it's yours. I would have put it back. But I'm not the one who carried it. We still have the start. 'WHEN THEY ASK YOU TO GO'. I can guess the next word. So can you.", "to": "" }
 	n["ea_rel_none"] = { "who": "noor", "bg": "the_relic", "set": ["ea_truth", "ea_lvl=0"], "t": [
