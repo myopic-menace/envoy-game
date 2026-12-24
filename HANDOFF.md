@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (small games and five saves, 1.21.0)
+- Changed: Everett asked for the small games to be more fun, and for five saves. New files beside `minigames.gd`: `games_cook.gd`, `games_race.gd` and `games_fix.gd`. In `minigames.gd`, `say` lets somebody comment during a game and `burst` throws a few sparks. `SLOTS` in `main.gd` is 5; saves 1 to 3 are the same files as before.
+- Tests: 32 suites, one of them new (`test_small`), and older saves played to the end. `tests/small_games.gd` plays each game many times with slow hands, to see how hard it is; `tests/small_player.gd` is the player, and `hands.gd` uses it too.
+- Next: more fun between the small games. The title screen and the "For Megan" opening are being looked at separately, so leave those alone.
+- Questions for Everett: none.
+
 ## 2026-12-23 · Claude (visual polish, 1.20.0)
 - Changed: a look at every screen, in the current art style. Walking sheets in `hd/figs` are now 768 px wide (`_fig` and `_sheet_scale` in `main.gd` draw them; anything that draws a figure should use `_fig`). Edges of decks, paving and pools are drawn by `ground.gdshader`. Panels, buttons and button rows go through `_panel`, `_box` and `_btns` in `main.gd`. Eight rooms were rendered again with more in them. Scripts are in `art/results/polish-SPOILERS/`.
 - Tests: 31 suites, and older saves played to the end.
