@@ -73,7 +73,7 @@ static func hint(s: Dictionary) -> String:
 
 static func nodes() -> Dictionary:
 	var n := { }
-	n["small_fly"] = { "who": "sys", "t": "Smaller lights, nearer in. No great requests. Somebody who would like a visitor; somebody with a quarrel; somebody who says they need nothing.", "ch": [
+	n["small_fly"] = { "who": "sys", "t": "{star_small}", "ch": [
 		{ "t": "TYCHO RELAY: 'A visitor would be welcome.'", "if": "!tycho_done", "to": "ty_go" },
 		{ "t": "BRINK: 'Brink requires nothing.'", "if": "!brink_done", "to": "bk_go" },
 		{ "t": "EMBER DOCK: 'Bring a sense of humour.'", "if": "!ember_done", "to": "em_go" },
@@ -249,11 +249,11 @@ static func nodes() -> Dictionary:
 		"Tobias Kell. You'll be the ambassador. I sent word we need nothing. I see the Service reads as well as it ever did.",
 		"I'll tell you why we're here, since you'll ask. On Earth, nothing I did was needed. Not one thing. Here, if I don't mend the pump, thirty people die. I have never been so happy. Sit. Don't touch the gears; they're sorted."], "to": "bk_to_hub" }
 	n["bk_to_hub"] = { "who": "tobias", "t": "Well?", "ch": [
-		{ "t": "Earth's seed vault would trade for Astrid's beans.", "if": "bk_bean", "to": "bk_to_trade" },
-		{ "t": "The medical locker is yours. No conditions.", "if": "bk_met_ravi", "to": "bk_to_gift" },
+		{ "t": "Earth's seed vault would trade for Astrid's beans.", "if": "bk_bean", "last": true, "to": "bk_to_trade" },
+		{ "t": "The medical locker is yours. No conditions.", "if": "bk_met_ravi", "last": "bk_backdoor", "to": "bk_to_gift" },
 		{ "t": "Astrid wants to see Earth.", "if": "bk_astrid_ask & !bk_astrid", "to": "bk_to_astrid" },
 		{ "t": "Do you ever regret it?", "if": "!bk_to_regret", "set": ["bk_to_regret"], "to": "bk_to_regret" },
-		{ "t": "Then I'll respect that, and go.", "if": "bk_met_ravi", "to": "bk_to_nothing" },
+		{ "t": "Then I'll respect that, and go.", "if": "bk_met_ravi", "last": true, "to": "bk_to_nothing" },
 		{ "t": "I'll look round.", "to": "" }] }
 	n["bk_to_regret"] = { "who": "tobias", "t": "No. ...I regret the winters, for the children. I don't regret the reason. You've a world where nobody is needed and you call it paradise. I call it a waiting room with good food.", "to": "" }
 	n["bk_to_astrid"] = { "who": "tobias", "t": [
@@ -331,9 +331,9 @@ static func nodes() -> Dictionary:
 		"HA! They sent one! Dolores Reyes, foreman. Sit; move the manifests; no, the other manifests. Forty of us here, all from Earth, all on WAGES. You do a shift and then you've GOT something. You wouldn't believe the feeling.",
 		"Here's my trouble. The lift cable's fraying. Clause 14: surface plant, the Meridian pays; shaft plant, the Coalition pays. The lift goes from one to the other. Six months of letters. I've halved the loads myself while they argue."], "to": "em_do_hub" }
 	n["em_do_hub"] = { "who": "dolores", "t": "So, Ambassador! Whose cable is it?", "ch": [
-		{ "t": "The Meridian's. Here's Lune's own ledger, under my seal.", "if": "em_ledger", "to": "em_do_mer" },
-		{ "t": "The miners'. They buy it, and take a share for it.", "if": "em_share", "to": "em_do_share" },
-		{ "t": "Earth's. I'll authorise it today.", "to": "em_do_earth" },
+		{ "t": "The Meridian's. Here's Lune's own ledger, under my seal.", "if": "em_ledger", "last": true, "to": "em_do_mer" },
+		{ "t": "The miners'. They buy it, and take a share for it.", "if": "em_share", "last": true, "to": "em_do_share" },
+		{ "t": "Earth's. I'll authorise it today.", "last": true, "to": "em_do_earth" },
 		{ "t": "Nobody's. It isn't safe. I'm sending the crew home.", "to": "em_do_close" },
 		{ "t": "I'd like to hear from the others first.", "to": "" }] }
 	n["em_do_mer"] = { "who": "dolores", "set": ["ember=meridian"], "t": "Four-tenths of one per cent! Of a YEAR! She had that the whole time? ...Of course she did. She's flagged it nine times and nobody read past the first line. Seal it. Send it. They'll pay by return, to stop anyone else seeing the sum.", "to": "!end:ember" }

@@ -178,7 +178,7 @@ static func nodes() -> Dictionary:
 	n["g_ti_lease"] = { "who": "tik", "t": [
 		"Ninety-nine years. I am a hundred and four. I know exactly how long ninety-nine years is. It is shorter than a burrow.",
 		"But I sent for a champion, and if my champion advises it, I will sign. That is what a champion is for. Do you advise it?"], "ch": [
-		{ "t": "Sign. A lease is better than a loss.", "to": "g_lease_end" },
+		{ "t": "Sign. A lease is better than a loss.", "last": true, "to": "g_lease_end" },
 		{ "t": "No. Don't sign.", "set": ["g_lease_no"], "to": "g_ti_nolease" }] }
 	n["g_ti_nolease"] = { "who": "tik", "t": "Good. Then we play.", "to": "" }
 	n["g_lease_end"] = { "who": "tik", "set": ["gala=lease"], "t": "Then I will sign. At the bottom of the page, low down. There is always room there.", "to": "!end:gala" }

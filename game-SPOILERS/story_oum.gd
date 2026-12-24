@@ -444,27 +444,33 @@ static func nodes() -> Dictionary:
 		"The sky person has walked our shore and wishes to speak. We will hear it.",
 		"Ambassador. What is making our water forget itself?"], "to": "u_council_q" }
 	n["u_council_q"] = { "who": "sennah", "bg": "oum_council", "t": "What is making our water forget itself?", "ch": [
-		{ "t": "Runoff from the salt works.", "if": "u_heard_theory | u_obs_salt", "to": "u_c_salt" },
-		{ "t": "The dusk song has been neglected.", "to": "u_c_song" },
-		{ "t": "A sickness in the moss itself.", "if": "u_obsA", "to": "u_c_sick" },
 		{ "t": "The lamps. The moss can't rest in constant light.", "if": "u_obs_lamps", "to": "u_c_lamps" },
+		{ "t": "Runoff from the salt works.", "if": "u_heard_theory | u_obs_salt", "last": "!u_test & !u_obs_lamps & !u_obs_salt", "to": "u_c_salt" },
+		{ "t": "The dusk song has been neglected.", "last": "!u_test & !u_obs_lamps & !u_obsC", "to": "u_c_song" },
+		{ "t": "A sickness in the moss itself.", "if": "u_obsA", "to": "u_c_sick" },
 		{ "t": "I don't know yet. I need more time.", "to": "u_c_leave" }] }
 	n["u_c_leave"] = { "who": "sennah", "t": "Then we wait. That is an honest answer, and I have heard few of those lately.", "to": "" }
 	n["u_c_retract"] = { "who": "sennah", "bg": "oum_council", "t": "Then speak again.", "to": "u_council_q" }
-	n["u_c_salt"] = { "branch": [["u_obs_salt", "u_c_salt_q"], ["", "u_c_salt_wrong"]] }
+	n["u_c_salt"] = { "branch": [["u_obs_salt", "u_c_salt_q"], ["u_test", "u_c_salt_t"], ["u_obs_lamps", "u_c_salt_l"], ["", "u_c_salt_wrong"]] }
+	for w in ["salt", "song"]:
+		var stand := [
+			{ "t": "You're right. I withdraw that.", "to": "u_c_retract" },
+			{ "t": "I stand by it.", "last": true, "to": "u_c_%s_wrong" % w }]
+		n["u_c_%s_t" % w] = { "who": "quill", "bg": "oum_council", "t": "Ambassador. We hung a cloth over one of those lamps for a night, and in the morning the moss underneath was shining. I'd thought that was going to be the answer. I'd rather it were said now than on the way home.", "ch": stand }
+		n["u_c_%s_l" % w] = { "who": "quill", "bg": "oum_council", "t": "Ambassador, before that's written down. You stood under those lamps, and counted how long they've been lit. We haven't told anybody here about it. I think that they'd want to know.", "ch": stand }
 	n["u_c_salt_q"] = { "who": "quill", "bg": "oum_council", "t": "Ambassador, a correction before this goes further. Our own readings show the runoff flows seaward. The data doesn't support that.", "ch": [
 		{ "t": "You're right. I withdraw that.", "to": "u_c_retract" },
-		{ "t": "I stand by it.", "to": "u_c_salt_wrong" }] }
+		{ "t": "I stand by it.", "last": true, "to": "u_c_salt_wrong" }] }
 	n["u_c_salt_wrong"] = { "who": "tavi", "bg": "oum_council", "set": ["u_wrong=salt"], "t": "I knew it.", "to": "u_c_salt_wrong2" }
 	n["u_c_salt_wrong2"] = { "who": "sennah", "bg": "oum_council", "set": ["oum=wrong"], "t": "Then the new pans are closed. Tonight.", "to": "u_end" }
-	n["u_c_song"] = { "branch": [["u_obsC", "u_c_song_q"], ["", "u_c_song_wrong"]] }
+	n["u_c_song"] = { "branch": [["u_obsC", "u_c_song_q"], ["u_test", "u_c_song_t"], ["u_obs_lamps", "u_c_song_l"], ["", "u_c_song_wrong"]] }
 	n["u_c_song_q"] = { "who": "quill", "bg": "oum_council", "t": "Ambassador. The far pool is the brightest in Lowtide, and no one sings to it at all.", "ch": [
 		{ "t": "You're right. I withdraw that.", "to": "u_c_retract" },
-		{ "t": "I stand by it.", "to": "u_c_song_wrong" }] }
+		{ "t": "I stand by it.", "last": true, "to": "u_c_song_wrong" }] }
 	n["u_c_song_wrong"] = { "who": "sennah", "bg": "oum_council", "set": ["u_wrong=song", "oum=wrong"], "t": "Then every child of Lowtide will stand at the pools at dusk. The school can wait.", "to": "u_end" }
 	n["u_c_sick"] = { "who": "quill", "bg": "oum_council", "t": "Our scan found no pathogen, no parasite, and no rot. I'd be misreporting if I let that stand.", "ch": [
 		{ "t": "You're right. I withdraw that.", "to": "u_c_retract" },
-		{ "t": "I stand by it.", "to": "u_c_sick_wrong" }] }
+		{ "t": "I stand by it.", "last": true, "to": "u_c_sick_wrong" }] }
 	n["u_c_sick_wrong"] = { "who": "sennah", "bg": "oum_council", "set": ["u_wrong=sick", "oum=wrong"], "t": "Then we will cut the sickness out, and plant the pool again from the far shore.", "to": "u_end" }
 	n["u_c_lamps"] = { "who": "tavi", "bg": "oum_council", "t": "The lamps? Of course you'd say the lamps. That's Keeper talk in a Coalition coat.", "to": "u_c_lamps2" }
 	n["u_c_lamps2"] = { "who": "sennah", "bg": "oum_council", "t": "Hm. I blamed the children, not their lights. Show us why.", "ch": [
@@ -483,17 +489,17 @@ static func nodes() -> Dictionary:
 	n["u_c_ev0"] = { "who": "tavi", "bg": "oum_council", "t": "So it's your word.", "to": "u_c_ev0c" }
 	n["u_c_ev0c"] = { "who": "sennah", "bg": "oum_council", "t": "A stranger's word, however kindly meant.", "to": "u_c_what" }
 	n["u_c_what"] = { "who": "sennah", "bg": "oum_council", "t": "Then say what you would have Lowtide do.", "ch": [
-		{ "t": "Take the lamps down.", "to": "u_o_dark" },
-		{ "t": "Keep the lamps. The Coalition will give you a purifier.", "to": "u_o_gift" },
-		{ "t": "Hood the lamps with shade-weave. Light for class, dark for the pools.", "if": "u_weave", "to": "u_o_hood" },
-		{ "t": "I've told you what I found. It's your village. You decide.", "to": "u_o_own" }] }
+		{ "t": "Take the lamps down.", "last": true, "to": "u_o_dark" },
+		{ "t": "Keep the lamps. The Coalition will give you a purifier.", "last": "!bg==eng", "to": "u_o_gift" },
+		{ "t": "Hood the lamps with shade-weave. Light for class, dark for the pools.", "if": "u_weave", "last": true, "to": "u_o_hood" },
+		{ "t": "I've told you what I found. It's your village. You decide.", "last": true, "to": "u_o_own" }] }
 	n["u_o_dark"] = { "branch": [["u_ev>=1 & u_promised", "u_o_dark_p"], ["u_ev>=1", "u_o_dark_go"], ["", "u_o_split"]] }
 	n["u_o_dark_p"] = { "who": "tavi", "bg": "oum_council", "t": "You said you would hear us first.", "to": "u_o_dark_go" }
 	n["u_o_dark_go"] = { "who": "sennah", "bg": "oum_council", "set": ["oum=dark"], "t": "Then they come down tonight.", "to": "u_end" }
 	n["u_o_gift"] = { "branch": [["bg==eng", "u_o_gift_eng"], ["", "u_o_gift_go"]] }
 	n["u_o_gift_eng"] = { "who": "sys", "bg": "oum_council", "t": "You know this model of purifier. Its cores wear out within a year, and only Earth makes them.", "ch": [
 		{ "t": "Tell the council about the cores.", "set": ["u_told_cores"], "to": "u_o_gift_told" },
-		{ "t": "Say nothing. They need water now.", "to": "u_o_gift_go" }] }
+		{ "t": "Say nothing. They need water now.", "last": true, "to": "u_o_gift_go" }] }
 	n["u_o_gift_told"] = { "who": "sennah", "bg": "oum_council", "t": "So we would drink at Earth's pleasure.", "to": "u_o_gift_told2" }
 	n["u_o_gift_told2"] = { "who": "tavi", "bg": "oum_council", "t": "Earth's or the Meridian's. At least Earth isn't selling.", "to": "u_o_gift_go" }
 	n["u_o_gift_go"] = { "who": "tavi", "bg": "oum_council", "set": ["oum=gift"], "t": "Then we take it. Sennah, we take it. No one in Lowtide goes thirsty to make a point.", "to": "u_end" }

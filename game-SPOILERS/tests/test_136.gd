@@ -204,7 +204,7 @@ func _t() -> void:
 	ok(str(info_lines[0]).begins_with("Arrow keys"), "Controls switches to keyboard text")
 	kb_mode = false
 	await frames(2)
-	ok(str(info_lines[0]).begins_with("Left stick"), "Controls switches back to controller text")
+	ok(str(info_lines[0]).begins_with("Either stick"), "Controls switches back to controller text")
 	st = St.TITLE
 	# --- #9: dialogue pauses on wake and on losing the last controller ---
 	fx_off = false

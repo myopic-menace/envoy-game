@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (Quill's log and the first review, 1.25.0)
+- Changed: `story_log.gd` is Quill's log, a tab in the Codex worked out from what is already in a save (`ENTRIES`: id, place, when it shows, title, wordings). `story_kept.gd` has the new cards on the last page and the star map's wording. A choice can say `"last": true`, or give a condition, when it settles something in a later line, and then it asks first. Each save has its own gallery file (`_gal_path`); the old one stays the first save's, and saves already being played start from a copy.
+- Fixed: 20 of the 25 things found by a reviewer playing the whole game. News strips no longer run out while a menu covers them.
+- Tests: 39 suites. New: `test_log`, `test_kept`, `test_saves_apart`.
+- Next: a new chapter, more fixes, full playthroughs.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (changed games and a layout check, 1.24.0)
 - Changed: sixteen of the small games have a second version with one thing about it changed, at the games table aboard. They're listed in `story_improved.gd`; a game is started that way by a `+` after its name (`mini:tumble+>den`), and `mini.twist` says so inside it. "Three, out of the hat" is an evening of three (`evening*` in `main.gd`). New save keys only (`tw_*`, `den_*`), so older saves are fine.
 - Fixed: long captions with large text went off the top of the screen, and several lines of text sat on top of each other or too near an edge. Looking away, or losing the controller, now pauses small games and captions too. Closing the window on the pause menu saves. Settings that can't be saved say so. Going back from a menu lands where you came from. News waits its turn when a conversation fills the screen.

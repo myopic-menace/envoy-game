@@ -20,6 +20,9 @@ func _set_slot(i: int) -> void:
 	var inf: Dictionary = saves_info[i]
 	has_save = inf["ok"]
 	slot_name = str(inf.get("name", "")) if has_save else ""
+	if gal_slot != i and gal_slot >= 0:
+		_save_gallery()
+		_load_gallery()
 
 
 const C_BG := Color(0.09, 0.13, 0.21, 0.94)
@@ -51,7 +54,7 @@ const TRACKS := [
 	["med", "Mediation", "You hear what people are afraid to say."],
 	["eng", "Field Engineering", "You know how things are built, and what they cost to keep."],
 ]
-const TABS := ["Missions", "Worlds", "People", "Species", "Artifacts", "Records"]
+const TABS := ["Missions", "Worlds", "People", "Species", "Artifacts", "Records", Story.Log.TAB]
 
 enum St { TITLE, CREATE, CARDS, PLAY, DIALOG, CODEX, PAUSE, WARP, SUMMARY, MINI, OPTIONS, INFO, SAVES, LOG, MAP, JOURNEY, GALLERY, PHOTO, ROLL, NOTE, MENU, JOT, OPEN, BINDS }
 
@@ -264,10 +267,11 @@ func _act(action: String, keys: Array, buttons: Array, axes: Array = []) -> void
 		InputMap.action_add_event(action, e3)
 
 func _setup_input() -> void:
-	_act("left", [], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
-	_act("right", [], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
-	_act("up", [], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
-	_act("down", [], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
+	# Either stick, so that the whole game can be played with either hand.
+	_act("left", [], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0], [JOY_AXIS_RIGHT_X, -1.0]])
+	_act("right", [], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0], [JOY_AXIS_RIGHT_X, 1.0]])
+	_act("up", [], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0], [JOY_AXIS_RIGHT_Y, -1.0]])
+	_act("down", [], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0], [JOY_AXIS_RIGHT_Y, 1.0]])
 	binds.apply()
 
 var _blank_tex: Texture2D = null
@@ -621,6 +625,8 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 		var vd: Dictionary = S.get("vis", { })
 		vd[id] = 1
 		S["vis"] = vd
+		if id == "ship":
+			_quills_log()
 	_map_mood()
 	_lay_ground()
 	life.enter()
@@ -981,7 +987,8 @@ func _process(d: float) -> void:
 	beat = Time.get_ticks_msec()
 	_wake_check()
 	for i in toasts.size():
-		if st != St.DIALOG or i < toast_room:
+		# News waits until there's somewhere for it to be read. What's only true now doesn't.
+		if toasts[i].size() > 2 or (_toasts_shown() and i < (toast_room if st == St.DIALOG else 4)):
 			toasts[i][1] -= d
 	toasts = toasts.filter(func (t): return t[1] > 0)
 	saved_t = maxf(0.0, saved_t - d)
@@ -1129,7 +1136,7 @@ var info_back: int = 0
 var rep_t := { }
 const TEXT_SPEEDS := [75.0, 150.0, 100000.0]
 const TEXT_SPEED_NAMES := ["Normal", "Fast", "Instant"]
-const CONTROLS := ["Left stick / D-pad      Move, choose", "A      Talk, look, confirm, next line", "B (hold)      Run", "B      Back; also next line", "X      Codex and missions", "Y      Ask for a hint", "Start      Pause", "L1 / R1      Tabs; other save on title"]
+const CONTROLS := ["Either stick, D-pad      Move, choose", "A      Talk, look, confirm, next line", "B (hold)      Run", "B      Back; also next line", "X      Codex and missions", "Y      Ask for a hint", "Start      Pause", "L1 / R1      Tabs; other save on title"]
 const CREDITS := ["A Myopic Menace game", "Created by Everett", "Story, design and code written with Claude (Anthropic)", "Painted art made with ChatGPT, from the game's art briefs", "Music, voices and sound synthesised for the game", "With Ash, Margot, Magnus, Chip and Alice, as themselves", "", "Made with Godot Engine (godotengine.org), MIT licence.", "Copyright (c) 2014-present Godot Engine contributors.", "Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.", "Godot uses FreeType and other third-party libraries;", "their licences are listed at godotengine.org/license."]
 
 func _fade(mid: Callable, hold: float = 0.15, lines: Array = [], beat: float = 0.0, done: Callable = Callable()) -> void:
@@ -2051,6 +2058,13 @@ func _do(action: String) -> void:
 		st = St.MINI
 	elif action == "title":
 		_to_title()
+	elif action == "qlog":
+		_end_dialog()
+		tab_i = TABS.find(Story.Log.TAB)
+		j_sel = 0
+		cx_page = 0
+		codex_back = St.PLAY
+		st = St.CODEX
 	elif action.begins_with("warp:"):
 		var a := action.substr(5).split(",")
 		st = St.PLAY
@@ -2604,9 +2618,9 @@ func draw_ui(c: CanvasItem) -> void:
 		St.JOT: _d_jot(c)
 		St.BINDS: binds.draw(c)
 		St.OPEN: _d_open(c)
-	if st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE, St.OPTIONS, St.BINDS] or (st == St.CREATE and create_return):
-		var y := 28.0
-		for t in (toasts.slice(0, toast_room) if st == St.DIALOG else toasts.slice(maxi(0, toasts.size() - 4))):
+	if _toasts_shown():
+		var y := 28.0 if st in [St.PLAY, St.DIALOG, St.CREATE] else 2.0 # clear of the heading on a menu
+		for t in toasts.slice(0, toast_room if st == St.DIALOG else 4):
 			if banner_t > 0.0 and st == St.PLAY and y > 40.0 and y < 96.0:
 				y = 98.0 # the name of the place is there
 			if t.size() > 2 and t[2] == "run":
@@ -2618,6 +2632,9 @@ func draw_ui(c: CanvasItem) -> void:
 			_txt(c, Vector2(628 - w + 11, y + 17), t[0], 13, Color(C_TEXT, a))
 			y += 28
 	_d_overlays(c)
+
+func _toasts_shown() -> bool:
+	return st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE, St.OPTIONS, St.BINDS] or (st == St.CREATE and create_return)
 
 func _d_overlays(c: CanvasItem) -> void:
 	if not confirm.is_empty():
@@ -3076,7 +3093,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.24.0"
+const VERSION := "1.25.0"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -3107,7 +3124,7 @@ const SET_ABOUT := {
 	"@reset": "Only this page. The others stay as they are.",
 }
 const BOXA := [0.6, 0.8, 0.94, 1.0]
-const TIPS := ["Hold {Run} to run.", "{Map} opens the map. Places you have visited can be reached from there.", "{Log} opens the conversation log, if you missed a line.",
+const TIPS := ["Hold {Run} to run.", "{Map} opens the map. Places you have visited can be reached from there.", "If you missed a line, {L1} opens the log while people are talking, and {Log} opens it afterwards.",
 	"Hold {R1} during a conversation to fast-forward.", "{Y} asks for a hint: a nudge, a clearer hint, or a straight answer.", "A small diamond marks a choice that will last.",
 	"The game saves after every conversation and every door.", "{X} opens the Codex. New entries are marked with a dot.", "Track a mission in the Codex with {A} to point the arrow at it.",
 	"Photo mode is in the pause menu.", "Settings has four pages. {L1} and {R1} turn them."]
@@ -3143,6 +3160,7 @@ var saves_info: Array = []
 var saves_src := -1
 var chapter_file := ""
 var ngp_on := false
+var ngp_slot := 0
 var ngp_j: Array = []
 var shown_loc := ""
 var set_page := 0
@@ -3348,7 +3366,7 @@ func _controls() -> Array:
 			_gl("X") + "      Codex and missions", _gl("Y") + "      Hint; in a conversation, look up a term", _gl("Map") + "      Map and travel", _gl("Log") + "      Conversation log",
 			"%s and %s      Turn pages and tabs; hold %s to fast-forward" % [_gl("L1"), _gl("R1"), _gl("R1")],
 			"Mouse      Hold to walk; click to talk or choose; right-click: back", "Typing      Names can be typed straight from the keyboard", "F11      Full screen, or a window"]
-	return ["Left stick / D-pad      Move, choose", _gl("A") + "      Talk, look, confirm, next line", _gl("Run") + " (hold)      Run", _gl("B") + "      Back; also next line",
+	return ["Either stick, D-pad      Move, choose", _gl("A") + "      Talk, look, confirm, next line", _gl("Run") + " (hold)      Run", _gl("B") + "      Back; also next line",
 		_gl("X") + "      Codex and missions", _gl("Y") + "      Hint; in a conversation, look up a term", _gl("L1") + "      Map and travel; in a conversation, the log",
 		_gl("R1") + "      Conversation log; hold in a conversation to fast-forward", _gl("Start") + "      Pause", "Touch screen      Hold to walk; tap to talk and choose"]
 
@@ -3759,7 +3777,10 @@ func _without_history(txt: String) -> String:
 	return JSON.stringify(d)
 
 func _copy_slot(a: int, b: int) -> bool:
-	return a != b and _replace_slot(b, _slot_text(a), false, a)
+	if a == b or not _replace_slot(b, _slot_text(a), false, a):
+		return false
+	_gal_copy(a, b)
+	return true
 
 func _open_saves(mode: String) -> void:
 	saves_mode = mode
@@ -3799,7 +3820,8 @@ func _continue_game() -> void:
 			var ob := _objective_line()
 			var t = line
 			if last_away >= 3 and ob != "":
-				t = [line, "Where we had got to: " + ob]
+				var place := str(M["name"])
+				t = [line, ("We're at %s. " % place if map_id != "ship" else "") + "Where we had got to: %s%s %s" % [ob, "" if ob.right(1) in ["?", "!", "."] else ".", _objective_about()]]
 			nodes["_away"] = { "who": "quill", "t": t, "to": "" }
 			start_dialog("_away")
 	_fade(mid, 2.4, [], 0.0, after)
@@ -3809,16 +3831,18 @@ func _begin_new() -> void:
 	ngp_on = false
 	if _any_done():
 		var src: Dictionary = { }
-		for inf in saves_info:
+		for i in SLOTS:
+			var inf: Dictionary = saves_info[i]
 			if inf["ok"] and inf["done"] and (src.is_empty() or int(inf["when"]) > int(src["when"])):
 				src = inf
+				ngp_slot = i
 		ngp_j = (src["j"] as Array).duplicate()
 		var yes := func ():
 			ngp_on = true
 			_to_create()
 		var no := func ():
 			_to_create()
-		_ask("New Game Plus: start with the Codex you have already filled in?", yes, no)
+		_ask("New Game Plus: start with the Codex that Ambassador %s filled in? It gives the whole story away. Choose No if this is your first time." % src["name"], yes, no)
 	else:
 		_to_create()
 
@@ -4063,14 +4087,14 @@ func _on_joy(_device: int, connected: bool) -> void:
 	if connected:
 		if joy_lost:
 			joy_lost = false
-			toasts.append(["Controller connected", 3.0])
+			toasts.append(["Controller connected", 3.0, "now"])
 		return
 	# With another controller still attached, a conversation can carry on.
 	if st == St.PLAY or (st in [St.DIALOG, St.CARDS, St.MINI] and Input.get_connected_joypads().is_empty()):
 		_open_pause(st)
 	joy_lost = Input.get_connected_joypads().is_empty()
 	if st != St.PAUSE:
-		toasts.append(["Controller disconnected", 5.0])
+		toasts.append(["Controller disconnected", 5.0, "now"])
 
 func _wake_check() -> void:
 	var now := Time.get_unix_time_from_system()
@@ -4129,7 +4153,15 @@ func _open_report() -> void:
 		else:
 			info_msg = "The report could not be saved. A photo of this screen will do."
 
+# Each save has a gallery of its own, so that nobody is shown what somebody else has seen.
+# Until 1.24 there was one for all of them. It stays the first save's, and the others that
+# were already being played start from a copy of it.
 const GALLERY_FILE := "user://envoy_gallery.json"
+var gal_slot := -1
+
+func _gal_path(i: int) -> String:
+	return GALLERY_FILE if i <= 0 else "user://envoy_gallery_%d.json" % (i + 1)
+
 var gallery_warned := false
 
 func _gallery_data(path: String) -> Dictionary:
@@ -4143,12 +4175,20 @@ func _gallery_data(path: String) -> Dictionary:
 	return {}
 
 func _load_gallery() -> void:
-	var d := _gallery_data(GALLERY_FILE)
+	gal_slot = slot
+	var path := _gal_path(slot)
+	var d := _gallery_data(path)
 	if d.is_empty():
-		d = _gallery_data(GALLERY_FILE + ".bak")
+		d = _gallery_data(path + ".bak")
+		if d.is_empty() and slot > 0 and has_save:
+			d = _gallery_data(GALLERY_FILE)
 		if d.is_empty():
+			gal = { "scenes": [], "music": [] }
+			gal_dirty = false
 			return
 		gal_dirty = true
+	else:
+		gal_dirty = false
 	gal = d
 	for bad in ["woven_light"]:
 		gal["scenes"].erase(bad)
@@ -4162,10 +4202,11 @@ func _load_gallery() -> void:
 		gal_dirty = true
 
 func _write_gallery() -> bool:
-	var tmp := GALLERY_FILE + ".tmp"
-	var backup := GALLERY_FILE + ".bak"
+	var path := _gal_path(gal_slot)
+	var tmp := path + ".tmp"
+	var backup := path + ".bak"
 	var dir := DirAccess.open("user://")
-	if dir == null or dir.dir_exists(GALLERY_FILE):
+	if dir == null or dir.dir_exists(path):
 		return false
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -4175,10 +4216,23 @@ func _write_gallery() -> bool:
 	f.close()
 	if _gallery_data(tmp).is_empty() or FileAccess.get_file_as_string(tmp) != txt:
 		return false
-	if not _gallery_data(GALLERY_FILE).is_empty():
-		if dir.copy(GALLERY_FILE, backup) != OK or FileAccess.get_file_as_string(backup) != FileAccess.get_file_as_string(GALLERY_FILE):
+	if not _gallery_data(path).is_empty():
+		if dir.copy(path, backup) != OK or FileAccess.get_file_as_string(backup) != FileAccess.get_file_as_string(path):
 			return false
-	return dir.rename(tmp, GALLERY_FILE) == OK and FileAccess.get_file_as_string(GALLERY_FILE) == txt
+	return dir.rename(tmp, path) == OK and FileAccess.get_file_as_string(path) == txt
+
+# The pictures go along when a save is copied, or its Codex is carried into a new game.
+func _gal_copy(a: int, b: int) -> void:
+	if a == b:
+		return
+	_save_gallery()
+	var from := _gal_path(a)
+	if _gallery_data(from).is_empty():
+		from = GALLERY_FILE # one that hasn't been opened since they were all in one
+	if not _gallery_data(from).is_empty():
+		DirAccess.copy_absolute(from, _gal_path(b))
+	if gal_slot == b:
+		_load_gallery()
 
 func _save_gallery() -> void:
 	if not gal_dirty:
@@ -4589,6 +4643,17 @@ func _nw(id: String) -> void:
 	d[id] = 1
 	S["nw"] = d
 
+# Aboard, between one place and the next, Quill writes up the small things.
+func _quills_log() -> void:
+	var fresh := Story.Log.fresh(S, _cond)
+	if fresh.is_empty():
+		return
+	for id in fresh:
+		_nw(id)
+	if S[Story.Log.SEEN].size() >= 3:
+		S["ql_some"] = true
+	toasts.append(["Quill has written something down", 4.0])
+
 func _has_new(tab: String) -> bool:
 	var d: Dictionary = S.get("nw", { })
 	for id in d:
@@ -4597,6 +4662,8 @@ func _has_new(tab: String) -> bool:
 		if tab == "Missions" and mdata.has(id):
 			return true
 		if jdata.has(id) and jdata[id]["cat"] == tab:
+			return true
+		if tab == Story.Log.TAB and str(id).begins_with("ql_"):
 			return true
 	return false
 
@@ -4861,6 +4928,15 @@ func _serving() -> String:
 func _objective_line() -> String:
 	var p := _serving()
 	return str(mdata[p]["title"]) if p != "" and mdata.has(p) else ""
+
+# What it's about, in a sentence, for somebody who has been away.
+func _objective_about() -> String:
+	var p := _serving()
+	return _first_sentence(str(mdata[p].get("text", ""))) if p != "" and mdata.has(p) else ""
+
+func _first_sentence(t: String) -> String:
+	var end := t.find(". ")
+	return t.left(end + 1) if end > 0 else t
 
 # A mission with a "done" condition completes by itself once that is true,
 # and can name the mission that follows it ("then"). One with an "until"
@@ -5440,7 +5516,7 @@ const LOCK_KEYS := ["reg", "rill", "maren", "bk_astrid", "k_dren", "u_mim", "mf"
 
 func _major(c: Dictionary) -> bool:
 	if c.has("last"):
-		return bool(c["last"])
+		return _cond(c["last"]) if c["last"] is String else bool(c["last"])
 	for s in c.get("set", []):
 		var t := str(s)
 		var at := t.find("=")
@@ -5637,6 +5713,7 @@ func _map_exit_rows() -> Array[Dictionary]:
 			by_ent[ex[1]] = ex
 	var order := by_ent.keys()
 	order.sort()
+	var openings := [] # a wide way out is several doors side by side: [where to, middles, row]
 	for i in order:
 		var e: Dictionary = actors[i]["e"]
 		var label := "Unexplored exit"
@@ -5650,7 +5727,22 @@ func _map_exit_rows() -> Array[Dictionary]:
 			var destination := str(e.get("to", ""))
 			if not destination.is_empty() and visited.has(destination) and maps.has(destination):
 				label = str(maps[destination].get("name", label))
-		out.append({"label": label, "pos": _zone(actors[i]).get_center()})
+		var mid := _zone(actors[i]).get_center()
+		var part_of := []
+		if not by_ent[i][2]:
+			for o in openings:
+				if o[0] == str(e.get("to", "")) and (o[1] as Array).any(func (p: Vector2) -> bool: return p.distance_to(mid) < TS * 2.1):
+					part_of = o
+		if not part_of.is_empty():
+			(part_of[1] as Array).append(mid)
+			var sum := Vector2.ZERO
+			for p in part_of[1]:
+				sum += p
+			out[part_of[2]]["pos"] = sum / float((part_of[1] as Array).size())
+			continue
+		if not by_ent[i][2]:
+			openings.append([str(e.get("to", "")), [mid], out.size()])
+		out.append({"label": label, "pos": mid})
 	return out
 
 func _map_wayfinding_tap(point: Vector2) -> bool:
@@ -5852,6 +5944,8 @@ func _journey_raw() -> Array:
 	var ob := _objective_line()
 	if ob != "":
 		out.append(["Now: " + ob, 2])
+		if jr_tab == 0:
+			out.append([_objective_about(), 0])
 		out.append(["", 0])
 	if jr_tab == 0:
 		if _flag("launched"):
@@ -6054,7 +6148,7 @@ func _d_gallery(c: CanvasItem) -> void:
 		_ctxt(c, 388, tag[1], 13, C_TEXT)
 		return
 	_scene(c, "space_transit", 0.72)
-	_ctxt(c, 34, "Gallery", 20, C_TEXT)
+	_ctxt(c, 34, "Gallery" if slot_name == "" or saves_info.filter(func (q): return q["ok"]).size() < 2 else "Ambassador %s's gallery" % slot_name, 20, C_TEXT)
 	var x := 240.0
 	for i in 2:
 		var lab: String = ["Scenes", "Music"][i]
@@ -6506,6 +6600,8 @@ func _hud_frame(d: float) -> void:
 		elif mode == 0 and (hud_show > 0.0 or hud_idle > 3.0):
 			want = 1.0
 	hud_a = move_toward(hud_a, want, d * (4.0 if want > hud_a else 1.5))
+	if fx_phase == 2 and fx_hold > 1.0:
+		hud_a = 0.0 # a black screen with something to read on it
 	hud_node.visible = hud_a > 0.01
 	hud_node.modulate = Color(1, 1, 1, hud_a)
 	hud_node.queue_redraw()
@@ -6635,6 +6731,10 @@ func _codex_list() -> Array:
 				else:
 					part.append(it)
 			out.append_array(part)
+		return out
+	if tab == Story.Log.TAB:
+		for p in Story.Log.pages(_cond) if _flag("launched") else []:
+			out.append({ "id": p["id"], "title": p["title"], "text": p["text"], "sub": p["world"], "new": nw.has(p["id"]), "m": false, "grp": p["world"] })
 		return out
 	var order := []
 	var by := { }
@@ -7105,11 +7205,20 @@ func _begin_character() -> void:
 	if ngp_on:
 		S["j"] = ngp_j.duplicate()
 		S["ngp"] = true
+	var had := has_save
 	# Continue can replay the introduction until its first ordinary save.
 	S["intro_pending"] = true
 	if not _replace_slot(slot, _save_text()):
 		_note(["Could not start this game.", "", "Your previous save is unchanged.", "Check storage and try again."], St.CREATE)
 		return
+	# A new Ambassador in an empty save has seen nothing yet.
+	if ngp_on:
+		_gal_copy(ngp_slot, slot)
+	elif not had:
+		gal_slot = slot
+		gal = { "scenes": [], "music": [], "seen": [] }
+		gal_dirty = true
+		_save_gallery()
 	_set_slot(slot)
 	_show_intro()
 

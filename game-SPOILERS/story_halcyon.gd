@@ -344,11 +344,11 @@ static func nodes() -> Dictionary:
 	n["h_council_p"] = { "branch": [["h_pipit_speaks", "h_council_pipit"], ["", "h_council_q"]] }
 	n["h_council_pipit"] = { "who": "sys", "t": "Then a very small person walks into the middle of the ring, in front of her grandmother and all the bells, and hums. Four notes, a gap, two rising. She does it properly. The bowl answers her. Every councillor sees it answer.", "to": "h_council_q" }
 	n["h_council_q"] = { "who": "ovessa", "t": "So. It greets us. It asks after our children. Ambassador: what do you say we should do?", "ch": [
-		{ "t": "Sing back. All of you, from the dock, tonight. Grown-ups first.", "to": "h_c_duet" },
-		{ "t": "Let the children go down: harnessed, taught, and counted.", "if": "h_tr2", "to": "h_c_bridge" },
-		{ "t": "It's your city and your children. You know what it said. You decide.", "to": "h_c_own" },
-		{ "t": "Ask it to be quiet. It offered. Nobody need be afraid.", "if": "h_quiet_offer", "to": "h_c_asked" },
-		{ "t": "Buy the baffles. End it tonight.", "if": "h_met_orlo", "to": "h_c_baffle" }] }
+		{ "t": "Sing back. All of you, from the dock, tonight. Grown-ups first.", "last": true, "to": "h_c_duet" },
+		{ "t": "Let the children go down: harnessed, taught, and counted.", "if": "h_tr2", "last": true, "to": "h_c_bridge" },
+		{ "t": "It's your city and your children. You know what it said. You decide.", "last": true, "to": "h_c_own" },
+		{ "t": "Ask it to be quiet. It offered. Nobody need be afraid.", "if": "h_quiet_offer", "last": true, "to": "h_c_asked" },
+		{ "t": "Buy the baffles. End it tonight.", "if": "h_met_orlo", "last": true, "to": "h_c_baffle" }] }
 	n["h_c_duet"] = { "branch": [["h_ta>=3", "h_c_duet_yes"], ["h_first & h_ta>=2", "h_c_duet_yes"], ["", "h_c_refuse"]] }
 	n["h_c_duet_yes"] = { "who": "ovessa", "set": ["halcyon=duet"], "t": [
 		"...Sing. Down a hole. At the sea. I have spent seventy years teaching children to stand back from that rail.",

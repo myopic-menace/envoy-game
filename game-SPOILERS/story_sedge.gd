@@ -72,7 +72,7 @@ static func hint(s: Dictionary) -> String:
 static func nodes() -> Dictionary:
 	var n := { }
 
-	n["starmap_fly"] = { "who": "sys", "t": "The star map. The lights pulse patiently.", "set": ["vd_seen_light"], "ch": [
+	n["starmap_fly"] = { "who": "sys", "t": "{star_big}", "set": ["vd_seen_light"], "ch": [
 		{ "t": "SEDGE: 'Two cities share one river.'", "if": "!sedge_done", "to": "sedge_go" },
 		{ "t": "OUM: 'Our water is forgetting how to be water.'", "if": "!oum_done", "to": "u_go" },
 		{ "t": "KILN: 'We do not need help. We need a witness.'", "if": "!kiln_done", "to": "k_go" },
@@ -173,7 +173,13 @@ static func nodes() -> Dictionary:
 	n["tii_again"] = { "who": "tii", "t": "Still here? The ferry's by my hall! Go, go. I'm not getting younger. Nobody is, but I'm doing it faster than you.", "ch": [
 		{ "t": "A boatwright named Rill is planning to break the weir gate.", "if": "rill_plan & !tii_rill & !rill==calm", "to": "tii_rill" },
 		{ "t": "On my way.", "to": "" }] }
-	n["tii_ready"] = { "who": "tii", "t": "You've heard them. I can see it, you've gone all slow and careful. Well?", "ch": [
+	n["tii_ready"] = { "branch": [["tii_promise & !tii_again", "tii_prom"], ["", "tii_ready2"]] }
+	n["tii_prom"] = { "who": "tii", "t": "You've heard them. So. You said you'd get my flood back, before you'd met a single Korr. I said come and promise me again, if you still can. Can you?", "ch": [
+		{ "t": "Yes. I'll get your flood back.", "set": ["tii_again=yes"], "to": "tii_prom_y" },
+		{ "t": "No. I said it too soon.", "set": ["tii_again=no", "ti+1"], "to": "tii_prom_n" }] }
+	n["tii_prom_y"] = { "who": "tii", "t": "...Huh. Same words, different face. You look like somebody carrying eggs. Good. Carry them.", "to": "tii_ready2" }
+	n["tii_prom_n"] = { "who": "tii", "t": "Hah! There it is. That's the best thing anyone's taken back all year. I'm still furious. I'll be done by lunch.", "to": "tii_ready2" }
+	n["tii_ready2"] = { "who": "tii", "t": "You've heard them. I can see it, you've gone all slow and careful. Well?", "ch": [
 		{ "t": "A boatwright named Rill is planning to break the weir gate.", "if": "rill_plan & !tii_rill & !rill==calm", "to": "tii_rill" },
 		{ "t": "I'm ready to speak. Call both cities to the weir.", "to": "council_gate" },
 		{ "t": "Not yet. I'm still looking.", "to": "tii_wait" }] }
@@ -721,13 +727,22 @@ static func nodes() -> Dictionary:
 		"That's all. I'm going to sit down now. It's the hardest thing I've done in thirty years."], "to": "council_2" }
 	n["council_2"] = { "who": "sys", "bg": "sedge_council", "t": "Then both cities turn and look at you. Forty thousand years of combined patience and four hundred people who cannot spare an afternoon. It is very quiet. The weir drips.", "ch": [
 		{ "t": "The river is a machine. I'll tell you all of it. Then it's yours to decide.", "if": "src_back & reg==none", "to": "c_truth" },
-		{ "t": "The floods are coming back. I found the river's clock, and I mended it.", "if": "src_back & !reg==none", "to": "c_machine" },
-		{ "t": "Hathe is right. The weir stays shut.", "if": "!src_back | reg==none", "to": "c_dry" },
-		{ "t": "Lume is right. Open the weir.", "if": "!src_back | reg==none", "to": "c_flood" },
-		{ "t": "Neither city can hold this river. Let the Meridian manage it.", "if": "met_sael", "to": "c_meridian" }] }
+		{ "t": "The floods are coming back. I found the river's clock, and I mended it.", "if": "src_back & !reg==none", "last": true, "to": "c_machine" },
+		{ "t": "Hathe is right. The weir stays shut.", "if": "!src_back | reg==none", "last": "!src_back | !reg==none", "to": "c_say_dry" },
+		{ "t": "Lume is right. Open the weir.", "if": "!src_back | reg==none", "last": "!src_back | !reg==none", "to": "c_say_flood" },
+		{ "t": "Neither city can hold this river. Let the Meridian manage it.", "if": "met_sael", "last": true, "to": "c_meridian" }] }
+	# Knowing about the machine and leaving it out is allowed. It isn't allowed to pass unnoticed.
+	for o in ["dry", "flood"]:
+		n["c_say_" + o] = { "branch": [["src_back & reg==none", "c_hid_" + o], ["", "c_" + o]] }
+		n["c_hid_" + o] = { "who": "quill", "bg": "sedge_council", "t": "Ambassador. Quietly, while they're all looking at each other. You haven't told them about the door in the snow. Nobody else here knows there's anything to ask.", "ch": [
+			{ "t": "You're right. They should hear it.", "to": "c_truth" },
+			{ "t": "I know. Leave it out.", "set": ["sedge_hid"], "last": true, "to": "c_" + o }] }
 	n["c_dry"] = { "who": "sys", "bg": "sedge_council", "set": ["sedge=dry"], "t": [
 		"You say it. The reservoir must fill. The drought is real, and sixty thousand lives outweigh a harvest. You say it as kindly as it can be said.",
-		"The Korr do not cheer. Thond bows his head as if you had handed him something heavy. The Ilu go grey: every frill on the stone, all at once, the colour draining like a tide."], "to": "c_dry2" }
+		"The Korr do not cheer. Thond bows his head as if you had handed him something heavy. The Ilu go grey: every frill on the stone, all at once, the colour draining like a tide."], "to": "c_dry_p" }
+	n["c_dry_p"] = { "branch": [["tii_again==yes", "c_dry_p2"], ["tii_promise", "c_dry_p1"], ["", "c_dry2"]] }
+	n["c_dry_p1"] = { "who": "tii", "bg": "sedge_council", "t": "You said 'I'll get your flood back.' First thing you ever said to me that I wrote down. It's still on the wall.", "to": "c_dry2" }
+	n["c_dry_p2"] = { "who": "tii", "bg": "sedge_council", "t": "You said it twice. I asked if you still could, and you looked right at me, and you said it again. I told the nursery.", "to": "c_dry2" }
 	n["c_dry2"] = { "who": "tii", "bg": "sedge_council", "t": "So we're the ones who can be spared. Because we were going anyway. ...Go home, ambassador. You have such a long way to go, and so long to do it in.", "to": "c_maren" }
 	n["c_flood"] = { "who": "sys", "bg": "sedge_council", "set": ["sedge=flood"], "t": [
 		"You say it. Open the gates. The living come before the unborn; a drought in eighty years can be planned for, and a child who never hatches cannot.",
@@ -855,6 +870,8 @@ static func ending(s: Dictionary) -> Dictionary:
 	var loose: bool = str(s.get("rill", "")) == "left" or (str(s.get("rill", "")) == "told" and not s.get("tii_rill", false))
 	if loose and o != "flood":
 		c.append(["sys", "Three nights after you left, someone knocked the pin out of gate three. The wave reached Lume before dawn. The Tide House stood. The nursery's far wall did not.", "sedge_weir"])
+	if s.get("sedge_hid", false):
+		c.append(["quill", "I've written that there's a machine under the snow, and I've written that we didn't mention it. I've left a space in between the two, Ambassador, in case you should ever want to put something there.", "sedge_source_c"])
 	c.append(["quill", "Course laid in. One request answered. I've stopped saying 'solved'; Ambassador Ostrow cured me of that. The map still has lights on it." if str(s.get("maren", "")) != "home" else "Course laid in. One request answered, one ambassador recovered. She's already complaining about the kettle. The map still has lights on it.", "space_transit"])
 	var lines := []
 	var ok := o if o != "meridian" or not s.get("collapse", false) else "collapse"

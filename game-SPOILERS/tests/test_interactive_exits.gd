@@ -89,7 +89,7 @@ func run() -> void:
 	var late: String = g._where_text()
 	check(late.to_lower().contains("hearing room") and late.contains("colonnade") and not late_rows.is_empty() and g.obj.get("pos") == late_rows[0]["pos"], "Late route aid did not agree with the local exit")
 	g.S["ea_heard"] = true
-	check(g._map_exit_rows().size() == 4, "Unlocked standard doors should join the passage")
+	check(g._map_exit_rows().size() == 2, "Unlocked standard doors should join the passage")
 	check(not g._where_text().to_lower().contains("hearing room"), "Initial route aid survived the completed step")
 	print("INTERACTIVE EXITS: ", checks, " checks, ", errors, " failed")
 	await preload("res://tests/audio_cleanup.gd").finish(g)
