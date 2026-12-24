@@ -273,8 +273,9 @@ static func nodes() -> Dictionary:
 	_p(n, "wy_toll_p", "sys", "The coin goes in with a clunk. The pole goes up. As you pass under it a small bell rings, somewhere, and a little sign turns round. It says 'THANK YOU'. It must have been waiting to say it for a very long time. It sticks halfway.")
 	_p(n, "wy_toll_t", "sys", "Two clunks. The pole goes up, and stops, and goes up a bit more. A little sign turns round: 'THANK YOU'. After a moment, it turns round again. Someone has painted something on the back, in case it was ever needed. 'OH!'")
 	_p(n, "wy_toll_r", "quill", "Round we go. ...There. Four seconds. Nobody saw. ...I've gone back and put one in, Ambassador. I used the small boat. I'm sorry. I got as far as lunch.")
-	n["wy_toll2_1"] = { "branch": [["wq_toll==two", "wy_toll2_t"], ["", "wy_toll2_p"]] }
+	n["wy_toll2_1"] = { "branch": [["wq_toll==two", "wy_toll2_t"], ["wq_toll==round", "wy_toll2_r"], ["", "wy_toll2_p"]] }
 	_p(n, "wy_toll2_t", "sys", "The gate again, from the other side. You've got the coin ready. But the pole's already going up. There's a slip of paper stuck to the tin. 'Somebody had paid for me. So I've paid for you. So has the one before me. It's got a bit out of hand. There are sixty-one in here.'")
+	_p(n, "wy_toll2_r", "sys", "The gate again, from the other side. This time you put your coin in. The pole goes up, and a bell rings, and a small sign comes round. 'THANK YOU.' Quill looks at it for longer than it takes to read. On the back, in new paint, it says: 'I live just over there. It's nice to hear the bell.'")
 	_p(n, "wy_toll2_p", "sys", "The gate again, from the other side. You put your coin in. The sign comes round, and this time it goes all the way. Someone's been and oiled it. On the back, in new paint, it says: 'I live just over there. It's nice to hear the bell.'")
 
 	# ---------------------------------------------------------------- Quill's joke
@@ -317,7 +318,13 @@ static func nodes() -> Dictionary:
 		["Somebody had left a light on. So it was easy to find the way home.", "home", "wy_nan2_h"],
 		["It hasn't ended. It's still going on.", "on", "wy_nan2_o"],
 		["What do you think happened?", "ask", "wy_nan2_a"]], "nan3")
-	_p(n, "wy_nan2_h", "wee", "...That's what I THOUGHT. I've got a light on. It's a duck. Good night, Not-Nan. Good night, waves person.")
+	# There's no way home in the one about the toast.
+	n["wy_nan2_2"]["ch"][0]["if"] = "!wq_nan2==toast"
+	n["wy_nan2_2"]["ch"].push_front({ "t": "There was one more slice. It had jam on.", "if": "wq_nan2==toast", "set": ["wq_nan3=jam"], "to": "wy_nan2_j" })
+	_p(n, "wy_nan2_j", "wee", "...JAM. I THOUGHT it would be jam. That's a proper end, that is. Good night, Not-Nan. Good night, other person.")
+	n["wy_nan2_h"] = { "branch": [["wq_nan2==sea", "wy_nan2_hs"], ["", "wy_nan2_hl"]] }
+	_p(n, "wy_nan2_hl", "wee", "...That's what I THOUGHT. I've got a light on. It's a duck. Good night, Not-Nan. Good night, other person.")
+	_p(n, "wy_nan2_hs", "wee", "...That's what I THOUGHT. I've got a light on. It's a duck. Good night, Not-Nan. Good night, waves person.")
 	_p(n, "wy_nan2_o", "wee", "NOW? It's going on NOW? ...I'm going to have to stay awake, then. I'm going to have to... Is it all right if I just listen with my eyes shut?")
 	_p(n, "wy_nan2_a", "wee", "There was a dragon, and it was nice, and then there was a horrible one, and they had a fight, and then they had CRISPS. The end. ...You can have that one. You can tell it to people.")
 

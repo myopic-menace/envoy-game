@@ -142,6 +142,10 @@ func _t() -> void:
 			for s in ["e_comms", "ms_hub", "qt_go", "qt_go", "qt_go", "qt_go", "qt_go", "lt_hub", "den_k_harbour", "sup_harbour", "sup_harbour", "sup_harbour"]:
 				S["loc"] = "space"
 				wander(s, rng)
+			if o == "left": # met for the first time on going back
+				S["loc"] = "r_harbour"
+				wander("rh_me", rng)
+				ok(not S.has("hb_me_asks") or S.has("rh_me"), "what's asked then isn't asked twice")
 		ok(Quarter.echo(S).size() == 1, "a last word for %s" % o)
 		ok(S.get("lt_harbour", false) and S.get("sup_harbour", false), "a letter and a supper for %s" % o)
 	ok(Quarter.echo({}).is_empty(), "nothing's said if you never went")

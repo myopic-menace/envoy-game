@@ -154,7 +154,9 @@ static func nodes() -> Dictionary:
 	n["hb_me_a"] = { "who": "meanwhile", "t": "She lets people in. That's all she does, really. Thirty years, and nothing much ever happens, and there's somebody at the door, and she says 'come in' before she's even asked who it is. I'm not like that at all. I hold my breath and pretend that I'm out. ...And then it's a quarter to seven, and I'm her, and I'm not frightened of anybody.", "to": "hb_me_hub" }
 	n["hb_me_b"] = { "who": "meanwhile", "t": [
 		"You're not supposed to say it. It's only... on a Tuesday, in the twelfth year, somebody drops a cup. And she laughs. And it isn't Maud's laugh. It's somebody else's laugh, for just a second. And then it's Maud again.",
-		"I've done that laugh for nineteen years, and I've got it exactly. And I've started to think, whose was it? ...What if there was somebody BEING her? The way that I am?"], "to": "hb_me_b2" }
+		"I've done that laugh for nineteen years, and I've got it exactly. And I've started to think, whose was it? ...What if there was somebody BEING her? The way that I am?"], "to": "hb_me_b1" }
+	n["hb_me_b1"] = { "branch": [["harbour==left", "hb_me_b3"], ["", "hb_me_b2"]] }
+	n["hb_me_b3"] = { "who": "meanwhile", "set": ["hb_me_asks", "rh_me"], "t": "You'd know. You're from there. No, don't tell me! I asked it out loud, once, after you'd gone, and nobody fell over. I'd sooner go on wondering for a bit. It has done wonders for the laugh.", "to": "hb_me_hub" }
 	n["hb_me_b2"] = { "who": "meanwhile", "set": ["hb_me_asks"], "t": "You'd know. You're from there. No, don't tell me! Not now. I've got to go on in a minute. If it ought to be said, you say it tonight, at the door, so that everyone hears it at once. And if it oughtn't, then... then you'll have thought of something better, I expect.", "to": "hb_me_hub" }
 	n["hb_me_c"] = { "who": "meanwhile", "t": "I'm the one who opens it, and I haven't the least idea! The Doctor says that it's her husband, back from sea. Stay Tuned says that it isn't for him to say. My mother thought it was the gas man. She said that in thirty years there'd never once been a gas man, and that it stood to reason.", "to": "hb_me_hub" }
 	n["hb_me_leg"] = { "who": "meanwhile", "t": "...WHY?", "to": "hb_me_leg2" }
@@ -243,7 +245,7 @@ static func nodes() -> Dictionary:
 
 	# The truth.
 	n["hb_ot_1"] = { "who": "sys", "bg": "harbour_door", "t": "You tell them. There was a room, with egg boxes on the walls. There was a woman with a script, and a man who smoked, and a tray of gravel. There was no street. There was never any Maud. They came to work on the tram, and did it as well as they could, and one Thursday somebody told them to stop.", "to": "hb_ot_2" }
-	n["hb_ot_2"] = { "who": "sys", "bg": "harbour_door", "t": "You've delivered bad news before, and you know what the quiet afterwards is like. This isn't that one. It goes on for some time. Then, from somewhere in the third row, there's a very old voice.", "to": "hb_ot_3" }
+	n["hb_ot_2"] = { "who": "sys", "bg": "harbour_door", "t": "You've delivered bad news before, and you know what the quiet afterwards is like. This isn't that one. It goes on for some time. Then, from beside the yellow door, there's a voice, and it isn't using any of its announcing.", "to": "hb_ot_3" }
 	n["hb_ot_3"] = { "who": "tuned", "bg": "harbour_door", "t": "...You mean that she hasn't been standing there? All this time? In the draught?", "ch": [
 		{ "t": "No. She was never cold. Nobody was.", "to": "hb_ot_4" },
 		{ "t": "She went home that night, and had her supper.", "to": "hb_ot_4" }] }
@@ -268,8 +270,10 @@ static func nodes() -> Dictionary:
 	n["hb_oy_q1"] = { "who": "quill", "t": "You were very good. You came in a shade early on 'thank you'. ...That's the two of us in it now, Ambassador. You and I. I should like to have told her that. 'I did the gate,' I'd have said. 'On the night.'", "to": "hb_end" }
 	n["hb_oy_q2"] = { "who": "quill", "t": "You were very good. You came in a shade early on 'thank you'. ...I'd have liked to tell her, you know. My second. All that wondering, and it turns out to have been somebody that I work with.", "to": "hb_end" }
 
-	n["hb_o_left"] = { "who": "sys", "bg": "harbour_moon", "t": "You go at twenty to seven. They come out to the end of the gravel to hear you off, and they say 'ENGINES!' and 'GOING AWAY!' and 'GOODBYE!', and every bit of it is as cheerful as can be. On the long-range set, for most of an hour, there's rain, and a kitchen, and somebody knocking. Then there's only the hiss.", "to": "hb_o_left2" }
-	n["hb_o_left2"] = { "who": "quill", "t": "It was their door. ...I've got that letter still. I had it in my hand, just now. I don't know why I didn't mention that sooner. I think that perhaps I do.", "to": "hb_end" }
+	n["hb_o_left"] = { "who": "sys", "bg": "harbour_moon", "t": "You go at twenty to seven. They come out to the end of the gravel to hear you off, and they say 'ENGINES!' and 'GOING AWAY!' and 'GOODBYE!', and every bit of it is as cheerful as can be. On the long-range set, for most of an hour, there's rain, and a kitchen, and somebody knocking. Then there's only the hiss.", "to": "hb_o_left1" }
+	n["hb_o_left1"] = { "branch": [["hb_letter", "hb_o_left2"], ["", "hb_o_left3"]] }
+	n["hb_o_left2"] = { "who": "quill", "t": "It was their door. ...I've got that letter still. I had it in my hand, just now. I'd told you all about it, and I still didn't say, 'What about the letter?' I think that perhaps I know why.", "to": "hb_end" }
+	n["hb_o_left3"] = { "who": "quill", "t": "It was their door. ...I ought to have told you. My second ambassador wrote to them, once, to ask who it was. There was an answer, and she never opened it. It's in the drawer with the spare fuses. I had it in my hand, just now. I don't know why I didn't mention that sooner. I think that perhaps I do.", "set": ["hb_letter"], "to": "hb_end" }
 	n["hb_end"] = { "who": "sys", "bg": "harbour_moon", "t": "The Wren lifts off from Harbour Street with great care, so as to make a good noise. Behind you, small and yellow on the dark, there's a row of lamps that nobody down there knows is lit. Quill has left them a note about the oil. It's in raised letters.", "to": "!end:harbour" }
 	return n
 

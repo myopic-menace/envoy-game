@@ -1796,6 +1796,9 @@ func _u_pause() -> void:
 				_open_report()
 			"Leave a note":
 				_open_notes()
+			"Quit to title":
+				# The game was saved as this began, so that's where it carries on.
+				_ask("Go back to the title screen? Next time you'll carry on from just before this." if FileAccess.file_exists(SAVE_PATH) else "Go back to the title screen? Nothing has been saved yet, so you'd start again.", _to_title)
 			"Save and quit to title":
 				var yes := func ():
 					if _save():
@@ -5732,8 +5735,8 @@ func _pause_items() -> Array:
 	if pause_back == St.PLAY:
 		return ["Resume", "Save game", "Map and travel", "Codex and missions", "Journey so far", "Conversation log", "Photo mode", "Settings", "Leave a note", "Report a problem", "Save and quit to title"]
 	if pause_back == St.MINI:
-		return ["Resume", "Leave this activity", "Settings"]
-	return ["Resume", "Conversation log", "Leave a note", "Settings"]
+		return ["Resume", "Leave this activity", "Settings"] + ([] if sim_mode else ["Quit to title"])
+	return ["Resume", "Conversation log", "Leave a note", "Settings", "Quit to title"]
 
 func _open_pause(back: int) -> void:
 	if back != St.PLAY:

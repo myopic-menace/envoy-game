@@ -53,6 +53,8 @@ func _roads(id: String, state: Dictionary, out: Array, lines: Array, depth := 0)
 		for c in n["ch"]:
 			var s2 := here.duplicate(true)
 			S = s2
+			if not _cond(str(c.get("if", ""))):
+				continue
 			_apply(c.get("set", []))
 			_roads(c["to"], s2, out, lines, depth + 1)
 	else:
@@ -77,6 +79,8 @@ func _t() -> void:
 					for e in nodes[l].get("set", []):
 						if str(e).begins_with("wq_%s=" % was):
 							before.append(e)
+			if id == "nan2": # it's where the story went that matters, not who was in it
+				before.append_array(["wq_nan2=sea", "wq_nan2=ladder", "wq_nan2=toast"])
 			ok(before.size() >= 2, "%s has something to remember" % id)
 		for b in before:
 			_new_state()

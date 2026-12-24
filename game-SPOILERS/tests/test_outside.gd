@@ -48,6 +48,29 @@ func _t() -> void:
 	_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	ppos = Vector2.ZERO
 	ok(_load() and ppos.distance_to(there) < 1.0, "closing the window on the pause menu saves first")
+	# There's a way back to the title in the middle of anything, and it carries on from just before.
+	for s in [St.DIALOG, St.CARDS, St.MINI]:
+		ingame = true
+		st = St.PLAY
+		S.erase("half_said")
+		_save()
+		if s == St.DIALOG:
+			start_dialog("helm_1")
+		elif s == St.CARDS:
+			_show_cards([["sys", "One.", "title"]], func (): st = St.PLAY)
+		else:
+			_do("mini:dive+>den")
+			mini.phase = "play"
+		S["half_said"] = true
+		_open_pause(st)
+		menu_i = _pause_items().find("Quit to title")
+		await pad(JOY_BUTTON_A, 0)
+		ok(st == St.PAUSE and not confirm.is_empty(), "it asks first")
+		conf_i = 0
+		await pad(JOY_BUTTON_A, 0)
+		ok(st == St.TITLE, "and then it's the title screen (%d)" % st)
+		ok(_load() and not S.has("half_said"), "with the save as it was before")
+	fresh()
 	# One save's news, remarks and open pages don't come along into another.
 	toasts = [["From the other save", 5.0]]
 	aside = "Hm?"
