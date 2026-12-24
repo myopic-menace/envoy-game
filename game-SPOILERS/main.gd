@@ -53,7 +53,7 @@ const TRACKS := [
 ]
 const TABS := ["Missions", "Worlds", "People", "Species", "Artifacts", "Records"]
 
-enum St { TITLE, CREATE, CARDS, PLAY, DIALOG, CODEX, PAUSE, WARP, SUMMARY, MINI, OPTIONS, INFO, SAVES, LOG, MAP, JOURNEY, GALLERY, PHOTO, ROLL, NOTE, MENU, JOT, OPEN }
+enum St { TITLE, CREATE, CARDS, PLAY, DIALOG, CODEX, PAUSE, WARP, SUMMARY, MINI, OPTIONS, INFO, SAVES, LOG, MAP, JOURNEY, GALLERY, PHOTO, ROLL, NOTE, MENU, JOT, OPEN, BINDS }
 
 class WorldNode extends Node2D:
 	var main
@@ -85,6 +85,9 @@ var ground: Polygon2D
 var ground_mat: ShaderMaterial
 var life = preload("res://life.gd").new()
 var sounds = preload("res://sounds.gd").new()
+var opening = preload("res://opening.gd").new()
+var cats = preload("res://cats.gd").new()
+var ties = preload("res://ties.gd").new()
 var ui: UINode
 var time := 0.0
 var virt := []
@@ -148,6 +151,10 @@ var streams := { }
 
 
 
+func _init() -> void:
+	binds.main = self
+	cats.main = self
+
 func _ready() -> void:
 	font = ThemeDB.fallback_font
 	nodes = Story.nodes()
@@ -160,6 +167,11 @@ func _ready() -> void:
 		if pair[1] != Story.After:
 			_add_missions(pair[0], pair[1].missions())
 	maps = JSON.parse_string(FileAccess.get_file_as_string("res://maps.json"))["maps"]
+	cats.move_in(maps)
+	nodes.merge(cats.nodes())
+	ties.move_in(maps)
+	nodes.merge(ties.nodes())
+	jdata.merge(cats.journal())
 	_setup_input()
 	var qi: Image = Art.quill().get_image()
 	qi.resize(qi.get_width() * 5, qi.get_height() * 5, Image.INTERPOLATE_NEAREST)
@@ -190,6 +202,7 @@ func _ready() -> void:
 	ui.size = Vector2(640, 400)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	opening.setup(self, layer)
 	layer.add_child(ui)
 	for i in 2:
 		var p := AudioStreamPlayer.new()
@@ -211,7 +224,8 @@ func _ready() -> void:
 	_load_settings()
 	_boot_extras()
 	_new_state()
-	_music("title")
+	if intro == null: # otherwise the tune waits for the studio's own
+		_music("title")
 	if OS.get_environment("ENVOY_TEST") != "":
 		var t = load("res://tests.gd").new()
 		t.main = self
@@ -248,17 +262,11 @@ func _act(action: String, keys: Array, buttons: Array, axes: Array = []) -> void
 		InputMap.action_add_event(action, e3)
 
 func _setup_input() -> void:
-	_act("left", [KEY_LEFT, KEY_A], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
-	_act("right", [KEY_RIGHT, KEY_D], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
-	_act("up", [KEY_UP, KEY_W], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
-	_act("down", [KEY_DOWN, KEY_S], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
-	_act("ok", [KEY_Z, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE], [JOY_BUTTON_A])
-	_act("back", [KEY_X, KEY_BACKSPACE], [JOY_BUTTON_B])
-	_act("journal", [KEY_J, KEY_TAB, KEY_C], [JOY_BUTTON_X])
-	_act("hint", [KEY_H], [JOY_BUTTON_Y])
-	_act("pause", [KEY_P], [JOY_BUTTON_START])
-	_act("tabl", [KEY_Q], [JOY_BUTTON_LEFT_SHOULDER])
-	_act("tabr", [KEY_E], [JOY_BUTTON_RIGHT_SHOULDER])
+	_act("left", [], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
+	_act("right", [], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
+	_act("up", [], [JOY_BUTTON_DPAD_UP], [[JOY_AXIS_LEFT_Y, -1.0]])
+	_act("down", [], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
+	binds.apply()
 
 var _blank_tex: Texture2D = null
 
@@ -469,12 +477,14 @@ var voice_last := 0
 
 func _load_settings() -> void:
 	cfg = CFG_DEF.duplicate()
+	binds.restore(null)
 	if FileAccess.file_exists("user://envoy_settings.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://envoy_settings.json"))
 		if typeof(d) == TYPE_DICTIONARY:
 			for k in CFG_DEF:
 				if d.has(k):
 					cfg[k] = int(d[k])
+			binds.restore(d.get("binds"))
 			if d.has("voice") and typeof(d["voice"]) == TYPE_BOOL:
 				cfg["voice"] = 8 if d["voice"] else 0
 	if world != null:
@@ -483,7 +493,9 @@ func _load_settings() -> void:
 func _save_settings() -> void:
 	var f := FileAccess.open("user://envoy_settings.json", FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify(cfg))
+		var all := cfg.duplicate()
+		all["binds"] = binds.save()
+		f.store_string(JSON.stringify(all))
 
 # A sound at a given pitch, in half-steps from the one recorded.
 func _pitched(n: String, half: int, db: float = -6.0) -> void:
@@ -606,6 +618,7 @@ func _set_map(id: String, tx: float, ty: float, face: String) -> void:
 	_map_mood()
 	_lay_ground()
 	life.enter()
+	cats.enter()
 	if str(M["name"]) != banner_s:
 		banner_s = str(M["name"])
 		banner_t = 3.2
@@ -953,6 +966,12 @@ func _rect_dist(r: Rect2, p: Vector2) -> float:
 func _process(d: float) -> void:
 	_hud_frame(d)
 	time += d
+	if st != St.PLAY:
+		way_on = false
+	if pointer_t > 0.0:
+		pointer_t -= d
+		if pointer_t <= 0.0:
+			_pointer(false)
 	beat = Time.get_ticks_msec()
 	_wake_check()
 	for t in toasts:
@@ -990,6 +1009,7 @@ func _process(d: float) -> void:
 		St.NOTE: _u_note(d)
 		St.MENU: _u_menu()
 		St.JOT: _u_jot()
+		St.BINDS: binds.update(d)
 		St.OPEN: _u_open(d)
 		St.MINI:
 			if mini.phase != "intro" and not mini.done and _just("pause"):
@@ -1015,7 +1035,7 @@ func _process(d: float) -> void:
 		prev_st = st
 		st_t = 0.0
 	st_t += d
-	var ez := 1.0 if (fx_off or not (st in [St.OPTIONS, St.INFO, St.SAVES, St.LOG, St.MAP, St.JOURNEY, St.GALLERY, St.MENU, St.PAUSE, St.CODEX, St.JOT])) else clampf(st_t / 0.14, 0.0, 1.0)
+	var ez := 1.0 if (fx_off or not (st in [St.OPTIONS, St.INFO, St.SAVES, St.LOG, St.MAP, St.JOURNEY, St.GALLERY, St.MENU, St.PAUSE, St.CODEX, St.JOT, St.BINDS])) else clampf(st_t / 0.14, 0.0, 1.0)
 	ui.self_modulate = Color(1, 1, 1, 0.3 + 0.7 * ez)
 	ui.position.y = (1.0 - ez) * 5.0
 	if st == St.PLAY:
@@ -1027,6 +1047,7 @@ func _process(d: float) -> void:
 	if st == St.PLAY or st == St.DIALOG:
 		_u_actors(d)
 		life.tick(d)
+		cats.tick(d)
 	if st == St.PLAY:
 		mark_t -= d
 		if mark_t <= 0.0:
@@ -1068,6 +1089,7 @@ func _process(d: float) -> void:
 	if world.visible:
 		life.lights.queue_redraw()
 	hits = []
+	opening.update(d)
 	ui.queue_redraw()
 	if tap_frame >= 0 and Engine.get_process_frames() > tap_frame + 2:
 		tap_frame = -1
@@ -1098,7 +1120,7 @@ var rep_t := { }
 const TEXT_SPEEDS := [75.0, 150.0, 100000.0]
 const TEXT_SPEED_NAMES := ["Normal", "Fast", "Instant"]
 const CONTROLS := ["Left stick / D-pad      Move, choose", "A      Talk, look, confirm, next line", "B (hold)      Run", "B      Back; also next line", "X      Codex and missions", "Y      Ask for a hint", "Start      Pause", "L1 / R1      Tabs; other save on title"]
-const CREDITS := ["Created by Ev", "Story, design and code written with Claude (Anthropic)", "Painted art made with ChatGPT, from the game's art briefs", "Music, voices and sound synthesised for the game", "", "Made with Godot Engine (godotengine.org), MIT licence.", "Copyright (c) 2014-present Godot Engine contributors.", "Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.", "Godot uses FreeType and other third-party libraries;", "their licences are listed at godotengine.org/license."]
+const CREDITS := ["A Myopic Menace game", "Created by Everett", "Story, design and code written with Claude (Anthropic)", "Painted art made with ChatGPT, from the game's art briefs", "Music, voices and sound synthesised for the game", "With Ash, Margot, Magnus, Chip and Alice, as themselves", "", "Made with Godot Engine (godotengine.org), MIT licence.", "Copyright (c) 2014-present Godot Engine contributors.", "Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.", "Godot uses FreeType and other third-party libraries;", "their licences are listed at godotengine.org/license."]
 
 func _fade(mid: Callable, hold: float = 0.15, lines: Array = [], beat: float = 0.0, done: Callable = Callable()) -> void:
 	if fx_off:
@@ -1256,6 +1278,10 @@ func _u_options() -> void:
 							cfg[rk] = CFG_DEF[rk]
 					_apply_cfg()
 					_save_settings()
+				"@binds":
+					binds.open()
+					st = St.BINDS
+					return
 				"@controls":
 					_open_info("Controls", _controls(), St.OPTIONS, _controls)
 					return
@@ -1271,8 +1297,14 @@ func _u_options() -> void:
 		elif dx != 0:
 			v = clampi(v + dx, 0, cnt - 1) if slider else (v + dx + cnt) % cnt
 		if v != _c(key):
+			var was := [binds.button("ok"), binds.button("back")]
 			cfg[key] = v
+			if key == "swap" and not binds.pad.is_empty():
+				binds.pad["ok"] = was[1]
+				binds.pad["back"] = was[0]
 			_apply_cfg()
+			if key == "win":
+				_apply_win()
 			_save_settings()
 			_sfx("ok", -10)
 			if key == "voice":
@@ -1296,7 +1328,7 @@ func _d_options(c: CanvasItem) -> void:
 		x += w + 8
 	_txt(c, Vector2(x + 6, 77), _gl("R1"), 12, C_DIM)
 	var rows := _set_rows()
-	var step := minf(28.0, 266.0 / rows.size())
+	var step := minf(28.0, 248.0 / rows.size())
 	_panel(c, Rect2(120, 92, 400, 14 + rows.size() * step))
 	for i in rows.size():
 		var row: Array = rows[i]
@@ -1318,7 +1350,8 @@ func _d_options(c: CanvasItem) -> void:
 			var opts: Array = row[2]
 			var lab: String = opts[clampi(_c(key), 0, opts.size() - 1)]
 			c.draw_string(font, Vector2(330, y), ("<  %s  >" % lab) if sel else lab, HORIZONTAL_ALIGNMENT_CENTER, 180, 15, C_TEXT if sel else C_DIM)
-	_btns(c, 384, [["A", "Change"], ["B", "Back"]], "%s / %s: page" % [_gl("L1"), _gl("R1")])
+	_ctxt(c, 370, str(SET_ABOUT.get(rows[opt_i][0], "")), 12, C_TEAL)
+	_btns(c, 387, [["A", "Change"], ["B", "Back"]], "%s / %s: page" % [_gl("L1"), _gl("R1")])
 
 func _u_info() -> void:
 	if info_action.is_valid() and _just("ok"):
@@ -1336,15 +1369,16 @@ func _d_info(c: CanvasItem) -> void:
 	if info_src.is_valid():
 		info_lines = info_src.call()
 	_ctxt(c, 46, info_title, 22, C_TEXT)
-	_panel(c, Rect2(36, 70, 568, 34 + info_lines.size() * 23))
+	var step := minf(23.0, 250.0 / maxi(1, info_lines.size()))
+	_panel(c, Rect2(36, 70, 568, 34 + info_lines.size() * step))
 	for i in info_lines.size():
 		var ln: String = info_lines[i]
 		if ln.contains("      "):
 			var parts := ln.split("      ")
-			_txt(c, Vector2(84, 100 + i * 23), parts[0], 14, C_AMBER)
-			_txt(c, Vector2(224, 100 + i * 23), parts[1], 14, C_TEXT)
+			_txt(c, Vector2(84, 100 + i * step), parts[0], 14, C_AMBER)
+			_txt(c, Vector2(224, 100 + i * step), parts[1], 14, C_TEXT)
 		else:
-			_ctxt(c, 100 + i * 23, ln, 14, C_TEXT)
+			_ctxt(c, 100 + i * step, ln, 14, C_TEXT)
 	if info_msg != "":
 		_ctxt(c, 364, info_msg, 12, C_TEAL)
 	_btns(c, 384, ([["A", "Save report"]] if info_action.is_valid() else []) + [["B", "Back"]])
@@ -1368,6 +1402,10 @@ func _nav(n: int) -> void:
 
 func _u_title() -> void:
 	if _u_confirm():
+		return
+	if not opening.ready() and not fx_off:
+		if _just("ok") or _just("back") or _just("pause"):
+			opening.hurry()
 		return
 	var items := _title_items()
 	_nav(items.size())
@@ -1523,6 +1561,13 @@ func _u_play(d: float) -> void:
 	var v := Input.get_vector("left", "right", "up", "down")
 	if fx_phase != 0:
 		v = Vector2.ZERO
+		way_on = false
+	elif v.length() > 0.1:
+		way_on = false
+	elif way_on:
+		v = _way(d)
+		if st != St.PLAY:
+			return
 	var moving := v.length() > 0.1
 	if moving:
 		if absf(v.x) > absf(v.y):
@@ -1769,6 +1814,8 @@ func _goto(id) -> void:
 			id = nid
 			continue
 		dnode = n
+		if str(n.get("cat", "")) != "":
+			cats.greet(str(n["cat"]), n.get("purr", false))
 		break
 	var t = dnode.get("t", "")
 	dpages = []
@@ -1979,6 +2026,8 @@ func _fig_size(t: Texture2D) -> float:
 
 # How far above its feet a figure's speech bubble and pointer belong.
 func _fig_top(e: Dictionary) -> float:
+	if e.get("gfx", "") == "cat":
+		return 26.0 * _cs()
 	return CH * _cs() * float({ "tug_magnificent": 1.32, "ck_luckily": 1.38, "ck_well": 1.22 }.get(str(e.get("spr", "")), 1.0))
 
 func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int) -> void:
@@ -2110,6 +2159,8 @@ func draw_world(c: CanvasItem) -> void:
 		elif e["kind"] == "npc":
 			if e.get("gfx", "") == "quill":
 				list.append([pos.y, "quill", pos + Vector2(0, -22 + sin(time * 3.0) * 2.0)])
+			elif e.get("gfx", "") == "cat":
+				list.append([pos.y + (a.get("off", Vector2.ZERO) as Vector2).y, "cat", a])
 			elif map_id == "hall" and e.get("id", "") in ["b_hale", "b_ok", "b_lind"]:
 				list.append([pos.y, "seated_panel", _char(e["spr"]), pos])
 			else:
@@ -2142,6 +2193,7 @@ func draw_world(c: CanvasItem) -> void:
 				var seat: Vector2 = it[3]
 				_fig(c, it[2], Rect2(seat.x - 48.0 * scale, seat.y - 53.0 * scale, 96.0 * scale, 53.0 * scale), Rect2(0, 0, 96, 53))
 			"quill": _draw_quill(c, it[2])
+			"cat": cats.draw(c, it[2])
 	life.over(c)
 	if map_id == "campus":
 		if _flag("sworn"):
@@ -2371,15 +2423,17 @@ func _btns_w(keys: Array, tail := "") -> float:
 	var w := 0.0
 	for k in keys:
 		w += font.get_string_size(k[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		w += _key_w(k[0]) + 12.0 if kb_mode else 30.0
+		w += _key_w(k[0]) + 12.0
 	if tail != "":
 		return w + 4.0 + font.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 	return w - 7.0
 
 func _btn_key(letter: String) -> String:
-	return str({ "A": "Enter", "B": "Esc", "X": "C", "Y": "H", "<>": "< >" }.get(letter, letter))
+	return "< >" if letter == "<>" else _gl(letter)
 
 func _key_w(letter: String) -> float:
+	if not kb_mode and binds.face(letter) in [0, 1, 2, 3]:
+		return 18.0
 	return maxf(18.0, font.get_string_size(_btn_key(letter), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0)
 
 # The bright line round whatever is chosen.
@@ -2394,40 +2448,32 @@ func _ring(c: CanvasItem, r: Rect2, width := 2) -> void:
 
 var ring_sb: StyleBoxFlat
 
+# One button and what it does. Answers how far along the next one goes.
 func _btn(c: CanvasItem, pos: Vector2, letter: String, label: String) -> float:
-	if kb_mode:
-
-		var key := _btn_key(letter)
-		var kw := _key_w(letter)
+	var kw := _key_w(letter)
+	var face: int = -1 if kb_mode else binds.face(letter)
+	if face >= 0 and face < 4:
+		c.draw_circle(pos, 9.0, C_AMBER, true, -1.0, true)
+		if _c("glyph") == 1:
+			match face:
+				0:
+					c.draw_line(pos + Vector2(-4, -4), pos + Vector2(4, 4), C_INK, 2.0, true)
+					c.draw_line(pos + Vector2(-4, 4), pos + Vector2(4, -4), C_INK, 2.0, true)
+				1:
+					c.draw_arc(pos, 4.5, 0, TAU, 16, C_INK, 2.0, true)
+				2:
+					c.draw_rect(Rect2(pos - Vector2(4, 4), Vector2(8, 8)), C_INK, false, 2.0)
+				3:
+					c.draw_polyline(PackedVector2Array([pos + Vector2(0, -5), pos + Vector2(5, 4), pos + Vector2(-5, 4), pos + Vector2(0, -5)]), C_INK, 2.0)
+		else:
+			c.draw_string(font, pos + Vector2(-9, 5), binds.pad_name(face), HORIZONTAL_ALIGNMENT_CENTER, 18, 13, C_INK)
+	else:
 		var kr := Rect2(pos.x - 9.0, pos.y - 9.0, kw, 18.0)
 		_box(c, Rect2(kr.position + Vector2(0, 1.5), kr.size), C_AMBER.darkened(0.45), 4)
 		_box(c, kr, C_AMBER, 4)
-		c.draw_string(font, Vector2(kr.position.x, pos.y + 4.0), key, HORIZONTAL_ALIGNMENT_CENTER, kw, 11, C_INK)
-		_txt(c, Vector2(kr.end.x + 5.0, pos.y + 5.0), label, 13, C_TEXT)
-		return kw + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0
-	var l := letter
-	var face := letter in ["A", "B", "X", "Y"]
-	if face:
-		if _c("swap") == 1 and (l == "A" or l == "B"):
-			l = "B" if l == "A" else "A"
-		if _c("glyph") == 2:
-			l = str({ "A": "B", "B": "A", "X": "Y", "Y": "X" } [l])
-	c.draw_circle(pos, 9.0, C_AMBER, true, -1.0, true)
-	if face and _c("glyph") == 1:
-		match l:
-			"A":
-				c.draw_line(pos + Vector2(-4, -4), pos + Vector2(4, 4), C_INK, 2.0, true)
-				c.draw_line(pos + Vector2(-4, 4), pos + Vector2(4, -4), C_INK, 2.0, true)
-			"B":
-				c.draw_arc(pos, 4.5, 0, TAU, 16, C_INK, 2.0, true)
-			"X":
-				c.draw_rect(Rect2(pos - Vector2(4, 4), Vector2(8, 8)), C_INK, false, 2.0)
-			"Y":
-				c.draw_polyline(PackedVector2Array([pos + Vector2(0, -5), pos + Vector2(5, 4), pos + Vector2(-5, 4), pos + Vector2(0, -5)]), C_INK, 2.0)
-	else:
-		c.draw_string(font, pos + Vector2(-9, 5), l, HORIZONTAL_ALIGNMENT_CENTER, 18, 13, C_INK)
-	_txt(c, pos + Vector2(14, 5), label, 13, C_TEXT)
-	return 14.0 + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 16.0
+		c.draw_string(font, Vector2(kr.position.x, pos.y + 4.0), _btn_key(letter), HORIZONTAL_ALIGNMENT_CENTER, kw, 11, C_INK)
+	_txt(c, Vector2(pos.x - 4.0 + kw, pos.y + 5.0), label, 13, C_TEXT)
+	return kw + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0
 
 func _stars(c: CanvasItem) -> void:
 	c.draw_rect(Rect2(0, 0, 640, 400), Color("0b0818"))
@@ -2462,6 +2508,7 @@ func draw_ui(c: CanvasItem) -> void:
 		St.NOTE: _d_note(c)
 		St.MENU: _d_menu(c)
 		St.JOT: _d_jot(c)
+		St.BINDS: binds.draw(c)
 		St.OPEN: _d_open(c)
 	if st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE] or (st == St.CREATE and create_return):
 		var y := 28.0
@@ -2497,51 +2544,28 @@ func _d_overlays(c: CanvasItem) -> void:
 			if fx_lines.size() > 2:
 				c.draw_string(font, Vector2(40, 372), str(fx_lines[2]), HORIZONTAL_ALIGNMENT_CENTER, 560, 12, Color(C_DIM, la))
 
-# A soft pool of night behind the menu, in place of a hard box.
-var title_shade: GradientTexture2D = null
 
 func _d_title(c: CanvasItem) -> void:
-	_scene_pan(c, "title")
-	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.06, 0.09, 0.18, 0.35))
-	if not fx_off:
-		for s in stars:
-			if s[1] < 150.0:
-				var a: float = 0.5 * absf(sin(time * (0.5 + s[2]) + s[0]))
-				c.draw_rect(Rect2(s[0], s[1], 1.5, 1.5), Color(1, 0.97, 0.9, a * (0.3 + 0.7 * s[2])))
-		for i in 16:
-			var m: Array = motes[i]
-			var mx: float = fposmod(float(m[0]) * 2.0 + time * (7.0 + float(m[2]) * 10.0), 660.0) - 10.0
-			var my: float = fposmod(float(m[1]) * 2.0 + time * (5.0 + float(m[2]) * 6.0) + sin(time * 0.8 + i) * 8.0, 400.0)
-			c.draw_circle(Vector2(mx, my), 1.2 + float(m[2]), Color(1.0, 0.93, 0.97, 0.35), true, -1.0, true)
+	opening.draw_near(c)
 	var items := _title_items()
-	if title_shade == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(0.05, 0.08, 0.17, 0.82))
-		g.set_color(1, Color(0.05, 0.08, 0.17, 0.0))
-		g.add_point(0.55, Color(0.05, 0.08, 0.17, 0.62))
-		title_shade = GradientTexture2D.new()
-		title_shade.gradient = g
-		title_shade.fill = GradientTexture2D.FILL_RADIAL
-		title_shade.fill_from = Vector2(0.5, 0.5)
-		title_shade.fill_to = Vector2(0.5, 0.0)
-	c.draw_texture_rect(title_shade, Rect2(90, 10, 460, 240 + items.size() * 28), false)
-	c.draw_string(font, Vector2(0, 130), "ENVOY", HORIZONTAL_ALIGNMENT_CENTER, 640, 56, C_TEXT)
+	var ta: float = opening.draw_name(c, items.size() * 28.0)
 	if sim_build:
-		_ctxt(c, 158, "Training Simulator", 16, C_AMBER)
+		_ctxt(c, 158, "Training Simulator", 16, Color(C_AMBER, ta))
 	elif has_save:
-		_ctxt(c, 158, "Ambassador %s" % slot_name, 15, C_AMBER)
+		_ctxt(c, 158, "Ambassador %s" % slot_name, 15, Color(C_AMBER, ta))
 		var inf: Dictionary = saves_info[slot] if slot < saves_info.size() else { }
-		_ctxt(c, 174, "%s  ·  %s" % [str(inf.get("place", "")), _fmt_time(float(inf.get("pt", 0.0)))], 11, C_DIM)
-	var ta := clampf(st_t / 0.5, 0.0, 1.0) if not fx_off else 1.0
+		_ctxt(c, 174, "%s  ·  %s" % [str(inf.get("place", "")), _fmt_time(float(inf.get("pt", 0.0)))], 11, Color(C_DIM, ta))
+	if ta <= 0.0:
+		return
 	_ebar(c, "title", Rect2(210, 188 + menu_i * 28, 220, 26), Color(1, 1, 1, 0.06 * ta))
 	for i in items.size():
 		var sel := i == menu_i
 		_hit(Rect2(210, 188 + i * 28, 220, 26), "menu", i)
-		_ctxt(c, 206 + i * 28, items[i], 18, Color(C_AMBER if sel else C_DIM, ta))
+		_ctxt(c, 206 + i * 28, items[i], 18, Color(C_AMBER if sel else C_DIM.lerp(C_TEXT, 0.35), ta))
 	_btns(c, 384, [["A", "Select"]])
-	if kb_mode and not sim_build:
+	if kb_mode and not has_save and not sim_build: # the first time; later the list is in Settings
 		c.draw_rect(Rect2(0, 4, 640, 18), Color(0.05, 0.07, 0.14, 0.55))
-		_ctxt(c, 17, "Keyboard: arrows or WASD move  ·  Enter confirm  ·  Esc back or pause  ·  Shift run  ·  C Codex  ·  H hint  ·  M map  ·  L log", 10, C_DIM)
+		_ctxt(c, 17, "Keyboard: arrows move  ·  Enter confirm  ·  Esc back or pause  ·  " + _gtxt("{Run} run  ·  {X} Codex  ·  {Y} hint  ·  {Map} map  ·  {Log} log"), 10, C_DIM)
 
 func _d_cards(c: CanvasItem) -> void:
 	var card = cards[card_i]
@@ -2832,7 +2856,7 @@ func _d_dialog(c: CanvasItem) -> void:
 		c.draw_rect(Rect2(tx, box.position.y + 26, font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, 1), Color(C_AMBER, 0.5))
 	_rich(c, Vector2(tx, box.position.y + head), tw, full, int(dchars), size, C_TEXT if who != "sys" else Color("cad4e5"), dterm_ranges)
 	if not fx_off:
-		var lk := "L" if kb_mode else "L1"
+		var lk := _gl("Log" if kb_mode else "L1")
 		var hint := lk + " log"
 		if dterm_id != "" and dmode == "text":
 			hint = "%s: %s    %s log" % [_gl("Y"), str(jdata[dterm_id]["title"]), lk]
@@ -2931,22 +2955,35 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.22.0"
+const VERSION := "1.23.0"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
 const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1, "asides": 1, "rests": 1,
-	"tsize": 0, "font": 0, "boxa": 2, "bright": 5, "flash": 1, "cb": 0, "fps": 0, "swap": 0, "glyph": 0, "dz": 1, "rumble": 1, "hudhint": 0 }
+	"tsize": 0, "font": 0, "boxa": 2, "bright": 5, "flash": 1, "cb": 0, "fps": 0, "swap": 0, "glyph": 0, "win": 0, "dz": 1, "rumble": 1, "hudhint": 0 }
 const SET_PAGES := ["Game", "Display", "Sound", "Controls"]
 const SET_ROWS := {
 	"Game": [["speed", "Text speed", ["Normal", "Fast", "Instant"]], ["auto", "Auto-advance text", ["Off", "On"]], ["run", "Always run", ["Off", "On"]],
 		["diff", "Puzzle difficulty", ["Standard", "Relaxed"]], ["skipok", "Offer to skip a puzzle", ["Off", "On"]], ["compass", "Objective arrow", ["Off", "On"]], ["marks", "Mark unexamined things", ["Off", "On"]],
 		["asides", "Remarks and chatter", ["Off", "On"]]],
 	"Display": [["tsize", "Text size", ["Normal", "Large"]], ["font", "Reading font", ["Standard", "Dyslexia-friendly"]], ["boxa", "Dialogue box", ["Light", "Medium", "Solid", "Opaque"]],
-		["bright", "Brightness", 11], ["flash", "Flashes and shake", ["Off", "On"]], ["cb", "Colour-blind cues", ["Off", "On"]], ["fps", "Battery saver (40 fps)", ["Off", "On"]]],
+		["bright", "Brightness", 11], ["flash", "Flashes and shake", ["Off", "On"]], ["cb", "Colour-blind cues", ["Off", "On"]], ["fps", "Battery saver (40 fps)", ["Off", "On"]], ["win", "Picture", ["Full screen", "Window"]]],
 	"Sound": [["music", "Music", 11], ["sound", "Effects", 11], ["voice", "Voices", 11], ["amb", "Ambience", 11], ["rests", "Music takes rests", ["Off", "On"]]],
 	"Controls": [["swap", "Swap confirm and back", ["Off", "On"]], ["glyph", "Button labels", ["Xbox", "PlayStation", "Nintendo"]], ["dz", "Stick deadzone", ["Small", "Normal", "Large"]],
-		["rumble", "Rumble", ["Off", "On"]], ["hudhint", "Button hints", ["Fade", "Always", "Off"]], ["@controls", "Controls list", 0], ["@howto", "How to play", 0]],
+		["rumble", "Rumble", ["Off", "On"]], ["hudhint", "Button hints", ["Fade", "Always", "Off"]], ["@binds", "Change the buttons", 0], ["@controls", "Controls list", 0], ["@howto", "How to play", 0]],
+}
+const SET_ABOUT := {
+	"speed": "How quickly people's words appear.", "auto": "Goes on to the next line by itself, once there's been time to read it.",
+	"run": "You run without holding anything. Hold the run button to walk instead.", "diff": "Relaxed gives more time, more room and gentler puzzles. It can be changed whenever you like.",
+	"skipok": "After a few tries, a puzzle or activity offers to let you past.", "compass": "The arrow at the edge of the screen that points to your mission.",
+	"marks": "A small mark on things that you haven't looked at yet.", "asides": "What Quill says as you walk, and what people say to each other.",
+	"tsize": "Bigger words in conversations and the Codex.", "font": "A typeface with heavier feet, that some people find easier.", "boxa": "How much of the picture shows through behind the words.",
+	"bright": "The whole picture, lighter or darker.", "flash": "Turn this off if quick changes of light or a shaking picture bother you.", "cb": "Adds shapes and marks wherever colour is carrying the meaning.",
+	"fps": "Smooth enough, and kinder to a battery.", "win": "F11 does the same thing at any time.",
+	"music": "", "sound": "Footsteps, doors, and the small noises.", "voice": "The voices under people's words.", "amb": "Wind, water, engines, and the birds.", "rests": "The music stops now and then, and lets the place be heard.",
+	"swap": "For anybody whose thumb learned it the other way round.", "glyph": "What the buttons are called on the screen.", "dz": "How far the stick moves before it counts. Larger, if you drift.",
+	"rumble": "", "hudhint": "The row of buttons in the corner as you walk.", "@binds": "Give any job to a different button or key.", "@controls": "Everything that the buttons do.", "@howto": "The whole game, in nine lines.",
+	"@reset": "Only this page. The others stay as they are.",
 }
 const BOXA := [0.6, 0.8, 0.94, 1.0]
 const TIPS := ["Hold {Run} to run.", "{Map} opens the map. Places you have visited can be reached from there.", "{Log} opens the conversation log, if you missed a line.",
@@ -3012,6 +3049,7 @@ var ingame := false
 var conf_no: Callable = Callable()
 var end_world := ""
 var kb_mode := false
+var binds = preload("res://buttons.gd").new()
 var kb_frame := -9
 
 
@@ -3019,6 +3057,7 @@ var kb_frame := -9
 
 
 
+var last_away := 0
 var last_when := 0
 var hand_font: Font = null
 var second: Dictionary = { }
@@ -3110,6 +3149,8 @@ var jworld_tot: Dictionary = { }
 
 
 var open_t := 0.0
+var intro: CanvasLayer = null
+var intro_on := false
 
 # Ground that is laid rather than grown keeps straight edges; water gets a shore.
 const BUILT_GROUND := "mpwgdbtDWICB67"
@@ -3141,12 +3182,6 @@ func _boot_extras() -> void:
 	_apply_cfg()
 	Input.joy_connection_changed.connect(_on_joy)
 	kb_mode = Input.get_connected_joypads().is_empty()
-	for pair in [["esc", KEY_ESCAPE], ["run", KEY_SHIFT], ["map", KEY_M], ["log", KEY_L]]:
-		if not InputMap.has_action(pair[0]):
-			InputMap.add_action(pair[0])
-			var ke := InputEventKey.new()
-			ke.physical_keycode = pair[1]
-			InputMap.action_add_event(pair[0], ke)
 	_check_files()
 	_check_last_run()
 	if ResourceLoader.exists("res://font/caveat.woff"):
@@ -3155,9 +3190,10 @@ func _boot_extras() -> void:
 		var sd = JSON.parse_string(FileAccess.get_file_as_string("res://second.json"))
 		if sd is Dictionary:
 			second = sd
+	if _c("win") == 1:
+		_apply_win()
 	if not fx_off and not sim_build:
-		st = St.OPEN
-		open_t = 0.0
+		_studio()
 	_tr("boot " + VERSION)
 	if not fx_off:
 		wd_thread = Thread.new()
@@ -3174,43 +3210,11 @@ func _apply_cfg() -> void:
 	var dz: float = [0.25, 0.45, 0.6][clampi(_c("dz"), 0, 2)]
 	for a in ["left", "right", "up", "down"]:
 		InputMap.action_set_deadzone(a, dz)
-	_bind_ab()
+	binds.apply()
 	_apply_volume()
 
-func _bind_ab() -> void:
-	var sw: bool = _c("swap") == 1
-	var want := { "ok": JOY_BUTTON_B if sw else JOY_BUTTON_A, "back": JOY_BUTTON_A if sw else JOY_BUTTON_B }
-	for act in want:
-		for ev in InputMap.action_get_events(act):
-			if ev is InputEventJoypadButton:
-				InputMap.action_erase_event(act, ev)
-		var e := InputEventJoypadButton.new()
-		e.button_index = want[act]
-		e.device = -1
-		InputMap.action_add_event(act, e)
-
 func _gl(letter: String) -> String:
-
-	var l := letter
-	if kb_mode:
-		return str({ "A": "Enter", "B": "Esc", "X": "C", "Y": "H", "L1": "Q", "R1": "E", "Start": "Esc", "Run": "Shift", "Map": "M", "Log": "L" }.get(l, l))
-	if l == "Run":
-		l = "B"
-	elif l == "Map":
-		return "L1"
-	elif l == "Log":
-		return "R1"
-	if _c("swap") == 1:
-		if l == "A":
-			l = "B"
-		elif l == "B":
-			l = "A"
-	var g := _c("glyph")
-	if g == 2:
-		l = str({ "A": "B", "B": "A", "X": "Y", "Y": "X" }.get(l, l))
-	elif g == 1:
-		l = str({ "A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "Start": "Options" }.get(l, l))
-	return l
+	return binds.label(letter)
 
 func _gtxt(s: String) -> String:
 	for k in ["A", "B", "X", "Y", "L1", "R1", "Start", "Run", "Map", "Log"]:
@@ -3219,12 +3223,13 @@ func _gtxt(s: String) -> String:
 
 func _controls() -> Array:
 	if kb_mode:
-		return ["Arrow keys, WASD      Move, choose", "Enter or Space      Talk, look, confirm, next line", "Shift (hold)      Run", "Esc      Pause while playing; back in menus",
-			"C or Tab      Codex and missions", "H      Hint; in a conversation, look up a term", "M      Map and travel", "L      Conversation log", "Q and E      Turn pages and tabs; hold E to fast-forward",
-			"Mouse      Click menus, choices and text; right-click goes back", "Typing      Names can be typed straight from the keyboard"]
-	return ["Left stick / D-pad      Move, choose", _gl("A") + "      Talk, look, confirm, next line", _gl("B") + " (hold)      Run", _gl("B") + "      Back; also next line",
-		_gl("X") + "      Codex and missions", _gl("Y") + "      Hint; in a conversation, look up a term", "L1      Map and travel; in a conversation, the log",
-		"R1      Conversation log; hold in a conversation to fast-forward", _gl("Start") + "      Pause", "Touch screen      Tap menus, choices and text"]
+		return ["Arrow keys      Move, choose", "Enter      Talk, look, confirm, next line", _gl("Run") + " (hold)      Run", "Esc      Pause while playing; back in menus",
+			_gl("X") + "      Codex and missions", _gl("Y") + "      Hint; in a conversation, look up a term", _gl("Map") + "      Map and travel", _gl("Log") + "      Conversation log",
+			"%s and %s      Turn pages and tabs; hold %s to fast-forward" % [_gl("L1"), _gl("R1"), _gl("R1")],
+			"Mouse      Hold to walk; click to talk or choose; right-click: back", "Typing      Names can be typed straight from the keyboard", "F11      Full screen, or a window"]
+	return ["Left stick / D-pad      Move, choose", _gl("A") + "      Talk, look, confirm, next line", _gl("Run") + " (hold)      Run", _gl("B") + "      Back; also next line",
+		_gl("X") + "      Codex and missions", _gl("Y") + "      Hint; in a conversation, look up a term", _gl("L1") + "      Map and travel; in a conversation, the log",
+		_gl("R1") + "      Conversation log; hold in a conversation to fast-forward", _gl("Start") + "      Pause", "Touch screen      Hold to walk; tap to talk and choose"]
 
 func _howto() -> Array:
 	return ["You are an ambassador. There is no combat and no way to lose.", "Walk up to people and things and press " + _gl("A") + ".", "Conversations offer choices. Some of them last; those carry a small diamond.",
@@ -3291,7 +3296,8 @@ func _u_note(d: float) -> void:
 			note_done.call()
 
 func _d_note(c: CanvasItem) -> void:
-	_scene(c, "title", 0.62)
+	if not opening.shown():
+		_scene(c, "title", 0.62)
 	var h := 60.0 + note_lines.size() * 24.0
 	var top := 200.0 - h / 2.0
 	c.draw_rect(Rect2(70, top, 500, h), Color(0.09, 0.13, 0.21, 0.72))
@@ -3667,7 +3673,11 @@ func _continue_game() -> void:
 			return
 		var line := _away_line()
 		if line != "":
-			nodes["_away"] = { "who": "quill", "t": line, "to": "" }
+			var ob := _objective_line()
+			var t = line
+			if last_away >= 3 and ob != "":
+				t = [line, "Where we had got to: " + ob]
+			nodes["_away"] = { "who": "quill", "t": t, "to": "" }
 			start_dialog("_away")
 	_fade(mid, 2.4, [], 0.0, after)
 	fx_quick = not fx_off
@@ -3795,7 +3805,6 @@ func _u_saves() -> void:
 					im.call()
 
 func _d_saves(c: CanvasItem) -> void:
-	_scene(c, "title", 0.6)
 	_ctxt(c, 29, _saves_title(), 20, C_TEXT)
 	for i in SLOTS:
 		var r := Rect2(54, 41 + i * 63, 532, 58)
@@ -4085,6 +4094,7 @@ func _away_line() -> String:
 	var hours := (Time.get_unix_time_from_system() - float(last_when)) / 3600.0
 	last_when = 0
 	var days := int(hours / 24.0)
+	last_away = days
 	var pick := randi() % 2
 	if hours < 20.0:
 		return ""
@@ -4205,10 +4215,17 @@ func _key_name(k: InputEventKey) -> void:
 			_name_add(ch.to_upper())
 
 func _input(ev: InputEvent) -> void:
+	if st == St.BINDS and binds.heard(ev):
+		return
 	if ev is InputEventKey:
 		var k := ev as InputEventKey
 		if k.pressed:
 			kb_mode = true
+			if k.keycode == KEY_F11 and not k.echo:
+				cfg["win"] = 1 - _c("win")
+				_apply_win()
+				_save_settings()
+				return
 			if st == St.CREATE and name_edit and fx_phase == 0:
 				_key_name(k)
 			elif st == St.JOT:
@@ -4224,8 +4241,14 @@ func _input(ev: InputEvent) -> void:
 		return
 	if ev is InputEventJoypadButton or (ev is InputEventJoypadMotion and absf((ev as InputEventJoypadMotion).axis_value) > 0.5):
 		kb_mode = false
+		_pointer(false)
+		return
+	if ev is InputEventMouseMotion:
+		_hover(ev as InputEventMouseMotion)
 		return
 	var mb := ev as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+		way_held = false
 	if mb == null or not mb.pressed or fx_phase != 0:
 		return
 	kb_mode = true
@@ -4288,13 +4311,134 @@ func _input(ev: InputEvent) -> void:
 				"opt": opt_i = int(h[2])
 				"list": menu_sel = int(h[2])
 				"slot": saves_i = int(h[2])
+				"hud":
+					if st == St.PLAY:
+						virt.append(["journal", "hint", "tabl"][int(h[2])])
+						tap_frame = Engine.get_process_frames()
+						return
+					continue
+				"bind": binds.sel = int(h[2])
+				"bind-tab":
+					virt.append("tabr")
+					tap_frame = Engine.get_process_frames()
+					return
 				"create": create_row = int(h[2])
 			virt.append("ok")
 			tap_frame = Engine.get_process_frames()
 			return
+	if st == St.PLAY:
+		_point_to(p)
+		return
 	if st in [St.DIALOG, St.CARDS, St.SUMMARY, St.NOTE, St.OPEN] and confirm.is_empty() and not (st == St.DIALOG and dmode == "choice"):
 		virt.append("ok")
 		tap_frame = Engine.get_process_frames()
+
+# ---------------------------------------------------------------- the mouse, or a finger
+# Pressed on the ground, you walk there, and go on walking for as long as it's held. Pressed
+# on somebody or something, you walk up to it and talk.
+var way_on := false
+var way_held := false
+var way_at := Vector2.ZERO
+var way_who = null
+var way_stuck := 0.0
+var way_t := 0.0
+var way_was := Vector2.ZERO
+
+func _point_to(p: Vector2) -> void:
+	var at: Vector2 = world.get_global_transform().affine_inverse() * p
+	way_on = true
+	way_held = true
+	way_at = at
+	way_who = null
+	way_stuck = 0.0
+	way_t = 0.0
+	way_was = ppos
+	var how := 999.0
+	for a in actors:
+		var e: Dictionary = a["e"]
+		if str(e.get("node", "")) == "" or e["kind"] == "door" or e.get("auto", false) or not _vis(e):
+			continue
+		var r := _zone(a)
+		if e["kind"] == "npc":
+			r = Rect2(r.position.x - 4, r.position.y - 26, 24, 38)
+		var off := at.distance_to(r.get_center())
+		if r.has_point(at) and off < how:
+			how = off
+			way_who = a
+	if way_who != null and way_who == _nearest():
+		way_on = false
+		virt.append("ok")
+
+# Which way to walk, if the mouse has said so. Anything else that moves you puts a stop to it.
+func _way(d: float) -> Vector2:
+	if not way_on:
+		return Vector2.ZERO
+	way_t += d
+	if way_who != null:
+		way_at = _zone(way_who).get_center()
+		if way_who == _nearest():
+			way_on = false
+			_sfx("ok", -10)
+			_talk_to(way_who)
+			return Vector2.ZERO
+	elif way_held and way_t > 0.2:
+		way_at = world.get_global_transform().affine_inverse() * get_viewport().get_mouse_position()
+	var off := way_at - ppos
+	if off.length() < 5.0:
+		way_on = way_held
+		return Vector2.ZERO
+	way_stuck = way_stuck + d if ppos.distance_to(way_was) < 0.3 else 0.0
+	way_was = ppos
+	if way_stuck > 0.7 and not way_held:
+		way_on = false
+	return off.normalized()
+
+func _hover(ev: InputEventMouseMotion) -> void:
+	if ev.relative.length() < 0.5:
+		return
+	_pointer(true)
+	if fx_phase != 0:
+		return
+	for h in hits:
+		if not h[0].has_point(ev.position):
+			continue
+		var i := int(h[2])
+		if not confirm.is_empty():
+			if h[1] == "conf":
+				conf_i = i
+			continue
+		var was := [menu_i, dsel, opt_i, menu_sel, saves_i, binds.sel]
+		match str(h[1]):
+			"menu": menu_i = i
+			"choice": dsel = i
+			"opt": opt_i = i
+			"list": menu_sel = i
+			"slot": saves_i = i
+			"bind": binds.sel = i
+		if was != [menu_i, dsel, opt_i, menu_sel, saves_i, binds.sel]:
+			_sfx("move", -16)
+		return
+
+# The pointer keeps out of the way until it's wanted.
+var pointer_t := 3.0
+func _pointer(on: bool) -> void:
+	pointer_t = 3.0 if on else 0.0
+	var want := Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_HIDDEN
+	if Input.mouse_mode != want and not fx_off:
+		Input.mouse_mode = want
+
+func _apply_win() -> void:
+	if fx_off or DisplayServer.get_name() == "headless":
+		return
+	var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	if _c("win") == 1 and full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		var room := DisplayServer.screen_get_usable_rect().size
+		var size := Vector2i(640, 400) * maxi(1, mini(int(room.x * 0.9) / 640, int(room.y * 0.9) / 400))
+		DisplayServer.window_set_size(size)
+		DisplayServer.window_set_position(DisplayServer.screen_get_usable_rect().position + (room - size) / 2)
+	elif _c("win") == 0 and not full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func _tip() -> String:
 	tip_i = (tip_i + 1 + randi() % 3) % TIPS.size()
@@ -5236,6 +5380,7 @@ func _credits() -> Array:
 	var out: Array = CREDITS.duplicate()
 	out.append("Reading font option: OpenDyslexic by Abbie Gonzalez, SIL Open Font License 1.1.")
 	out.append("Hand lettering: Caveat by Impallari Type, SIL Open Font License 1.1.")
+	out.append("Title lettering: Jost by Indestructible Type, SIL Open Font License 1.1.")
 	return out
 
 func _open_log(back: int) -> void:
@@ -5484,7 +5629,7 @@ func _d_map(c: CanvasItem) -> void:
 		_box(c, tab_box, Color(C_AMBER, 0.18) if active else Color(1, 1, 1, 0.05))
 		c.draw_string(font, tab_box.position + Vector2(0, 17), ["Travel", "Exits"][tab], HORIZONTAL_ALIGNMENT_CENTER, tab_box.size.x, 14, C_AMBER if active else C_DIM)
 		_hit(tab_box, "map-tab", tab)
-	_txt(c, Vector2(579, 39), "E" if kb_mode else "R1", 11, C_DIM)
+	_txt(c, Vector2(579, 39), _gl("R1"), 11, C_DIM)
 	c.draw_line(Vector2(424, 48), Vector2(610, 48), Color(C_AMBER, 0.5))
 	if map_exits_tab:
 		_d_map_exits(c, org, sc)
@@ -6065,39 +6210,30 @@ func _draw_world_fx(c: CanvasItem, cam: Vector2) -> void:
 	if str(S.get("loc", "")).begins_with("r_") and not M.has("bg"):
 		c.draw_rect(Rect2(cam, Vector2(640, 400)), Color(1.0, 0.55, 0.3, 0.1))
 
+# The studio's intro comes first, on every start, the same in each of its games.
+func _studio() -> void:
+	st = St.OPEN
+	open_t = 0.0
+	intro = load("res://studio/intro.gd").new()
+	intro.volume_db = _vol_db(vol_sound) if vol_sound > 0 else -80.0
+	intro.opening.connect(func ():
+		intro_on = true
+		_music("title"))
+	intro.done.connect(func (): intro = null)
+	add_child(intro)
+
 func _u_open(d: float) -> void:
+	if intro != null and not intro_on:
+		return
 	open_t += d
-	if open_t > 10.2 or (open_t > 0.6 and (_just("ok") or _just("back") or _just("pause"))):
+	if intro != null: # still clearing; the buttons are its own until it has
+		return
+	if open_t > opening.PEN or (open_t > 0.4 and (_just("ok") or _just("back") or _just("pause"))):
+		opening.t = 0.0
 		st = St.TITLE
 
-func _seg(t: float, a: float, b: float, fade: float = 0.6) -> float:
-	return clampf(minf((t - a) / fade, (b - t) / fade), 0.0, 1.0)
-
 func _d_open(c: CanvasItem) -> void:
-	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.02, 0.02, 0.06))
-	var t := open_t
-	var a1 := _seg(t, 0.7, 3.3)
-	if a1 > 0.0:
-		c.draw_string(font, Vector2(0, 204), "a game by Ev", HORIZONTAL_ALIGNMENT_CENTER, 640, 18, Color(C_TEXT, a1))
-	var a2 := _seg(t, 3.6, 6.9)
-	if a2 > 0.0:
-		var hf: Font = hand_font if hand_font != null else font
-		c.draw_string(hf, Vector2(0, 210), "for Megan", HORIZONTAL_ALIGNMENT_CENTER, 640, 46, Color(C_TEXT, a2))
-		var w: float = hf.get_string_size("for Megan", HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x
-		var grow := clampf((t - 4.1) / 1.2, 0.0, 1.0)
-		grow = 1.0 - pow(1.0 - grow, 3.0)
-		c.draw_line(Vector2(320 - w / 2.0, 226), Vector2(320 - w / 2.0 + w * grow, 224), Color(C_AMBER, a2 * 0.9), 1.5, true)
-	if t > 7.0:
-		var a3 := clampf((t - 7.0) / 1.8, 0.0, 1.0)
-		c.draw_texture_rect(_img("scene/title.jpg"), Rect2(0, 0, 640, 400), false, Color(1, 1, 1, a3))
-		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.06, 0.09, 0.18, 0.35 * a3))
-		var word := "ENVOY"
-		var full: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
-		var x := 320.0 - full / 2.0
-		for i in word.length():
-			var la := clampf((t - 7.6 - i * 0.28) / 0.7, 0.0, 1.0)
-			c.draw_string(font, Vector2(x, 130.0 + (1.0 - la) * 6.0), word[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 56, Color(C_TEXT, la))
-			x += font.get_string_size(word.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x - font.get_string_size(word.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, 56).x
+	opening.draw_megan(c, open_t)
 
 # Framed object/architecture pictures for the Artifacts detail pane. Separate
 # from the cinematic gallery, so opening a journal entry does not unlock art there.
@@ -6145,7 +6281,6 @@ var hud_show := 6.0
 var hud_nw := -1
 var hud_sb: StyleBoxFlat = null
 var hud_w := 190.0
-var hud_key: StyleBoxFlat = null
 
 func _unstick() -> void:
 
@@ -6228,25 +6363,9 @@ func _hud_frame(d: float) -> void:
 	hud_node.queue_redraw()
 
 func _hud_chip(c: CanvasItem, x: float, key: String, label: String) -> float:
-
-	var lw: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-	if kb_mode or key in ["A", "B", "X", "Y"]:
-		_btn(c, Vector2(x + 9.0, 384), key, label)
-		if kb_mode:
-			var k: String = _gl(key) if key in ["A", "B", "X", "Y"] else key
-			return maxf(18.0, font.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 10.0) + 5.0 + lw
-		return 23.0 + lw
-
-	if hud_key == null:
-		hud_key = StyleBoxFlat.new()
-		hud_key.bg_color = C_AMBER
-		hud_key.set_corner_radius_all(5)
-		hud_key.anti_aliasing = true
-	var kw: float = font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
-	c.draw_style_box(hud_key, Rect2(x, 375, kw, 18))
-	c.draw_string(font, Vector2(x, 388), key, HORIZONTAL_ALIGNMENT_CENTER, kw, 11, C_INK)
-	_txt(c, Vector2(x + kw + 5.0, 389), label, 13, C_TEXT)
-	return kw + 5.0 + lw
+	var w := _btn(c, Vector2(x + 9.0, 384), key, label) - 7.0
+	_hit(Rect2(x - 4.0, 370, w + 8.0, 28), "hud", ["X", "Y", "Map"].find(key))
+	return w
 
 func _hud_pill(c: CanvasItem, r: Rect2) -> void:
 	if hud_sb == null:
@@ -6269,7 +6388,7 @@ func _d_hud_hints(c: CanvasItem) -> void:
 		c.draw_circle(Vector2(x - 6.0, 384), 2.5, C_TEAL, true, -1.0, true)
 	x += _hud_chip(c, x, "X", "Codex") + gap
 	x += _hud_chip(c, x, "Y", "Hint") + gap
-	x += _hud_chip(c, x, _gl("Map"), "Map")
+	x += _hud_chip(c, x, "Map", "Map")
 	hud_w = x - x0
 
 

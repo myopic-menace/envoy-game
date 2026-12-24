@@ -48,13 +48,13 @@ func _t() -> void:
 		await pad(JOY_BUTTON_DPAD_DOWN, dev)
 		ok(dsel == 1, "controller %d: the D-pad moves through the choices" % dev)
 	cfg["swap"] = 1
-	_bind_ab()
+	binds.apply()
 	fresh()
 	_open_pause(St.PLAY)
 	await pad(JOY_BUTTON_A, 3)
 	ok(st == St.PLAY, "swapped confirm and back also answer any controller")
 	cfg["swap"] = 0
-	_bind_ab()
+	binds.apply()
 	# Losing the last controller says so where it can be seen, and can be undone.
 	for s in [St.PLAY, St.DIALOG, St.CARDS]:
 		fresh()
