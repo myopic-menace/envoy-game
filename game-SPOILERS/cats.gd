@@ -11,7 +11,7 @@ const FEET := 0.844 # how far down a cell the floor is
 # map: [cat, x, y, facing, what it does, when, where it walks in from if it turns up while you watch,
 #        how far over the edge of a table it can be reached from]
 const SPOTS := {
-	"campus": [["chip", 33.6, 36.2, "l", "roll", ""], ["ash", 32.2, 36.5, "r", "sit", "ct_chip_campus", [-90, 14]]],
+	"campus": [["chip", 35.6, 37.0, "l", "roll", ""], ["ash", 34.4, 37.3, "r", "sit", "ct_chip_campus", [-90, 14]]],
 	"dorm": [["alice", 9.7, 7.2, "l", "paw", ""]],
 	"refectory": [["margot", 22.0, 6.6, "l", "yell", ""]],
 	"library": [["magnus", 8.6, 13.2, "r", "spin", ""]],

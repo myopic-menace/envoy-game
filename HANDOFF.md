@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-24 · Claude (small things, 1.23.1)
+- Changed: fixes from ten full playthroughs with only a controller, and from looking at every scene. In a conversation, coming back to a question that has just been asked puts the choices up at once (`asked_now` and `_offer` in `main.gd`). `_foot` in `main.gd` is the caption along the bottom of a small game. A cat on a table can be reached across it (the last number in its line in `SPOTS`, `cats.gd`).
+- Tests: 35 suites. `test_cats` now checks that every cat can be walked up to, and `tests/hands.gd` says so if a walk never ends.
+- Next: fixes only, and full playthroughs.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (opening, cats, buttons, mouse, 1.23.0)
 - Changed: Everett's picks for the opening. `studio/` is the Myopic Menace intro, the same files in every one of the studio's games, so don't change it here. `opening.gd` is "for Megan" and the title screen, with `title.gdshader` moving the painting in `hd/title/`. `cats.gd` puts five cats in the world (`SPOTS`: which cat, where, doing what, when); their sheets are made by `art/results/cats/src/cats.py`. `ties.gd` is a small nod to the studio's other games. `buttons.gd` lets every button be changed; anything that shows a button's name goes through `_gl` or `_btn` in `main.gd`. The mouse and a touch screen can do everything the controller can (`way_*` and `_hover` in `main.gd`).
 - Tests: 35 suites, three of them new (`test_buttons`, `test_opening`, `test_cats`). `tests/mash.gd` presses things at random and quits at bad moments.

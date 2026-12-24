@@ -60,7 +60,30 @@ func does(act: String, b: int) -> bool:
 			return true
 	return false
 
+# A question that's come back to is still standing there: the choices are up at once.
+func t_asked() -> void:
+	_new_state()
+	S["has_quill"] = true
+	start_dialog("rc_li_hub")
+	ok(dmode == "text", "a question is read out the first time")
+	while dmode == "text":
+		dchars = 9999
+		_dialog_ok()
+	var other: Dictionary = dchoices[0]
+	_dialog_ok()
+	var guard := 0
+	while dnode_id != "rc_li_hub" and st == St.DIALOG and guard < 20:
+		dchars = 9999
+		_dialog_ok()
+		guard += 1
+	ok(dnode_id == "rc_li_hub" and dmode == "choice", "and not the second (after '%s')" % other["t"])
+	_end_dialog()
+	start_dialog("rc_li_hub")
+	ok(dmode == "text", "but it is another day")
+	_end_dialog()
+
 func _t() -> void:
+	t_asked()
 	await frames(5)
 	# as they come
 	kb_mode = false

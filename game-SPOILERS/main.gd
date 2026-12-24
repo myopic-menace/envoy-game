@@ -1781,6 +1781,7 @@ func _u_warp(d: float) -> void:
 
 func start_dialog(id: String) -> void:
 	st = St.DIALOG
+	asked_now = { }
 	_tr("talk " + id)
 	_goto(id)
 
@@ -1830,6 +1831,11 @@ func _goto(id) -> void:
 	dchars = 0
 	dmode = "text"
 	dnode_id = str(id)
+	# Back at a question that has just been asked, with something else to say to it: it's still
+	# standing there, so there's no reading it out again.
+	if not dpages.is_empty() and asked_now.get(dnode_id, "") == dpages[-1] and _offer():
+		_find_terms(dpages[-1])
+		return
 	_page_start()
 
 func _choices(n: Dictionary) -> Array:
@@ -1838,6 +1844,21 @@ func _choices(n: Dictionary) -> Array:
 		if _cond(c.get("if", "")):
 			out.append(c)
 	return out
+
+# Whatever there is to say to this, if there's anything.
+func _offer() -> bool:
+	var ch := _choices(dnode)
+	if ch.is_empty():
+		return false
+	dpage = dpages.size() - 1
+	dchars = dpages[dpage].length()
+	dchoices = ch
+	dsel = 0
+	dmode = "choice"
+	choice_t = 0.0 if fx_off else 0.35
+	return true
+
+var asked_now := { } # questions put to the player in this conversation, and how they went
 
 func _dialog_ok() -> void:
 	if dmode == "text":
@@ -1850,12 +1871,8 @@ func _dialog_ok() -> void:
 			dchars = 0
 			_page_start()
 			return
-		var ch := _choices(dnode)
-		if ch.size() > 0:
-			dchoices = ch
-			dsel = 0
-			dmode = "choice"
-			choice_t = 0.0 if fx_off else 0.35
+		if _offer():
+			asked_now[dnode_id] = dpages[dpage]
 			return
 		_goto(dnode.get("to", ""))
 	else:
@@ -2966,7 +2983,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.23.0"
+const VERSION := "1.23.1"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
