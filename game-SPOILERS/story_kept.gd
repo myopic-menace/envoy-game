@@ -122,7 +122,7 @@ static func star_big(s: Dictionary) -> String:
 			return "The star map. Three great requests to go. You've begun to know the way by the gaps."
 	return "The star map. The lights pulse patiently." if int(s.get("worlds", 0)) == 0 else "The star map. One of the lights is steady now, and the others have closed up round it."
 
-const SMALL := ["tycho", "brink", "ember", "quiet", "mags", "exchange", "concord", "reach", "weekend", "clinker", "went"]
+const SMALL := ["tycho", "brink", "ember", "quiet", "mags", "exchange", "concord", "reach", "weekend", "clinker", "harbour", "went"]
 static func star_small(s: Dictionary) -> String:
 	var n := 0
 	for w in SMALL:

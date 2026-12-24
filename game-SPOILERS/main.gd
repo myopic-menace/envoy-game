@@ -167,7 +167,7 @@ func _ready() -> void:
 	mdata = { }
 	_add_missions("", Story.missions())
 	for pair in [["sedge", Story.Sedge], ["oum", Story.Oum], ["kiln", Story.Kiln], ["halcyon", Story.Halcyon], ["gala", Story.Gala], ["verdance", Story.Verdance],
-			["", Story.Small], ["", Story.Stations], ["earth", Story.Earth], ["", Story.After], ["tessera", Story.Tessera], ["went", Story.Went], ["reach", Story.Reach], ["weekend", Story.Weekend], ["clinker", Story.Clinker]]:
+			["", Story.Small], ["", Story.Stations], ["earth", Story.Earth], ["", Story.After], ["tessera", Story.Tessera], ["went", Story.Went], ["reach", Story.Reach], ["weekend", Story.Weekend], ["clinker", Story.Clinker], ["harbour", Story.Harbour]]:
 		jdata.merge(pair[1].journal())
 		if pair[1] != Story.After:
 			_add_missions(pair[0], pair[1].missions())
@@ -380,7 +380,7 @@ func _stream(n: String, ext: String):
 
 # The recordings weren't all made equally loud. This is what each is turned up or
 # down by, in decibels, so that going through a door doesn't change the volume.
-const MUSIC_TRIM := { "anvil": -2.5, "brink": -1.0, "burrow": -2.0, "choir": -2.0, "clinker": 3.0, "concord": -1.5, "deep": 1.0, "earth": -2.0, "ember": -1.0, "fern": -1.5, "gala": -1.0, "halcyon": -2.0,
+const MUSIC_TRIM := { "anvil": -2.5, "brink": -1.0, "burrow": -2.0, "choir": -2.0, "clinker": 3.0, "concord": -1.5, "deep": 1.0, "earth": -2.0, "ember": -1.0, "fern": -1.5, "gala": -1.0, "halcyon": -2.0, "harbour": 0.0,
 	"hall": -2.5, "hathe": -1.5, "home": 1.5, "lowtide": -1.0, "lume": -1.0, "mags": -3.0, "reach": 3.0, "refuge": 4.5, "ship": -2.0,
 	"source": -2.5, "tessera": -1.0, "title": -2.0, "tycho": -1.5, "vault": -1.5, "weekend": 3.5, "went": 4.5, "wild": -2.5 }
 # How long a tune plays before it takes a rest, how long the rest is, and how much
@@ -2029,7 +2029,7 @@ func _do(action: String) -> void:
 		S["loc"] = "space"
 		S[world + "_done"] = true
 		_close_world(world)
-		if not (world in Story.Small.PLACES or world in Story.Stations.PLACES or world in Story.Earth.PLACES or world in Story.Tessera.PLACES or world in Story.Went.PLACES or world in Story.Reach.PLACES or world in Story.Weekend.PLACES or world in Story.Clinker.PLACES):
+		if not (world in Story.Small.PLACES or world in Story.Stations.PLACES or world in Story.Earth.PLACES or world in Story.Tessera.PLACES or world in Story.Went.PLACES or world in Story.Reach.PLACES or world in Story.Weekend.PLACES or world in Story.Clinker.PLACES or world in Story.Harbour.PLACES):
 			S["worlds"] = int(S.get("worlds", 0)) + 1
 		st = St.PLAY
 		_set_map("ship", 12, 12.2, "u")
@@ -2121,7 +2121,7 @@ func _walk_sheet_mirrored(t: Texture2D, face: String, fr: int) -> bool:
 
 # The heaviest and the lightest of the people in the game: drawn larger than their
 # sheets, and the second of them never quite touches the ground.
-const FIG_SIZE := { "tug_magnificent.png": 1.32, "wick.png": 1.55, "ck_luckily.png": 1.38, "ck_well.png": 1.22 }
+const FIG_SIZE := { "tug_magnificent.png": 1.32, "wick.png": 1.55, "ck_luckily.png": 1.38, "ck_well.png": 1.22, "hb_tuned.png": 1.18, "hb_asyou.png": 1.18, "hb_meanwhile.png": 1.16, "hb_crackle.png": 0.94 }
 
 func _fig_size(t: Texture2D) -> float:
 	return float(FIG_SIZE.get(t.resource_path.get_file(), 1.0)) if t else 1.0
@@ -2130,7 +2130,7 @@ func _fig_size(t: Texture2D) -> float:
 func _fig_top(e: Dictionary) -> float:
 	if e.get("gfx", "") == "cat":
 		return 26.0 * _cs()
-	return CH * _cs() * float({ "tug_magnificent": 1.32, "ck_luckily": 1.38, "ck_well": 1.22 }.get(str(e.get("spr", "")), 1.0))
+	return CH * _cs() * float({ "tug_magnificent": 1.32, "ck_luckily": 1.38, "ck_well": 1.22, "hb_tuned": 1.18, "hb_asyou": 1.18, "hb_meanwhile": 1.16, "hb_crackle": 0.94 }.get(str(e.get("spr", "")), 1.0))
 
 func _draw_char(c: CanvasItem, t: Texture2D, pos: Vector2, face: String, fr: int) -> void:
 	# This desk is painted into the room: lower the panel behind its top edge.
@@ -2814,8 +2814,8 @@ func _d_talk_scene(c: CanvasItem) -> void:
 # says who is asking. Everything else on the menu is a tab along the bottom.
 const STAR_NODES := ["starmap_fly", "small_fly", "rv_fly"]
 const STAR_TO := { "sedge_go": "sedge", "u_go": "oum", "k_go": "kiln", "h_go": "halcyon", "g_go": "gala", "vd_go": "verdance", "ea_go": "earth", "tz_go": "tessera",
-	"ty_go": "tycho", "bk_go": "brink", "em_go": "ember", "qm_go": "quiet", "mr_go": "mags", "mx_go": "exchange", "cs_go": "concord", "wn_go": "went", "rc_go": "reach", "wd_go": "weekend", "ck_go": "clinker" }
-const STAR_AT := { "earth": [72, 160, "8fd0ff"], "tycho": [204, 112, "d9dee8"], "mags": [204, 208, "ffb37a"], "concord": [245, 154, "ffe2a8"], "oum": [269, 195, "d7a8ff"], "brink": [250, 69, "bfe9ff"], "went": [249, 250, "8d86b8"], "reach": [174, 34, "7fe0c8"], "weekend": [168, 262, "ffd27a"], "clinker": [344, 36, "b98cff"], "ember": [291, 207, "ff9a6b"],
+	"ty_go": "tycho", "bk_go": "brink", "em_go": "ember", "qm_go": "quiet", "mr_go": "mags", "mx_go": "exchange", "cs_go": "concord", "wn_go": "went", "rc_go": "reach", "wd_go": "weekend", "ck_go": "clinker", "hb_go": "harbour" }
+const STAR_AT := { "earth": [72, 160, "8fd0ff"], "tycho": [204, 112, "d9dee8"], "mags": [204, 208, "ffb37a"], "concord": [245, 154, "ffe2a8"], "oum": [269, 195, "d7a8ff"], "brink": [250, 69, "bfe9ff"], "went": [249, 250, "8d86b8"], "reach": [174, 34, "7fe0c8"], "weekend": [168, 262, "ffd27a"], "clinker": [344, 36, "b98cff"], "harbour": [118, 246, "e8c06a"], "ember": [291, 207, "ff9a6b"],
 	"exchange": [320, 112, "7fa8ff"], "halcyon": [296, 60, "6fe3dd"], "kiln": [367, 108, "ff7d5a"], "verdance": [362, 238, "9be08a"], "sedge": [404, 177, "a9d8a0"], "gala": [385, 49, "ffc46b"], "quiet": [397, 229, "c9c4ea"], "tessera": [577, 89, "c8f0d8"] }
 
 func _star_world(ch: Dictionary) -> String:
@@ -2914,8 +2914,8 @@ func _d_starmap(c: CanvasItem) -> void:
 		if on:
 			c.draw_arc(p, 17.0 + 1.5 * beatn, 0, TAU, 32, C_AMBER, 1.5, true)
 		var name_s := str(WORLD_JNAMES[w][0])
-		if not done and w in ["quiet", "went", "clinker"]:
-			name_s = str({ "quiet": "No request", "clinker": "Someone knocking" }.get(w, "No light"))
+		if not done and w in ["quiet", "went", "clinker", "harbour"]:
+			name_s = str({ "quiet": "No request", "clinker": "Someone knocking", "harbour": "A voice, very clear" }.get(w, "No light"))
 		if here or w == "earth" or (w in ["sedge", "oum", "kiln", "halcyon", "gala", "verdance"] and dnode_id != "small_fly"):
 			var ink := C_AMBER if on else Color(C_TEXT, 0.85 if here else 0.4)
 			if w == "kiln": # beside it: there's a long name underneath
@@ -3095,8 +3095,8 @@ func _d_pause(c: CanvasItem) -> void:
 
 const VERSION := "1.25.0"
 const SLOTS := 5
-const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
-const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
+const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "earth", "tessera"]
+const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "tz_out"]
 const CFG_DEF := { "music": 8, "sound": 8, "voice": 8, "amb": 6, "speed": 0, "auto": 0, "run": 0, "diff": 0, "skipok": 1, "compass": 1, "marks": 1, "asides": 1, "rests": 1,
 	"tsize": 0, "font": 0, "boxa": 2, "bright": 5, "flash": 1, "cb": 0, "fps": 0, "swap": 0, "glyph": 0, "win": 0, "dz": 1, "rumble": 1, "hudhint": 0 }
 const SET_PAGES := ["Game", "Display", "Sound", "Controls"]
@@ -4848,7 +4848,7 @@ func _mission_world() -> String:
 
 # What Quill says when asked for "a clearer hint", by place.
 const QUILL_TALK := { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill",
-	"tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "went": "wn_qs", "reach": "rc_qs", "weekend": "wd_qs", "clinker": "ck_qs",
+	"tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "went": "wn_qs", "reach": "rc_qs", "weekend": "wd_qs", "clinker": "ck_qs", "harbour": "hb_qs",
 	"r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs",
 	"r_weekend": "rv_qs", "r_clinker": "rv_qs", "r_went": "rv_qs", "r_reach": "rv_qs",
 	"r_tycho": "rv_qs", "r_brink": "rv_qs", "r_ember": "rv_qs", "r_quiet": "rv_qs", "r_mags": "rv_qs", "r_exchange": "rv_qs", "r_concord": "rv_qs" }
@@ -6505,7 +6505,7 @@ const CODEX_ART := {
 	"ines", "p_kiran": "kiran", "p_maren": "maren", "p_noor": "noor", "p_ok": "ok", "p_orrin": "orrin", "p_pim": "pim", "p_quill": "quill", "p_rill":
 	"rill", "p_sael": "sael", "p_sisi": "sisi", "p_thond": "thond", "p_tii": "tii", "p_tomas": "tomas", "p_wen": "wen", "qm_w": "@quiet_moon_vault",
 	"r_rank": "@campus_dawn", "r_wall": "@quiet_wall", "sp_ilu": "ilu", "sp_korr": "korr", "sp_varr": "ilve", "ty_p_halima": "halima", "ty_w":
-	"@tycho_earthrise", "tz_p_keeper": "tkeeper", "tz_w": "@tessera_arrival", "sp_went": "went_knocked", "wn_w": "@string", "wn_p_knocked": "went_knocked", "wn_p_swept": "went_swept", "wn_p_mended": "went_mended", "wn_p_notyet": "went_notyet", "sp_hadal": "hadal_muro", "sp_ahead": "wick", "rc_w": "@reach_adrift", "rc_p_muro": "hadal_muro", "rc_p_ansa": "hadal_ansa", "rc_p_teck": "hadal_teck", "rc_p_lio": "hadal_lio", "rc_p_wick": "wick", "rc_p_crew": "tug_gerald", "sp_happened": "ck_luckily", "ck_w": "@clinker_storm", "ck_p_luckily": "ck_luckily", "ck_p_onlyjust": "ck_onlyjust", "ck_p_well": "ck_well", "ck_r_field": "@clinker_field", "wd_w": "@weekend_town", "wd_p_doris": "wk_doris", "wd_p_monday": "wk_monday", "wd_p_nineteen": "wk_nineteen", "wd_r_12b": "quill", "u_p_dab": "dab", "u_p_ishe": "ishe", "u_p_kesh": "kesh", "u_p_mim": "mim",
+	"@tycho_earthrise", "tz_p_keeper": "tkeeper", "tz_w": "@tessera_arrival", "sp_went": "went_knocked", "wn_w": "@string", "wn_p_knocked": "went_knocked", "wn_p_swept": "went_swept", "wn_p_mended": "went_mended", "wn_p_notyet": "went_notyet", "sp_hadal": "hadal_muro", "sp_ahead": "wick", "rc_w": "@reach_adrift", "rc_p_muro": "hadal_muro", "rc_p_ansa": "hadal_ansa", "rc_p_teck": "hadal_teck", "rc_p_lio": "hadal_lio", "rc_p_wick": "wick", "rc_p_crew": "tug_gerald", "sp_happened": "ck_luckily", "ck_w": "@clinker_storm", "ck_p_luckily": "ck_luckily", "ck_p_onlyjust": "ck_onlyjust", "ck_p_well": "ck_well", "ck_r_field": "@clinker_field", "sp_listeners": "hb_tuned", "hb_w": "@harbour_moon", "hb_p_tuned": "hb_tuned", "hb_p_mean": "hb_meanwhile", "hb_p_asyou": "hb_asyou", "hb_p_crackle": "hb_crackle", "hb_r_serial": "@harbour_quarter", "wd_w": "@weekend_town", "wd_p_doris": "wk_doris", "wd_p_monday": "wk_monday", "wd_p_nineteen": "wk_nineteen", "wd_r_12b": "quill", "u_p_dab": "dab", "u_p_ishe": "ishe", "u_p_kesh": "kesh", "u_p_mim": "mim",
 	"u_p_orrel": "orrel", "u_p_sennah": "sennah", "u_p_tavi": "tavi", "u_sp_oumi": "oumi", "u_w_oum": "@far_pool", "vd_p_ansah": "ansah", "vd_p_bao":
 	"bao", "vd_p_lindholm": "lindholm", "vd_p_okafor": "okafor", "vd_p_thane": "thane", "vd_w_verdance": "@verdance_arrival", "w_earth": "@campus_dawn",
 	"w_sedge": "@sedge_arrival", "s_human": "%hero", "u_p_fear": "sennah", "vd_sp_lumen": "%lumen_other_a",
@@ -6673,7 +6673,7 @@ const SCENE_ALIAS := { "woven_light": "woven_light_c" }
 const JCAT_FIX := { "u_greet": "Records", "u_weave": "Records" }
 const WORLD_JNAMES := { "sedge": ["Sedge"], "oum": ["Oum"], "kiln": ["Kiln"], "halcyon": ["Halcyon Deep"], "gala": ["Gala"], "verdance": ["Verdance"],
 	"tycho": ["Tycho Relay"], "quiet": ["The Quiet Moon"], "brink": ["Brink"], "ember": ["Ember Dock"], "concord": ["Concord Station"],
-	"exchange": ["The Meridian Exchange"], "mags": ["Mags' Rest"], "earth": ["Earth"], "tessera": ["Tessera"], "went": ["The String"], "reach": ["The Third Opinion"], "weekend": ["Weekend"], "clinker": ["Clinker"] }
+	"exchange": ["The Meridian Exchange"], "mags": ["Mags' Rest"], "earth": ["Earth"], "tessera": ["Tessera"], "went": ["The String"], "reach": ["The Third Opinion"], "weekend": ["Weekend"], "clinker": ["Clinker"], "harbour": ["Harbour Street"] }
 const CX_ROWS := 13
 const CX_TOP := 78.0
 const CX_RH := 22.0

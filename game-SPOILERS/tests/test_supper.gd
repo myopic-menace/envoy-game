@@ -1,6 +1,6 @@
 extends "res://tests/test_round.gd"
 # Suppers for the seven older small places: every line can be reached, the menu offers what
-# is still to talk over and nothing else, and the last page has room for all eleven.
+# is still to talk over and nothing else, and the last page has room for all twelve.
 const Supper = preload("res://story_supper.gd")
 
 const MORE := [
@@ -50,11 +50,11 @@ func _t() -> void:
 	_new_state()
 	S["launched"] = true
 	ok(not "sup_small" in menu_of("sup_menu"), "no small places before there have been any")
-	var all: Array = Supper.WORLDS + Again.WORLDS
+	var all: Array = Supper.WORLDS + Again.WORLDS + ["harbour"]
 	for w in all:
 		S[w + "_done"] = true
 	ok("sup_small" in menu_of("sup_menu"), "the small places are offered")
-	ok(menu_of("sup_small").size() == 12, "all eleven of them, and something else")
+	ok(menu_of("sup_small").size() == 13, "all twelve of them, and something else")
 	for i in all.size():
 		ok(menu_of("sup_small")[0] == "sup_" + all[i], "%s is the next of them" % all[i])
 		ok("sup_small" in menu_of("sup_menu") and "sup_hub_on" == _first("sup_hub") and "sup_set" == _first("ewr_table"), "supper is laid while there's %s to talk over" % all[i])

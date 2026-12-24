@@ -48,8 +48,8 @@ static func nodes() -> Dictionary:
 	n["hb_go3"] = { "who": "quill", "bg": "harbour_moon", "t": [
 		"It's 'Harbour Street', Ambassador. It was on the wireless at home, every evening at a quarter to seven, for thirty years. My second ambassador never missed it. We'd be nineteen days from anywhere, picking up last month's through the static, and nobody was allowed to speak.",
 		"They've got the lamp posts because Maud Pettifer once leaned on one. I don't believe they know what they're for. ...I've put a match to them. I hope that wasn't a liberty. Nobody has noticed."], "to": "" }
-	n["hb_hatch"] = { "who": "sys", "t": "The boarding hatch. Outside there's gravel. Somebody has gone to the trouble of bringing it right up to the foot of the ramp, so that you'll make a noise.", "ch": [
-		{ "t": "Step outside.", "to": "!warp:harbour_street,12,13.6,u" },
+	n["hb_hatch"] = { "who": "sys", "t": "The boarding hatch. The air's thin, and quite good, and nobody has told it what time it is. Outside there's gravel. Somebody has gone to the trouble of bringing it right up to the foot of the ramp, so that you'll make a noise.", "ch": [
+		{ "t": "Step outside.", "to": "!warp:harbour_street,12,13.2,u" },
 		{ "t": "Stay aboard.", "to": "" }] }
 	n["hb_starmap"] = { "who": "sys", "t": "The star map has a small grey dot, and no name beside it. Quill has written one in. It's the only entry on the whole map with a house number.", "to": "" }
 	n["hb_comms"] = { "who": "sys", "t": "The long-range set. Under the hiss, very faint, somebody is clearing their throat. 'And now,' says a voice, and stops, and says it again a little lower. 'And NOW.'", "to": "" }
@@ -132,7 +132,7 @@ static func nodes() -> Dictionary:
 	n["hb_ay_red2"] = { "who": "sys", "t": "You look along the street, at the door of Number Nine. It's yellow. They'll have had the paint from a passing ship, and somebody will have read them the tin wrong. You find that you haven't the heart.", "to": "hb_ay_hub" }
 	n["hb_ay_bye"] = { "who": "asyou", "t": "Then I'll see you to the door. Here we are, at the door. Mind how you go. I'm waving.", "to": "" }
 
-	n["ehb_door5"] = { "who": "sys", "t": "Number Five. You knock. The knocker is a joy. A voice from no distance at all says, 'Who can that be, at this hour?', and the door opens, and there's a Listener behind it holding a teacup, and behind the Listener there's the rest of the moon.", "to": "" }
+	n["ehb_door5"] = { "who": "sys", "t": "Number Seven. It's red, as it happens. You knock. The knocker is a joy. A voice from no distance at all says, 'Who can that be, at this hour?', and the door opens, and there's a Listener behind it holding a teacup, and behind the Listener there's the rest of the moon.", "to": "" }
 	n["ehb_door11"] = { "who": "sys", "t": "Number Eleven sticks. In the serial it has stuck since the second year, when it swelled in the wet. There has never been any wet here. Somebody planes it down every spring, and somebody else puts a wedge back in.", "to": "" }
 	n["ehb_door13"] = { "who": "sys", "t": "Number Thirteen. On Earth it was where they put the characters that they'd run out of things for. 'Gone to stay with her sister, at Number Thirteen.' There's a bench inside the frame, with cushions on it, for whoever isn't in it tonight.", "to": "" }
 	n["ehb_gate"] = { "who": "sys", "set": ["hb_gate"], "t": "A garden gate, with no garden, and no fence on either side. It's in every episode: 'the gate that wants oil'. You push it. It swings open without a sound. You try it again. Nothing at all. On the ground underneath there's a neat little can, and a card. 'You're welcome! M.R.S. Punctual, passing through.'", "to": "" }
@@ -178,7 +178,7 @@ static func nodes() -> Dictionary:
 		{ "t": "Who do you think it was, on the step?", "if": "!hb_cr_door", "to": "hb_cr_door" },
 		{ "t": "What's the hardest one?", "if": "!hb_cr_b", "set": ["hb_cr_b"], "to": "hb_cr_b" },
 		{ "t": "I'll mind the rain.", "to": "hb_cr_bye" }] }
-	n["hb_cr_after"] = { "branch": [["mg_cues>=7", "hb_cr_g"], ["", "hb_cr_n"]] }
+	n["hb_cr_after"] = { "branch": [["mg_cues>=15", "hb_cr_g"], ["", "hb_cr_n"]] }
 	n["hb_cr_g"] = { "who": "crackle", "t": "That was GOOD! You did the door when it was the DOOR! You'd be surprised how many people do the door when it's the horse. You can be my deputy. There's no hat.", "to": "hb_cr_hub" }
 	n["hb_cr_n"] = { "who": "crackle", "t": "She went out on a horse, then, and came back in down a chimney. It's all right! We had a year like that. People still talk about it. You just say, 'What strange weather we're having.'", "to": "hb_cr_hub" }
 	n["hb_cr_a"] = { "who": "crackle", "t": "'Course it is. It's pretend. I do the RAIN. ...You still get wet, though. Everyone out there gets their collars up. I've felt them. Why, did you think that they didn't know? The big ones all know. They only don't like to say it, in case one of the others doesn't.", "to": "hb_cr_hub" }

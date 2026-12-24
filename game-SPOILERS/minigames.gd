@@ -11,6 +11,7 @@ const Improved = preload("res://story_improved.gd")
 const PARTS := {
 	"pack": preload("res://games_pack.gd"), "catch": preload("res://games_catch.gd"),
 	"hats": preload("res://games_hats.gd"), "floor": preload("res://games_floor.gd"),
+	"cues": preload("res://games_cues.gd"),
 }
 var part = null
 # From the games table only: the same game with one thing about it changed (story_improved.gd).
@@ -51,6 +52,7 @@ const INTRO := {
 	"catch": ["Hold the basket", "She's got a boat full of fish and a very short morning. She throws them. You catch them.\n\n{steer} left and right: run.\n\nThe rings on the boards show where the next one's coming down. If it has claws, let it go by. If it's her lunch, don't."],
 	"hats": ["Where's Dab?", "Dab goes under a hat, and then all the hats run about.\n\nKeep your eye on the right one. Two eyes, if two is all you've got.\n\n{steer} left and right: choose. {A}: lift it.\n\nFive rounds. They get quicker. So do the feet."],
 	"floor": ["The floor is lava", "You know this one. In Anvil the floor's only warm, but they've never let that stop them.\n\n{steer}: hop.\n\nWhen a square starts to glow, get off it. Pick up the chalk while you're there. Twelve pieces, or until the bell goes.\n\nPell's never been caught. Hopping where Pell hops isn't cheating."],
+	"cues": ["The noises", "It's a script, and it's going past. Wherever there's a ring in it, there's a noise missing.\n\nThe words will tell you which noise. There are four on the table: one on the left, one at the top, one on the right and one at the bottom.\n\n{steer}: make the noise on that side, as they reach the ring.\n\nIf it's the wrong noise, don't worry. They'll manage. They've had sixty years of it."],
 	"tumble": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nThere's a trick to it, and Vesh knows it. Watch what he says when he's pleased.\n\nLeft and right: how many. {A}: take them."],
 	"tumblep": ["Tumble", "Twenty-one stones. On your turn, take one, two or three.\nWhoever takes the last stone wins. You go first.\n\nThere's a trick to it, and Tik has had sixty years to learn it. Listen to the grumbling.\n\nLeft and right: how many. {A}: take them."],
 	"gdebate": ["The Speaking", "The motion: 'The canyon wall is unregistered ground, and may be claimed.'\nFactor Vesh speaks for. You speak against.\n\nAnswer what he actually said. Dodging loses ground.\nConceding a fair point costs nothing and earns credibility."],
@@ -240,6 +242,8 @@ func _skip() -> void:
 			result = 3
 		"floor":
 			result = 6
+		"cues":
+			result = 11
 		"waltz", "march", "slowair", "carry", "darts", "tray", "catch":
 			result = 60
 		_:

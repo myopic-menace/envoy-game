@@ -164,6 +164,12 @@ const ENTRIES := [
 		["ck_pet==yes", "They took the Ambassador for my pet, and the Ambassador did a trick. I should have put a stop to it at once. I put a stop to it in four seconds. I have been back over those four seconds many times. I regret none of them."],
 		["ck_pet==no", "They took the Ambassador for my pet, and were told otherwise, and were very nice about it. A parcel has come. It's a bowl. It says 'PUDDLE' on it. I've put it away until I can think of how to bring it up."],
 		["ck_pet==quill", "They took me for the ambassador. The Ambassador looked at me, and said, 'You take this one.' It was a very short job. I'd like it put down somewhere that I had it, and so I have put it down."]]],
+	["hb_red", "Harbour Street", "harbour_done & hb_red", "What red is", [
+		["hb_red==warm", "The Doctor had wondered for a lifetime what red was. 'It's warm,' said the Ambassador. I've looked into it, and it's quite wrong, and I shouldn't dream of correcting it. He goes home to that door every night with his hand out."],
+		["hb_red==loud", "The Doctor had wondered for a lifetime what red was. 'It's loud,' said the Ambassador. I've checked that against every red thing we've got aboard. I have to say that I can hear it now."],
+		["hb_red==owned", "The Doctor had wondered for a lifetime what red was, and the Ambassador said, 'I don't know how to say it.' It's the only time that I've seen anybody thanked for that. I've read back over the last five ambassadors. Not one of them ever said it at all."]]],
+	["hb_gate", "Harbour Street", "harbour_done & hb_q_does", "A small part", [
+		["hb_q_does", "I was asked to be a gate. I'd been one before, but that was only in the galley. The Ambassador said that they'd be honoured. I was on for four seconds. I've had it put on the ship's papers, under 'Experience'."]]],
 	["ck_same", "Clinker", "clinker_done", "A cousin", [
 		["ck_same", "We're listed on Clinker as relations. They've asked for a likeness, for the wall. I sent a photograph of the sea."]]],
 
