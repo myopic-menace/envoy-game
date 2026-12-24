@@ -251,7 +251,7 @@ func slide(b, relaxed: bool) -> Array:
 	var each := clampi(int(round(float(need) / b.left / 2.0)) * 2, 0, 10)
 	if b.left == 1:
 		each = clampi(need, 0, 10)
-	var to := 250.0
+	var to := 285.0 # short of the numbers, and well clear of a push too small to count
 	for z in b.ZONES:
 		if z[2] == each:
 			to = (z[0] + z[1]) / 2.0
@@ -272,6 +272,6 @@ func slide(b, relaxed: bool) -> Array:
 			best = y
 	if absf(best - b.hand) > 5.0:
 		ready = 0
-		return [Vector2(0, signf(best - b.hand) * minf(0.6, 0.25 + absf(best - b.hand) / 80.0)), false, false, ""]
+		return [Vector2(0, signf(best - b.hand) * 0.8), false, false, ""]
 	ready += 1
 	return [Vector2.ZERO, ready > 24, false, ""]

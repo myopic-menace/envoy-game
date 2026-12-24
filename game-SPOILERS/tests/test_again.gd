@@ -35,6 +35,7 @@ func setup(w: String, a: Dictionary, b: Dictionary) -> void:
 
 # Walks a conversation, choosing at random, and playing any activity badly, well or in between.
 func wander(id: String, rng: RandomNumberGenerator) -> void:
+	way_plain = true
 	st = St.PLAY
 	start_dialog(id)
 	var g := 0

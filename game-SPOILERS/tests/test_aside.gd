@@ -55,6 +55,7 @@ func _t() -> void:
 	idle_t = 9.0
 	_u_aside(0.1)
 	ok(aside == Aside.SAID["lume"][1][1], "the second thing, a while later")
+	ok(dlog[-1] == ["Quill", aside], "and the conversation log has it")
 	st = St.DIALOG
 	_u_aside(0.1)
 	ok(aside == "", "a conversation comes first")

@@ -142,7 +142,8 @@ static func nodes() -> Dictionary:
 		{ "t": "Have you got every noise there is?", "if": "!rh_noise", "to": "rh_cr_n" },
 		{ "t": "How's the new noise coming on?", "if": "rh_noise", "to": "rh_cr_n2" },
 		{ "t": "Can I have a go at the noises?", "to": "!mini:cues>rh_cr_after" },
-		{ "t": "I'll mind the rain.", "to": "hb_cr_bye" }] }
+		{ "t": "I'll mind the rain.", "to": "rh_cr_bye" }] }
+	n["rh_cr_bye"] = { "who": "crackle", "t": "Not too hard. It's only a WET Friday. It isn't a gale.", "to": "" }
 	n["rh_cr_after"] = { "branch": [["mg_cues>=15", "rh_cr_g"], ["", "rh_cr_b"]] }
 	n["rh_cr_g"] = { "who": "crackle", "t": "You're nearly as good as me. You're nearly as good as me with my HAT on.", "to": "rh_cr_hub" }
 	n["rh_cr_b"] = { "who": "crackle", "t": "It rained indoors, and then the ferry came in. That's my FAVOURITE kind.", "to": "rh_cr_hub" }
@@ -166,11 +167,13 @@ static func nodes() -> Dictionary:
 	n["rh_set"] = { "branch": [["harbour==ida", "rh_set_i"], ["", "rh_set_1"]] }
 	n["rh_set_i"] = { "who": "sys", "t": "The Set. It's still tuned to the exact place on the dial where there isn't anything. But on a Thursday, now, at a quarter to seven, there is. She reads it herself. She has a voice like a door that sticks.", "to": "" }
 	n["rh_set_1"] = { "who": "sys", "t": "The Set. The dial glows, and it hisses to itself. Someone has put a cushion in front of it, facing the other way. You think it out. It's so that the Set can listen to THEM.", "to": "" }
-	n["rh_scarf"] = { "branch": [["harbour==true", "rh_scarf_t"], ["harbour==ida", "rh_scarf_t"], ["", "rh_scarf_1"]] }
+	n["rh_scarf"] = { "branch": [["harbour==true", "rh_scarf_t"], ["harbour==ida", "rh_scarf_t"], ["harbour==left", "rh_scarf_l"], ["", "rh_scarf_1"]] }
 	n["rh_scarf_t"] = { "who": "sys", "t": "There's no scarf on the chair. There's only the needles, and a ticket: 'FINISHED.' It's gone all round the hall instead, along the backs of the cushions, so that whoever's leaning back gets a bit of it.", "to": "" }
+	n["rh_scarf_l"] = { "who": "sys", "t": "The end of a scarf, with the needles still in. It's a good deal longer than it was. There's a draught on that step, and she's still standing in it, and he's nearly up to the fringe.", "to": "" }
 	n["rh_scarf_1"] = { "who": "sys", "t": "The end of a scarf, with the needles still in. He isn't worrying over it these days. But he's got to a good bit.", "to": "" }
 	n["rh_string"] = { "who": "sys", "t": "Balls of knotted string, in every colour, sorted by year. There's a new shelf underneath. It's got one ball on it, about the size of an orange, and the ticket says: 'YEAR SIXTY-ONE. DON'T TELL ME.'", "to": "" }
-	n["rh_door9"] = { "branch": [["harbour==child | harbour==you", "rh_door9_o"], ["", "rh_door9_1"]] }
+	n["rh_door9"] = { "branch": [["harbour==child", "rh_door9_o"], ["harbour==you", "rh_door9_y"], ["", "rh_door9_1"]] }
 	n["rh_door9_o"] = { "who": "sys", "t": "The inside of the yellow door. There are two hooks on it now. One has got a very small sou'wester on it, dripping. It isn't raining. Somebody goes round and wets it.", "to": "" }
+	n["rh_door9_y"] = { "who": "sys", "t": "The inside of the yellow door. There are two hooks on it now. One has got nothing on it, and a card underneath, in raised letters. 'THE STRANGER'S. DO NOT USE.' Somebody dusts it.", "to": "" }
 	n["rh_door9_1"] = { "who": "sys", "t": "The inside of the yellow door. It's on the latch. There's a card stuck up beside it, down low, in a child's raised letters. 'IF YOU ARE NOT SURE IT IS THE RIGHT HOUSE. IT IS.'", "to": "" }
 	return n

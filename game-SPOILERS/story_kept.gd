@@ -113,7 +113,7 @@ static func star_big(s: Dictionary) -> String:
 		return "The star map. The vote is over, and nobody has told the lights. They're still lit." if left > 0 else "The star map. Every light that you were sent to is steady. There's one place on it with no light at all."
 	match left:
 		0:
-			return "The star map. Every one of the great requests has been answered. It ought to look finished. It looks like a street in the evening, with people in."
+			return _all_answered(s)
 		1:
 			return "The star map. One of the great requests is still pulsing. It seems to do it more quietly than when it had company."
 		2:
@@ -121,6 +121,21 @@ static func star_big(s: Dictionary) -> String:
 		3:
 			return "The star map. Three great requests to go. You've begun to know the way by the gaps."
 	return "The star map. The lights pulse patiently." if int(s.get("worlds", 0)) == 0 else "The star map. One of the lights is steady now, and the others have closed up round it." if left >= 5 or int(s.get("worlds", 0)) == 1 else "The star map. Two of the lights are steady now. The others go on pulsing, and not one of them is in time."
+
+# With nothing left to answer, it's said once, and then a few other things are, one for each trip.
+const ANSWERED := ["The star map. Every one of the great requests has been answered. It ought to look finished. It looks like a street in the evening, with people in.",
+	"The star map. Nothing on it is pulsing. You find that you still look for it, the way you'd listen for a clock that somebody had stopped.",
+	"The star map. Six steady lights, and all the little ones between. Quill has stopped offering you the list and just asks where you'd like to go.",
+	"The star map. No great requests. Your finger goes to one of the lights, all the same, and rests there a moment before you choose."]
+static func _all_answered(s: Dictionary) -> String:
+	var trips := 0
+	for k in s:
+		if str(k).ends_with("_done") and s[k] is bool and s[k]:
+			trips += 1
+	if not s.has("star_full"):
+		s["star_full"] = trips
+	var since: int = trips - int(s["star_full"])
+	return ANSWERED[0 if since <= 0 else 1 + (since - 1) % (ANSWERED.size() - 1)]
 
 const SMALL := ["tycho", "brink", "ember", "quiet", "mags", "exchange", "concord", "reach", "weekend", "clinker", "harbour", "went"]
 static func star_small(s: Dictionary) -> String:
