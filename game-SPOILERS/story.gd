@@ -84,6 +84,7 @@ const Aside = preload("res://story_aside.gd")
 const Gallery = preload("res://story_gallery.gd")
 const Supper = preload("res://story_supper.gd")
 const Wren = preload("res://story_wren.gd")
+const Home = preload("res://story_home.gd")
 
 static func world_ending(w: String, s: Dictionary) -> Dictionary:
 	if w == "oum":
@@ -834,6 +835,7 @@ static func nodes() -> Dictionary:
 			qch.push_front({ "t": "What's that you're writing?", "if": "ql_some & !ql_asked", "set": ["ql_asked"], "to": "ql_1" })
 	n.merge(Log.nodes())
 	n.merge(Wren.nodes(), true)
+	n.merge(Home.nodes())
 	Again.weave(n)
 	Supper.weave(n)
 	Quarter.weave(n)

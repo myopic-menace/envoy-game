@@ -177,6 +177,7 @@ func _ready() -> void:
 	cats.move_in(maps)
 	nodes.merge(cats.nodes())
 	prod.move_in(maps)
+	Story.Home.move_in(maps)
 	nodes.merge(prod.nodes())
 	ties.move_in(maps)
 	nodes.merge(ties.nodes())
@@ -2342,6 +2343,8 @@ func draw_world(c: CanvasItem) -> void:
 							r2.position.x += wd - 1.0
 					c.draw_rect(r2, Color("c9a561"))
 	life.under(c)
+	if map_id == "wobs":
+		Story.Home.draw(c, S)
 	var list := []
 	for sp in M["sprites"]:
 		var r3 := Rect2(sp["x"], sp["y"], sp["w"], sp["h"])
@@ -7767,6 +7770,7 @@ func _u_summary() -> void:
 		elif end_world in Story.Tessera.PLACES and not _flag("rolled2"):
 			S["rolled2"] = true
 			roll = 2
+	var home := "" if end_world in Story.Earth.PLACES or end_world in Story.Tessera.PLACES else end_world
 	var go := func ():
 		st = St.PLAY
 		_music(M["music"])
@@ -7774,4 +7778,8 @@ func _u_summary() -> void:
 		_save()
 		if roll > 0:
 			_start_roll(roll == 1)
+		elif not way_plain and home != "":
+			# one suggestion for the evening, and "no, thank you" is one of the answers
+			S["hm"] = home
+			start_dialog("hm_home")
 	_fade(go, 0.3)
