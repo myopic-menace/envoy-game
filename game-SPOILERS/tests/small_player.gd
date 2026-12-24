@@ -186,7 +186,9 @@ func basket(p) -> Array:
 	var off: float = to - p.x - p.vx * (lag + 0.08)
 	return [Vector2(clampf(off / 30.0, -1.0, 1.0), 0.0) if absf(off) > 8.0 else Vector2.ZERO, false, false, ""]
 
-# Follows the hat, and loses it now and then if the hands are slow: eyes are the same.
+var blink := 0.0 # how often the eyes lose what they're following
+
+# Follows the hat, and loses it now and then.
 var eye := -1
 var swaps := -1
 func hats(p) -> Array:
@@ -194,7 +196,7 @@ func hats(p) -> Array:
 		eye = p.dab
 	elif p.state == "mix" and p.left != swaps:
 		swaps = p.left
-		if randf() < lag * 0.18 * p.round:
+		if randf() < blink * p.round:
 			eye = p.spots[p.swap[randi() % 2]]
 	elif p.state == "pick" and p.at > 0.25 + lag:
 		var at: int = p.spots.find(eye)

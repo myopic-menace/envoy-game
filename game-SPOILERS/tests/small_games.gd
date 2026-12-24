@@ -41,6 +41,7 @@ func _run() -> void:
 				var p := Player.new()
 				p.lag = lag
 				p.shake = 0.07
+				p.blink = 0.036
 				var line := []
 				var rest := 0
 				var t := 0
