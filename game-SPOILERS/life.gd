@@ -340,7 +340,7 @@ func figure_shadow(c: CanvasItem, t: Texture2D, pos: Vector2, src: Rect2, dst: R
 	if dark <= 0.0 or main.fx_off:
 		return
 	c.draw_set_transform_matrix(Transform2D(Vector2(flip, 0), Vector2(-float(place.get("sun", 0.5)), 0.30), pos + Vector2(0, -3)))
-	c.draw_texture_rect_region(t, dst, src, Color(0.02, 0.03, 0.10, dark * 0.9))
+	main._fig(c, t, dst, src, Color(0.02, 0.03, 0.10, dark * 0.9))
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 # People take on a little of the colour of the room round them.
@@ -366,7 +366,7 @@ func under(c: CanvasItem) -> void:
 	for p in prints:
 		var a := clampf(1.0 - float(p[3]) / 9.0, 0.0, 1.0)
 		c.draw_set_transform(p[0], float(p[1]), Vector2(1.0, 0.55))
-		c.draw_circle(Vector2.ZERO, 2.6, Color(0.28, 0.36, 0.55, 0.30 * a) if p[2] else Color(0.05, 0.03, 0.03, 0.22 * a))
+		c.draw_circle(Vector2.ZERO, 2.6, Color(0.28, 0.36, 0.55, 0.30 * a) if p[2] else Color(0.05, 0.03, 0.03, 0.22 * a), true, -1.0, true)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for p in puffs:
 		var q: float = float(p["t"]) / 0.7
@@ -374,11 +374,11 @@ func under(c: CanvasItem) -> void:
 			continue
 		if p.get("ring", false):
 			c.draw_set_transform(p["p"], 0.0, Vector2(1.0, 0.45))
-			c.draw_arc(Vector2.ZERO, 4.0 + q * 13.0, 0, TAU, 22, Color(1, 1, 1, 0.38 * (1.0 - q)), 1.3)
+			c.draw_arc(Vector2.ZERO, 4.0 + q * 13.0, 0, TAU, 22, Color(1, 1, 1, 0.38 * (1.0 - q)), 1.3, true)
 			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			for i in 3:
-				c.draw_circle(p["p"] + Vector2((i - 1) * (3.0 + q * 6.0), -q * (4.0 + i)), 1.6 + q * 2.6, Color(Color(str(p["c"])), 0.24 * (1.0 - q)))
+				c.draw_circle(p["p"] + Vector2((i - 1) * (3.0 + q * 6.0), -q * (4.0 + i)), 1.6 + q * 2.6, Color(Color(str(p["c"])), 0.24 * (1.0 - q)), true, -1.0, true)
 	for z in zoo:
 		if z["k"] == "fish":
 			_draw_fish(c, z)
@@ -396,7 +396,7 @@ func over(c: CanvasItem) -> void:
 		for i in 5:
 			var q := fposmod(time * 0.28 + i * 0.2, 1.0)
 			var at := Vector2(s[0], s[1]) + Vector2(sin(time * 0.9 + i * 1.9) * 4.0 * q + q * 3.0, -q * 26.0)
-			c.draw_circle(at, 1.6 + q * 4.4, Color(1, 1, 1, 0.13 * sin(q * PI)))
+			c.draw_circle(at, 1.6 + q * 4.4, Color(1, 1, 1, 0.13 * sin(q * PI)), true, -1.0, true)
 	match str(info.get("air", "")):
 		"bubbles":
 			for i in 26:
@@ -404,19 +404,19 @@ func over(c: CanvasItem) -> void:
 				var q := fposmod(time * (0.05 + 0.012 * (i % 5)) + i * 0.137, 1.0)
 				var at := Vector2(8.0 + s1 + sin(time * 1.3 + i) * 5.0, 376.0 - q * 360.0)
 				var rad := 1.0 + (i % 4) * 0.7
-				c.draw_arc(at, rad, 0, TAU, 12, Color(0.85, 1.0, 1.0, 0.42 * sin(q * PI)), 0.8)
-				c.draw_circle(at + Vector2(-rad * 0.35, -rad * 0.35), 0.5, Color(1, 1, 1, 0.5 * sin(q * PI)))
+				c.draw_arc(at, rad, 0, TAU, 12, Color(0.85, 1.0, 1.0, 0.42 * sin(q * PI)), 0.8, true)
+				c.draw_circle(at + Vector2(-rad * 0.35, -rad * 0.35), 0.5, Color(1, 1, 1, 0.5 * sin(q * PI)), true, -1.0, true)
 		"embers":
 			for i in 22:
 				var q := fposmod(time * (0.06 + 0.01 * (i % 4)) + i * 0.173, 1.0)
 				var at := Vector2(20.0 + fposmod(i * 97.3, 536.0) + sin(time * 0.9 + i * 2.0) * 10.0, 370.0 - q * 330.0)
-				c.draw_circle(at, 0.9 + 0.3 * (i % 3), Color(1.0, 0.62, 0.28, 0.55 * sin(q * PI) * (0.6 + 0.4 * sin(time * 5.0 + i))))
+				c.draw_circle(at, 0.9 + 0.3 * (i % 3), Color(1.0, 0.62, 0.28, 0.55 * sin(q * PI) * (0.6 + 0.4 * sin(time * 5.0 + i))), true, -1.0, true)
 		"spark", "fire":
 			for i in 20:
 				var home := Vector2(24.0 + fposmod(i * 113.9, 528.0), 90.0 + fposmod(i * 61.3, 260.0))
 				var at := home + Vector2(sin(time * 0.31 + i) * 22.0, cos(time * 0.27 + i * 1.7) * 14.0)
 				var l := maxf(0.0, sin(time * 0.8 + i * 2.3))
-				c.draw_circle(at, 1.1, Color(1.0, 0.95, 0.6, 0.7 * l) if info["air"] == "fire" else Color(0.85, 0.9, 1.0, 0.55 * l))
+				c.draw_circle(at, 1.1, Color(1.0, 0.95, 0.6, 0.7 * l) if info["air"] == "fire" else Color(0.85, 0.9, 1.0, 0.55 * l), true, -1.0, true)
 	if bolt > 0.0 and not quiet():
 		c.draw_rect(Rect2(0, 0, 576, 384), Color(0.80, 0.84, 1.0, 0.20 * bolt))
 
@@ -430,7 +430,7 @@ func _draw_fish(c: CanvasItem, z: Dictionary) -> void:
 	var wag := sin(time * 7.0 + float(z["s"]) * 9.0) * 0.5
 	var col := Color(0.0, 0.10, 0.18, 0.30)
 	c.draw_set_transform(p, a, Vector2(1.0, 0.42))
-	c.draw_circle(Vector2.ZERO, s, col)
+	c.draw_circle(Vector2.ZERO, s, col, true, -1.0, true)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var tail := p - n * s * 0.8
 	var side := n.rotated(PI + wag) * s * 0.95
@@ -445,7 +445,7 @@ func _draw_small(c: CanvasItem, z: Dictionary) -> void:
 		"butterfly", "moth":
 			var flap := absf(sin(time * (11.0 if z["k"] == "butterfly" else 16.0) + s * 20.0))
 			var bob := sin(time * 3.0 + s * 10.0) * 2.0
-			c.draw_circle(p + Vector2(1, 1), 1.6, Color(0, 0, 0, 0.14))
+			c.draw_circle(p + Vector2(1, 1), 1.6, Color(0, 0, 0, 0.14), true, -1.0, true)
 			var pal: Array = WINGS.get(main.map_id, ["e8dcc0"])
 			var col := Color(str(pal[int(s * 97.0) % pal.size()]))
 			var at := p + Vector2(0, -16.0 + bob)
@@ -453,81 +453,81 @@ func _draw_small(c: CanvasItem, z: Dictionary) -> void:
 				var w := 1.0 + 3.6 * flap
 				c.draw_colored_polygon(PackedVector2Array([at, at + Vector2(k * w, -3.6), at + Vector2(k * w * 1.1, -0.6)]), col)
 				c.draw_colored_polygon(PackedVector2Array([at, at + Vector2(k * w * 0.9, 0.4), at + Vector2(k * w * 0.6, 2.8)]), col.darkened(0.12))
-			c.draw_line(at + Vector2(0, -1.6), at + Vector2(0, 1.8), Color(0.2, 0.15, 0.15, 0.9), 0.9)
+			c.draw_line(at + Vector2(0, -1.6), at + Vector2(0, 1.8), Color(0.2, 0.15, 0.15, 0.9), 0.9, true)
 		"dragonfly":
 			var at2 := p + Vector2(0, -14.0 + sin(time * 5.0 + s * 9.0))
-			c.draw_circle(p, 1.4, Color(0, 0, 0, 0.14))
-			c.draw_line(at2 - Vector2(f * 4.5, 0), at2 + Vector2(f * 2.0, 0), Color(0.12, 0.55, 0.62), 1.3)
-			c.draw_circle(at2 + Vector2(f * 2.4, 0), 1.1, Color(0.10, 0.35, 0.42))
+			c.draw_circle(p, 1.4, Color(0, 0, 0, 0.14), true, -1.0, true)
+			c.draw_line(at2 - Vector2(f * 4.5, 0), at2 + Vector2(f * 2.0, 0), Color(0.12, 0.55, 0.62), 1.3, true)
+			c.draw_circle(at2 + Vector2(f * 2.4, 0), 1.1, Color(0.10, 0.35, 0.42), true, -1.0, true)
 			var up := 1.6 if fposmod(time * 24.0, 2.0) < 1.0 else -0.6
 			for k in [-1.0, 1.0]:
-				c.draw_line(at2, at2 + Vector2(k * 1.6, -4.0 * absf(up)), Color(0.85, 1.0, 1.0, 0.6), 1.0)
+				c.draw_line(at2, at2 + Vector2(k * 1.6, -4.0 * absf(up)), Color(0.85, 1.0, 1.0, 0.6), 1.0, true)
 		"bird":
 			var fly := float(z["fly"])
 			if fly == 0.0:
 				var peck := 1.2 if fposmod(time * 0.9 + s * 7.0, 3.0) < 0.5 else 0.0
 				c.draw_set_transform(p, 0.0, Vector2(1.0, 0.4))
-				c.draw_circle(Vector2.ZERO, 3.4, Color(0, 0, 0, 0.18))
+				c.draw_circle(Vector2.ZERO, 3.4, Color(0, 0, 0, 0.18), true, -1.0, true)
 				c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				_bird_body(c, p + Vector2(0, -3.6), f, peck, s)
 			else:
 				var high := minf(fly * 60.0, 90.0)
-				c.draw_circle(p + Vector2(6, 0), 2.4, Color(0, 0, 0, 0.13 * maxf(0.0, 1.0 - fly / 2.0)))
+				c.draw_circle(p + Vector2(6, 0), 2.4, Color(0, 0, 0, 0.13 * maxf(0.0, 1.0 - fly / 2.0)), true, -1.0, true)
 				_wings(c, p + Vector2(0, -6.0 - high), 6.5, sin(time * 24.0 + s * 8.0), Color("5a4a42") if s < 0.5 else Color("6a7484"), 1.0 - clampf(fly - 2.0, 0.0, 1.0))
 		"gull":
 			_wings(c, p + Vector2(0, -70), 11.0, 0.35 + 0.35 * sin(time * 1.7 + s * 9.0), Color("f7f8f6"), 0.95)
 			c.draw_set_transform(p + Vector2(38, 0), 0.0, Vector2(1.0, 0.35))
-			c.draw_circle(Vector2.ZERO, 7.0, Color(0.0, 0.05, 0.15, 0.13))
+			c.draw_circle(Vector2.ZERO, 7.0, Color(0.0, 0.05, 0.15, 0.13), true, -1.0, true)
 			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"crab":
 			var run := float(z["fly"]) > 0.0
 			var sc := sin(time * 26.0) * 1.0 if run else 0.0
-			c.draw_circle(p + Vector2(0, 1.5), 3.6, Color(0.1, 0.0, 0.1, 0.16))
+			c.draw_circle(p + Vector2(0, 1.5), 3.6, Color(0.1, 0.0, 0.1, 0.16), true, -1.0, true)
 			var col2 := Color("d8553e") if s < 0.6 else Color("8e5bb8")
 			for k in [-1.0, 1.0]:
 				for i in 3:
-					c.draw_line(p + Vector2(k * 2.0, -1.5 + i), p + Vector2(k * 5.0, -1.0 + i * 1.5 + sc * (1 if i % 2 else -1)), col2.darkened(0.2), 0.9)
-				c.draw_circle(p + Vector2(k * 4.2, -4.2), 1.4, col2)
-				c.draw_line(p + Vector2(k * 1.1, -3.0), p + Vector2(k * 1.1, -4.6), col2.darkened(0.3), 0.7)
+					c.draw_line(p + Vector2(k * 2.0, -1.5 + i), p + Vector2(k * 5.0, -1.0 + i * 1.5 + sc * (1 if i % 2 else -1)), col2.darkened(0.2), 0.9, true)
+				c.draw_circle(p + Vector2(k * 4.2, -4.2), 1.4, col2, true, -1.0, true)
+				c.draw_line(p + Vector2(k * 1.1, -3.0), p + Vector2(k * 1.1, -4.6), col2.darkened(0.3), 0.7, true)
 			c.draw_set_transform(p + Vector2(0, -1.5), 0.0, Vector2(1.0, 0.72))
-			c.draw_circle(Vector2.ZERO, 3.3, col2)
-			c.draw_circle(Vector2(-0.8, -1.0), 1.4, col2.lightened(0.25))
+			c.draw_circle(Vector2.ZERO, 3.3, col2, true, -1.0, true)
+			c.draw_circle(Vector2(-0.8, -1.0), 1.4, col2.lightened(0.25), true, -1.0, true)
 			c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"lizard":
 			var w := sin(time * 22.0) * 1.6 if float(z["fly"]) > 0.0 else 0.0
 			var g := Color("7a4a2e") if s < 0.5 else Color("4f7a58")
 			c.draw_polyline(PackedVector2Array([p + Vector2(-f * 8.0, w), p + Vector2(-f * 5.0, -w), p + Vector2(-f * 2.0, w * 0.4), p + Vector2(f * 2.5, 0)]), g, 1.8)
 			for k in [-1.0, 1.0]:
-				c.draw_line(p + Vector2(-f * 1.6, 0), p + Vector2(-f * 2.6 + w * 0.5, k * 2.6), g, 0.9)
-				c.draw_line(p + Vector2(f * 1.6, 0), p + Vector2(f * 2.4 - w * 0.5, k * 2.6), g, 0.9)
-			c.draw_circle(p + Vector2(f * 3.4, 0), 1.7, g.lightened(0.1))
+				c.draw_line(p + Vector2(-f * 1.6, 0), p + Vector2(-f * 2.6 + w * 0.5, k * 2.6), g, 0.9, true)
+				c.draw_line(p + Vector2(f * 1.6, 0), p + Vector2(f * 2.4 - w * 0.5, k * 2.6), g, 0.9, true)
+			c.draw_circle(p + Vector2(f * 3.4, 0), 1.7, g.lightened(0.1), true, -1.0, true)
 		"shoal":
 			for i in 9:
 				var o := Vector2(sin(i * 2.4 + s * 6.0) * 15.0, cos(i * 3.7 + s * 4.0) * 8.0) + Vector2(sin(time * 0.8 + i), cos(time * 0.9 + i * 1.3)) * 2.4
 				var q := p + o
 				var tail2 := sin(time * 9.0 + i) * 0.9
 				var sil := Color(0.72, 0.92, 1.0, 0.75) if i % 3 else Color(1.0, 0.86, 0.62, 0.8)
-				c.draw_line(q - Vector2(f * 2.2, 0), q + Vector2(f * 2.2, 0), sil, 1.9)
-				c.draw_line(q - Vector2(f * 2.2, 0), q - Vector2(f * 4.0, tail2), sil, 1.1)
+				c.draw_line(q - Vector2(f * 2.2, 0), q + Vector2(f * 2.2, 0), sil, 1.9, true)
+				c.draw_line(q - Vector2(f * 2.2, 0), q - Vector2(f * 4.0, tail2), sil, 1.1, true)
 
 func _bird_body(c: CanvasItem, p: Vector2, f: float, peck: float, s: float) -> void:
 	var col := Color("6b5648") if s < 0.5 else Color("73809a")
 	c.draw_colored_polygon(PackedVector2Array([p + Vector2(-f * 2.0, -0.5), p + Vector2(-f * 6.4, 0.8), p + Vector2(-f * 2.4, 1.4)]), col.darkened(0.2))
 	c.draw_set_transform(p, 0.0, Vector2(1.0, 0.78))
-	c.draw_circle(Vector2.ZERO, 3.1, col)
-	c.draw_circle(Vector2(f * 0.8, 1.0), 2.0, col.lightened(0.35))
+	c.draw_circle(Vector2.ZERO, 3.1, col, true, -1.0, true)
+	c.draw_circle(Vector2(f * 0.8, 1.0), 2.0, col.lightened(0.35), true, -1.0, true)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var h := p + Vector2(f * (2.6 + peck), -2.3 + peck * 2.4)
-	c.draw_circle(h, 1.9, col)
-	c.draw_line(h + Vector2(f * 1.6, 0.2), h + Vector2(f * 3.0, 0.5 + peck * 0.6), Color("e0a040"), 0.9)
-	c.draw_circle(h + Vector2(f * 0.6, -0.4), 0.45, Color.BLACK)
-	c.draw_line(p + Vector2(0, 2.2), p + Vector2(0, 3.8), Color("8a6a40"), 0.7)
+	c.draw_circle(h, 1.9, col, true, -1.0, true)
+	c.draw_line(h + Vector2(f * 1.6, 0.2), h + Vector2(f * 3.0, 0.5 + peck * 0.6), Color("e0a040"), 0.9, true)
+	c.draw_circle(h + Vector2(f * 0.6, -0.4), 0.45, Color.BLACK, true, -1.0, true)
+	c.draw_line(p + Vector2(0, 2.2), p + Vector2(0, 3.8), Color("8a6a40"), 0.7, true)
 
 func _wings(c: CanvasItem, p: Vector2, span: float, flap: float, col: Color, a: float) -> void:
 	var tip := -flap * span * 0.75
 	for k in [-1.0, 1.0]:
 		c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -1), p + Vector2(k * span * 0.5, tip * 0.7 - 1.0), p + Vector2(k * span, tip), p + Vector2(k * span * 0.45, tip * 0.5 + 1.6), p + Vector2(0, 1.6)]), Color(col, a))
-	c.draw_circle(p, span * 0.17, Color(col.darkened(0.1), a))
+	c.draw_circle(p, span * 0.17, Color(col.darkened(0.1), a), true, -1.0, true)
 
 # ---- light ----
 

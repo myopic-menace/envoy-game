@@ -109,7 +109,7 @@ func _test_wardrobe() -> void:
 				var expected_sheet := "outfit_%s_%s" % [design[1], variant]
 				expect(_player_sheet(false) == expected_sheet, "selected in play: %s %s" % [design[0], variant])
 				var sheet := _char(expected_sheet)
-				expect(sheet.get_width() == 384 and sheet.get_height() in [192, 288], "valid sprite grid: %s %s" % [design[0], variant])
+				expect(sheet.get_width() == 768 and sheet.get_height() in [384, 576], "valid sprite grid: %s %s" % [design[0], variant])
 				expect(not _walk_sheet_mirrored(sheet, "d", 3), "front stride keeps the original design: %s %s" % [design[0], variant])
 	look["outfit"] = "origami"
 	look["avatar"] = 0
@@ -117,7 +117,7 @@ func _test_wardrobe() -> void:
 	var t := _char(_player_sheet(false))
 	expect(_walk_sheet_cell(t) == 96.0, "outfit frame uses the 96 px grid")
 	expect(_walk_sheet_row(t, 0) == 0 and _walk_sheet_row(t, 1) == 1, "idle and stride select distinct rows")
-	expect(_walk_sheet_row(t, 3) == (2 if t.get_height() == 288 else 1), "alternate stride uses the authored row when available")
+	expect(_walk_sheet_row(t, 3) == (2 if t.get_height() == 576 else 1), "alternate stride uses the authored row when available")
 	for direction in ["d", "l", "r", "u"]:
 		expect(not _walk_sheet_mirrored(t, direction, 3), "outfit keeps seam handedness: " + direction)
 	expect(_walk_sheet_mirrored(_char("ev"), "d", 3), "classic sprite still alternates by mirroring")

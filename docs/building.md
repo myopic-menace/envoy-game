@@ -79,7 +79,7 @@ Builds never go into the repo's files: they're Release assets (or go to Ev direc
 
 | Kind | Folder | Size |
 |---|---|---|
-| Walking sheet | `hd/figs` | 384x192 RGBA: 4 columns (front, left, right, back) x 2 rows (standing, mid-step), 96 px cells. Tall figures 384x256 with 128 px rows |
+| Walking sheet | `hd/figs` | 768x384 RGBA: 4 columns (front, left, right, back) x 2 rows (standing, mid-step), 192 px cells. Tall figures 768x512 with 256 px rows. The game takes its scale from the width, so an older 384 px sheet still works |
 | Portrait | `hd/face` | 352x352 JPG |
 | Scene painting | `hd/scene` | 1280x800 JPG (16:10) |
 | Room backdrop | `hd/room` | 1152x768 JPG, top-down, exit bottom centre |

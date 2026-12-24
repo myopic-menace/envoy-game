@@ -13,6 +13,7 @@ uniform sampler2D g5 : filter_linear, repeat_enable;
 uniform sampler2D g6 : filter_linear, repeat_enable;
 uniform sampler2D g7 : filter_linear, repeat_enable;
 uniform float kind[8]; // 0 natural, 1 built, 2 water, 3 molten
+uniform float rise[8]; // built ground: 1 stands on posts, 2 is laid stone, 3 is a sunken pool
 uniform ivec2 dims = ivec2(1);
 uniform float still = 0.0; // 1 with effects switched off
 varying vec2 at;
@@ -74,6 +75,88 @@ vec3 lively(int i, vec3 col) {
 	return col;
 }
 
+bool raised(ivec2 t) {
+	float r = rise[tile(t)];
+	return r == 1.0 || r == 2.0;
+}
+
+// The edge of a deck or a pavement, seen from above: a border along the rim.
+vec3 rim(int here, ivec2 t, vec3 col) {
+	vec2 f = fract(at);
+	float d = 9.0;
+	float top = 9.0;
+	if (!raised(t + ivec2(0, -1))) { d = min(d, f.y); top = f.y; }
+	if (!raised(t + ivec2(0, 1))) { d = min(d, 1.0 - f.y); }
+	if (!raised(t + ivec2(-1, 0))) { d = min(d, f.x); }
+	if (!raised(t + ivec2(1, 0))) { d = min(d, 1.0 - f.x); }
+	if (!raised(t + ivec2(-1, -1))) { d = min(d, max(f.x, f.y)); }
+	if (!raised(t + ivec2(1, -1))) { d = min(d, max(1.0 - f.x, f.y)); }
+	if (!raised(t + ivec2(-1, 1))) { d = min(d, max(f.x, 1.0 - f.y)); }
+	if (!raised(t + ivec2(1, 1))) { d = min(d, max(1.0 - f.x, 1.0 - f.y)); }
+	float band = rise[here] == 1.0 ? 0.17 : 0.21;
+	if (d > band + 0.08) { return col; }
+	float in_band = 1.0 - smoothstep(band - 0.02, band, d);
+	float pale = smoothstep(0.50, 0.72, dot(col, vec3(0.34)));
+	col = mix(col, mix(col, vec3(dot(col, vec3(0.34))), 0.25) * mix(1.22, 1.02, pale) + 0.02, in_band);
+	// a groove inside the border: a shadow in wood and rough stone, an inlaid line in pale paving
+	float groove = smoothstep(band - 0.03, band, d) * (1.0 - smoothstep(band, band + 0.07, d));
+	col = mix(col, mix(col * 0.45, col * vec3(0.88, 0.74, 0.54), pale), groove);
+	col += mix(0.10, 0.03, pale) * (1.0 - smoothstep(0.0, 0.05, d));
+	return col;
+}
+
+// What stands above the ground beside it: the side of it that faces us, and the shade it throws.
+vec3 beside(int here, ivec2 t, vec3 col, vec2 uv) {
+	bool water = kind[here] == 2.0;
+	vec2 f = fract(at);
+	float face = 0.0;
+	ivec2 up = t + ivec2(0, -1);
+	int above = tile(up);
+	bool deck = rise[above] == 1.0;
+	if (raised(up)) { face = deck ? (water ? 0.34 : 0.16) : 0.13; }
+	if (f.y < face) {
+		float down = f.y / face;
+		vec3 side = paint(above, vec2(uv.x, uv.y * 1.0 + 0.31));
+		if (deck) {
+			float beam = smoothstep(0.42, 0.5, down) * (1.0 - smoothstep(0.5, 0.58, down));
+			side *= mix(0.62, 0.36, down) * (1.0 - 0.45 * beam);
+		} else {
+			side *= mix(0.66, 0.42, down);
+		}
+		return side;
+	}
+	float post = 0.0;
+	vec3 wood = vec3(0.0);
+	if (deck && water) {
+		// the posts it stands on, and the line where the water meets it
+		float p = abs(fract(at.x * 0.5 + 0.25) - 0.5) * 2.0;
+		post = (1.0 - smoothstep(0.06, 0.085, p)) * (1.0 - smoothstep(0.46, 0.80, f.y));
+		wood = paint(above, uv.yx * 1.7) * (0.40 + 0.55 * (1.0 - smoothstep(0.0, 0.08, abs(p - 0.02))));
+	}
+	float shade = 0.0;
+	float reach = water ? 0.52 : 0.24;
+	for (int n = 0; n < 5; n++) {
+		vec2 off = vec2(0.42, 1.0) * reach * (float(n) + 0.6) / 5.0;
+		if (raised(ivec2(floor(at - off)))) { shade += 0.2; }
+	}
+	for (int n = 0; n < 3; n++) {
+		float o = 0.05 * float(n + 1);
+		if (raised(ivec2(floor(at + vec2(o, 0.0)))) || raised(ivec2(floor(at + vec2(0.0, o))))) { shade += 0.07; }
+	}
+	col *= 1.0 - (water ? 0.62 : 0.46) * min(shade, 1.0);
+	if (water) {
+		float lap = 0.035 + 0.02 * sin(TIME * 0.9 + noise(at * 0.7) * 6.0) * (1.0 - still);
+		float edge = face > 0.0 ? f.y - face : 9.0;
+		if (raised(t + ivec2(0, 1))) { edge = min(edge, 1.0 - f.y); }
+		if (raised(t + ivec2(-1, 0))) { edge = min(edge, f.x); }
+		if (raised(t + ivec2(1, 0))) { edge = min(edge, 1.0 - f.x); }
+		edge += 0.10 * (noise(at * 5.0) - 0.4);
+		col = mix(col, vec3(0.86, 0.96, 0.94), 0.34 * (1.0 - smoothstep(lap, lap + 0.06, edge)));
+		col = mix(col, wood, post);
+	}
+	return col;
+}
+
 void fragment() {
 	vec2 uv = at / 16.0;
 	int here = tile(ivec2(floor(at)));
@@ -119,6 +202,18 @@ void fragment() {
 				col *= 1.0 - 0.22 * (1.0 - smoothstep(0.5, 0.95, most));
 			}
 		}
+	}
+	ivec2 t = ivec2(floor(at));
+	if (rise[here] == 1.0 || rise[here] == 2.0) {
+		col = rim(here, t, col);
+	} else if (kind[here] != 1.0) {
+		col = beside(here, t, col, uv);
+	} else if (rise[here] == 3.0) {
+		// a pool is let into the ground: its far wall shows, and shades the water
+		float wall = 0.0;
+		if (rise[tile(t + ivec2(0, -1))] != 3.0) { wall = 1.0 - smoothstep(0.12, 0.55, fract(at.y)); }
+		if (rise[tile(t + ivec2(-1, 0))] != 3.0) { wall = max(wall, 0.7 * (1.0 - smoothstep(0.12, 0.36, fract(at.x)))); }
+		col *= 1.0 - 0.38 * wall;
 	}
 	COLOR = vec4(col, 1.0);
 }
