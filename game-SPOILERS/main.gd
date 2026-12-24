@@ -1911,7 +1911,7 @@ func _goto(id) -> void:
 	var t = dnode.get("t", "")
 	dpages = []
 	for pg in (t if t is Array else [t]):
-		dpages.append(Story.fmt(pg, S))
+		dpages.append(_gtxt(Story.fmt(pg, S)))
 	dpage = 0
 	dchars = 0
 	dmode = "text"
@@ -3176,7 +3176,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.27.1"
+const VERSION := "1.27.2"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "harbour", "tz_out"]

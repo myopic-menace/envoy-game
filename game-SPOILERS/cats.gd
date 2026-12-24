@@ -119,7 +119,7 @@ func greet(who: String, knows_you: bool) -> void:
 func nodes() -> Dictionary:
 	var n := { }
 	# a spot: the first time, then what is said from then on, in turn
-	_spot(n, "chip", "campus", [["sys", "A tabby with light brown spots, on the grass. She sees you looking, and goes over sideways like a sack of flour. The tag says CHIP. There's nothing on the back."],
+	_spot(n, "chip", "campus", [["sys", "A tabby with light brown spots, on the grass. She sees you looking, and goes over sideways like a sack of flour. The tag says CHIP. There's nothing else on it. She looks as if she thinks that's plenty."],
 		["sys", "You make a fuss of Chip. She rolls to the left. She rolls to the right. She has no bones at all. Behind you, somebody clears a very small throat."]],
 		[["sys", "Chip shows you the other side, in case you'd missed it."], ["sys", "She rolls clean over your boot and out the far end, and looks round for the applause."]])
 	_spot(n, "ash", "campus", [["sys", "A blue-grey cat has come and sat down exactly between you and Chip. He isn't cross. He only thinks that there's been a mistake. His tag says ASH."],

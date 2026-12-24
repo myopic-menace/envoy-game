@@ -37,7 +37,7 @@ static func journal() -> Dictionary:
 	}
 
 static func hint(s: Dictionary) -> String:
-	if not s.get("g_met_bolo", false):
+	if not s.get("g_met_bolo", false) and not s.get("g_met_tik", false) and not s.has("gala"):
 		return "The Grand Marshal is outside the big top, straight north up the striped carpet. He is the red one. He is the loud one. You will not need the map."
 	if not s.get("g_met_tik", false):
 		return "The request came from the burrows. West edge of the fairground, then the first round door in the canyon wall. Mind your head."
@@ -88,11 +88,15 @@ static func nodes() -> Dictionary:
 	n["g_q_t5"] = { "who": "quill", "t": "I was awarded a rosette. BEST ROBOT. There was one entrant. I have decided that it still counts.", "to": "" }
 
 
-	n["eg_bolo"] = { "branch": [["gala", "g_bo_done"], ["g_met_tik", "g_bo_hub"], ["g_met_bolo", "g_bo_wait"], ["", "g_bo_1"]] }
+	n["eg_bolo"] = { "branch": [["gala", "g_bo_done"], ["g_met_tik & g_met_bolo", "g_bo_hub"], ["g_met_tik", "g_bo_late"], ["g_met_bolo", "g_bo_wait"], ["", "g_bo_1"]] }
 	n["g_bo_1"] = { "who": "bolo", "set": ["g_met_bolo", "j:g_p_bolo", "j:g_sp_jubb"], "t": [
 		"AMBASSADOR! Bolo! Grand Marshal! Three hundred and first of the name! Don't bow. I'd have to bow back, and it takes four people to get me up again.",
 		"The Thousand-Stall Fair! Once in thirty years! Every quarrel on Gala settled by contest. Fair and square, same rules for everyone! No wars. We tried one. Nobody could agree who'd won.",
 		"This Fair's great match: Factor Vesh against the Burrow of Nim Canyon. A land claim! Best of four! The Nim sent for you, I hear. West, in the wall. Mind your head. And your knees. Frankly, your everything."], "to": "" }
+	# To the burrows first, and only then to the Marshal.
+	n["g_bo_late"] = { "who": "bolo", "set": ["g_met_bolo", "j:g_p_bolo", "j:g_sp_jubb"], "t": [
+		"AMBASSADOR! There you are! Bolo! Grand Marshal! Three hundred and first of the name! You've been to the burrows FIRST! Nobody goes to the burrows first! Look at your knees!",
+		"The Thousand-Stall Fair! Once in thirty years! Every quarrel on Gala settled by contest, same rules for everyone! And the great match is yours, I hear. You and the Nim, against Factor Vesh. Best of four! When you're ready, say so, and I'll sound the gong!"], "to": "g_bo_hub" }
 	n["g_bo_wait"] = { "who": "bolo", "t": "The burrows are WEST, Ambassador! Through the gap in the rocks! Follow the sound of something being quietly fixed!", "to": "" }
 	n["g_bo_hub"] = { "who": "bolo", "t": "Well? You've seen my Fair! What do you think of it?", "ch": [
 		{ "t": "It's the best-run thing I've ever seen. Who runs it?", "if": "!g_bo_asked", "set": ["g_bo_asked", "g_bolo+1"], "to": "g_bo_runs" },

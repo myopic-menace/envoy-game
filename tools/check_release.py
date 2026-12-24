@@ -13,7 +13,7 @@ SCENES = ("test_134", "test_135", "test_135b", "test_136", "test_rv",
 SCRIPTS = ("test_choice_paging", "test_map_touch", "test_map_exits",
            "test_pause_navigation", "test_player_edges", "test_door_cues", "test_log", "test_kept", "test_saves_apart",
            "test_save_generation_validation", "test_interactive_exits",
-           "test_arrival_hint_alignment", "test_arrival_waypoints")
+           "test_arrival_hint_alignment", "test_arrival_waypoints", "test_first_meeting")
 # Script suites that print their own summary line instead of "<n> checks ... failures=0".
 MARKERS = {
     "test_save_generation_validation": r".*\b[1-9]\d* checks, 0 failures",
