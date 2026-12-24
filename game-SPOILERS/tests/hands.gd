@@ -99,7 +99,7 @@ func shoot(what: String, once := true) -> void:
 # The game notes odd things about itself as it goes; none of them ought to happen.
 func _tr(s: String) -> void:
 	super(s)
-	if "unstuck" in s or "recovered" in s or "failed" in s:
+	if ("unstuck" in s and not home_there(ppos)) or "recovered" in s or "failed" in s:
 		ok(false, "%s (at %s %s, after %s)" % [s, map_id, str(ppos), str(trail.slice(-3))])
 
 # ---- walking ---------------------------------------------------------------
@@ -533,7 +533,7 @@ func leave_and_come_back() -> void:
 		for k in a:
 			if not b.has(k):
 				ok(false, "coming back on %s lost %s" % [where[0], k])
-	ok(map_id == where[0] and ppos.distance_to(where[1]) < 3.0 and pname == where[2] and look == where[3], "came back to the same spot: %s, now %s %s" % [str(where), map_id, str(ppos)])
+	ok(map_id == where[0] and (ppos.distance_to(where[1]) < 3.0 or home_there(where[1])) and pname == where[2] and look == where[3], "came back to the same spot: %s, now %s %s" % [str(where), map_id, str(ppos)])
 
 # Everything a player opens from the pause menu and the buttons, once in a while.
 func look_through_menus() -> void:
@@ -566,6 +566,10 @@ func look_through_menus() -> void:
 	await f(10)
 	await press("back")
 	ok(st == St.PLAY, "B leaves the log")
+
+# Somebody who had wandered off is back at home when a save is opened. Standing just there, you make room.
+func home_there(p: Vector2) -> bool:
+	return actors.any(func(a): return int(a["e"].get("wander", 0)) > 0 and p.distance_to(Vector2(a["e"]["x"], a["e"]["y"]) * TS) < 24.0)
 
 func ask_quill() -> void:
 	note("ask for a hint")
