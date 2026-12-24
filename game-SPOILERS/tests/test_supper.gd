@@ -50,7 +50,7 @@ func _t() -> void:
 	_new_state()
 	S["launched"] = true
 	ok(not "sup_small" in menu_of("sup_menu"), "no small places before there have been any")
-	var all: Array = Supper.WORLDS + Again.WORLDS + ["harbour"]
+	var all: Array = Supper.WORLDS + Again.WORLDS
 	for w in all:
 		S[w + "_done"] = true
 	ok("sup_small" in menu_of("sup_menu"), "the small places are offered")

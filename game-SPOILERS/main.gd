@@ -4850,7 +4850,7 @@ func _mission_world() -> String:
 const QUILL_TALK := { "sedge": "e_quill_sedge", "oum": "eu_quill", "kiln": "ek_quill", "halcyon": "eh_quill", "gala": "eg_quill", "verdance": "evd_quill",
 	"tycho": "ty_qs", "quiet": "qm_qs", "brink": "bk_qs", "ember": "em_qs", "concord": "cs_qs", "exchange": "mx_qs", "mags": "mr_qs", "earth": "ea_qs", "tessera": "tz_qs", "went": "wn_qs", "reach": "rc_qs", "weekend": "wd_qs", "clinker": "ck_qs", "harbour": "hb_qs",
 	"r_sedge": "rv_qs", "r_oum": "rv_qs", "r_kiln": "rv_qs", "r_halcyon": "rv_qs", "r_gala": "rv_qs", "r_verdance": "rv_qs",
-	"r_weekend": "rv_qs", "r_clinker": "rv_qs", "r_went": "rv_qs", "r_reach": "rv_qs",
+	"r_weekend": "rv_qs", "r_clinker": "rv_qs", "r_harbour": "rv_qs", "r_went": "rv_qs", "r_reach": "rv_qs",
 	"r_tycho": "rv_qs", "r_brink": "rv_qs", "r_ember": "rv_qs", "r_quiet": "rv_qs", "r_mags": "rv_qs", "r_exchange": "rv_qs", "r_concord": "rv_qs" }
 
 func _quill_node() -> String:

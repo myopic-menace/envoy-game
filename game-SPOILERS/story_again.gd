@@ -1,21 +1,24 @@
 extends RefCounted
 
-# Going back to the four newest small places (Weekend, Clinker, the String and
-# the Third Opinion), and what became of them elsewhere: suppers aboard, letters
+# Going back to the newest small places (Weekend, Clinker, the String, the
+# Third Opinion and Harbour Street), and what became of them elsewhere: suppers aboard, letters
 # in the post, and a line each at the end.
 # story_after.gd runs the return visits; this file is what is said on them.
 # State: rw_* = said or done on a return visit; rb_* = the band.
 
-const WORLDS := ["weekend", "clinker", "went", "reach"]
-const NAMES := { "weekend": "Weekend", "clinker": "Clinker", "went": "The String", "reach": "The Third Opinion" }
+const Friday = preload("res://story_friday.gd") # what is said on Harbour Street
+
+const WORLDS := ["weekend", "clinker", "went", "reach", "harbour"]
+const NAMES := { "weekend": "Weekend", "clinker": "Clinker", "went": "The String", "reach": "The Third Opinion", "harbour": "Harbour Street" }
 # When somebody would be there to go back to.
-const OPEN := { "weekend": "weekend_done", "clinker": "clinker_done", "went": "went_done & !went==secret", "reach": "reach_done" }
+const OPEN := { "weekend": "weekend_done", "clinker": "clinker_done", "went": "went_done & !went==secret", "reach": "reach_done", "harbour": "harbour_done" }
 
 const MAPS := {
 	"weekend": ["weekend_green", "weekend_parlour", "weekend_works"],
 	"clinker": ["clinker_plain", "clinker_hollow", "clinker_field"],
 	"went": ["went_lead", "went_table", "went_tail"],
 	"reach": ["reach_lock", "reach_round", "reach_heart"],
+	"harbour": ["harbour_street", "harbour_set", "harbour_nine"],
 }
 
 const ENT := {
@@ -32,6 +35,9 @@ const ENT := {
 	"reach_lock:wick": ["ra_wi", "reach==left & !rc_told"],
 	"reach_round:muro": ["ra_mu", ""], "reach_round:teck": ["ra_te", ""], "reach_round:wick": ["ra_wi", "rc_told==self | rw_told==self"], "reach_round:table": ["ra_rtable", ""], "reach_round:console": ["ra_console", ""],
 	"reach_heart:ansa": ["ra_an", ""], "reach_heart:heart": ["ra_heart", ""], "reach_heart:intake": ["ra_intake", ""], "reach_heart:log": ["ra_log", ""], "reach_heart:bench": ["ra_rbench", ""],
+	"harbour_street:tuned": ["rh_tu", ""], "harbour_street:asyou": ["rh_ay", ""], "harbour_street:gate": ["rh_gate", ""], "harbour_street:lamp": ["rh_lamp_z", ""],
+	"harbour_set:mean": ["rh_me", ""], "harbour_set:set": ["rh_set", ""], "harbour_set:scarf": ["rh_scarf", ""], "harbour_set:string": ["rh_string", ""],
+	"harbour_nine:crackle": ["rh_cr", ""], "harbour_nine:door9": ["rh_door9", ""],
 }
 
 const GO := {
@@ -39,23 +45,27 @@ const GO := {
 	"clinker": ["Clinker. Nine days. Every instrument will lean to the left again. I've stopped tightening them. I find it rather companionable.", "clinker_storm"],
 	"went": ["The String. Four days, to a place that isn't on the chart. They never said that we might come back. They never said that we mightn't. I'm learning to hear the difference.", "string"],
 	"reach": ["The Third Opinion. Three days, or five; she does move about. They've sent their position, a correction to their position, and an objection to the correction.", "reach_lit"],
+	"harbour": ["Harbour Street. Twelve days. We'd be there by a quarter to seven. It's always a quarter to seven by the time that one gets there. I shall need a moment, first, with the hinge.", "harbour_moon"],
 }
 const HATCH := {
 	"weekend": "The boarding hatch. Beyond it there's a garden gate, and cut grass, and machine oil, and pie. The gate has been oiled as well.",
 	"clinker": "The boarding hatch. Suit sealed, boots earthed. Outside, something has already started knocking. It isn't code. It's just pleased.",
 	"went": "The boarding hatch. The mooring line came over by itself this time. It did stop, an arm's length off, for the look of the thing.",
 	"reach": "The boarding hatch. On the far side, the lock. A new card has been hung on the wheel, at guest height: 'TURN. NO, THE OTHER WAY.'",
+	"harbour": "The boarding hatch. There's fresh gravel right up to the foot of the ramp. It has been raked. On the other side somebody's already saying, 'Shh, shh, they're at the DOOR.'",
 }
 const WALK := {
 	"weekend": ["Go through the gate.", "!warp:weekend_green,12,13.6,u"],
 	"clinker": ["Step outside.", "!warp:clinker_plain,12,13.6,u"],
 	"went": ["Step across.", "!warp:went_lead,12,6.8,d"],
 	"reach": ["Go aboard.", "!warp:reach_lock,12,6.8,d"],
+	"harbour": ["Give them a good loud step.", "!warp:harbour_street,12,13.2,u"],
 }
 
 static func journal() -> Dictionary:
 	return {
 		"rb_r_band": { "cat": "Records", "world": "Weekend", "title": "The Weekend Band", "text": "Founded so that Magnificent would have somewhere to put the tuba. Three pieces: a waltz, a march, and 'Slow Air for Lift and Loader', which was written by the lift. Anybody may join. The triangle is usually Derek, but he's resting, so for one evening it was you." },
+		"rh_r_friday": { "cat": "Records", "world": "Harbour Street", "title": "The open evening", "text": "There's a knock at the door, and somebody at home says who it is. On Harbour Street it's thought to be the very latest thing. There are only two rules: that you have to open the door, and that you have to mean it. The goose is not a rule. It only feels like one." },
 		"rw_r_hum": { "cat": "Records", "world": "Clinker", "title": "The humming game", "text": "Somebody hums. Somebody else hums it back. If you get it wrong, they hum it again, and nobody minds. The Happened have been playing it for longer than there have been ears. The last tune is always the one from the Field, with the third note put in." },
 		"rw_r_carry": { "cat": "Records", "world": "The String", "title": "The carrying game", "text": "You carry theirs, and they carry yours, the whole length of the line. Forty ships. Everyone you pass will be looking at the ceiling, as hard as they can. A cup or two on the floor is thought lucky. Bringing it all is thought to be showing off." },
 		"rw_r_night": { "cat": "Records", "world": "The Third Opinion", "title": "Night watch", "text": "A Hadal game for three. Three jars, one biscuit, and everybody says one thing. It isn't about who's honest. It's about working out what must be so if somebody you're fond of is mistaken. They start their children on it at four." },
@@ -77,6 +87,8 @@ static func hint(s: Dictionary) -> String:
 			if not s.get("rw_carry", false):
 				return "There's somebody by the jars with a new name, Ambassador, who is not looking at you extremely hard. I'd go and be not looked at."
 			return "They won't ask us to stay. I've noticed that the kettle's on, though. There's one more cup out than there are people."
+		"r_harbour":
+			return Friday.hint(s)
 		"r_reach":
 			if str(s.get("rc_told", "")) == "":
 				return "There's a light in the lock, just by the hatch, turned down as low as it will go. I think somebody has been working up to something."
@@ -95,6 +107,7 @@ static func nodes() -> Dictionary:
 	_clinker(n)
 	_went(n)
 	_reach(n)
+	n.merge(Friday.nodes())
 	_suppers(n)
 	_letters(n)
 	return n

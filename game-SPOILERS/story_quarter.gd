@@ -159,12 +159,6 @@ static func _order(w: String, rows: Array) -> Array:
 	return first + rest
 
 static func weave(n: Dictionary) -> void:
-	var c := "harbour_done & !sup_harbour"
-	var small: Array = n["sup_small"]["ch"]
-	small.insert(small.size() - 1, { "t": "Let's talk about Harbour Street.", "if": c, "to": "sup_harbour" })
-	n["sup_menu"]["branch"].push_front([c, "sup_menu_s"])
-	n["ewr_table"]["branch"].push_front([c, "sup_set"])
-	n["sup_hub"]["branch"].push_front([c, "sup_hub_on"])
 	var set: Array = n["e_comms"]["branch"]
 	set.insert(set.size() - 1, ["loc==space & harbour_done", "qt_set"])
 	var ms: Array = n["ms_hub"]["ch"]

@@ -167,7 +167,7 @@ const ENTRIES := [
 	["hb_red", "Harbour Street", "harbour_done & hb_red", "What red is", [
 		["hb_red==warm", "The Doctor had wondered for a lifetime what red was. 'It's warm,' said the Ambassador. I've looked into it, and it's quite wrong, and I shouldn't dream of correcting it. He goes home to that door every night with his hand out."],
 		["hb_red==loud", "The Doctor had wondered for a lifetime what red was. 'It's loud,' said the Ambassador. I've checked that against every red thing we've got aboard. I have to say that I can hear it now."],
-		["hb_red==owned", "The Doctor had wondered for a lifetime what red was, and the Ambassador said, 'I don't know how to say it.' It's the only time that I've seen anybody thanked for that. I've read back over the last five ambassadors. Not one of them ever said it at all."]]],
+		["hb_red==owned", "The Doctor had wondered for a lifetime what red was, and the Ambassador said, 'I don't know how to say it.' It's the only time that I've seen anybody thanked for that. I've read back over the four ambassadors before this one. Not one of them ever said it at all."]]],
 	["hb_gate", "Harbour Street", "harbour_done & hb_q_does", "A small part", [
 		["hb_q_does", "I was asked to be a gate. I'd been one before, but that was only in the galley. The Ambassador said that they'd be honoured. I was on for four seconds. I've had it put on the ship's papers, under 'Experience'."]]],
 	["ck_same", "Clinker", "clinker_done", "A cousin", [
