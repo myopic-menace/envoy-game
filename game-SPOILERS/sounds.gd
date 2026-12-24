@@ -19,6 +19,7 @@ const BED := {
 	"cmarket": "crowd", "vmarket": "crowd", "vauct": "crowd", "dmarket": "crowd", "dbar": "crowd", "cobs": "room", "wobs": "room",
 	"tessera": "air", "theart": "deep", "weekend_green": "air", "weekend_parlour": "room",
 	"clinker_plain": "wind", "clinker_hollow": "room", "clinker_field": "room",
+	"harbour_street": "night", "harbour_set": "room", "harbour_nine": "rain",
 }
 
 const FAR := {
@@ -38,11 +39,12 @@ const FAR := {
 	"tessera": ["chime"], "weekend_green": ["chime", "creak"], "weekend_works": ["clank", "steam", "clank"],
 	"went_lead": ["creak", "clank"], "went_table": ["crockery", "creak"], "went_tail": ["creak"], "reach_lock": ["steam"], "reach_round": ["blip"],
 	"clinker_plain": ["ice"], "clinker_hollow": ["chime", "ice"],
+	"harbour_street": ["bell_far", "creak"], "harbour_set": ["creak"], "harbour_nine": ["crockery", "drip"],
 }
 # What the painted floors are made of. Anything not named here is stone or tile.
 const FLOOR := {
 	"step_wood": ["auren_home", "canopy_platform", "council_dome_room", "harbour_office_room", "sail_loft_room", "schoolroom_raft", "observation_hide_room",
-		"weekend_parlour", "weekend_works", "went_lead", "went_table", "went_tail"],
+		"weekend_parlour", "weekend_works", "harbour_set", "went_lead", "went_table", "went_tail"],
 	"step_soft": ["contest_kitchen", "game_parlour", "judges_room", "nim_burrow_hall", "nim_workshop", "skiff_garage", "arena", "dab_home", "keeper_home", "kesh_tent",
 		"night_school_room", "salt_shed_room", "weaver_workshop", "lume_boat_workshop", "lume_maren_home", "lume_nursery", "lume_tide_house", "choir_hall", "kelp_cathedral", "weekend_green"],
 	"step_metal": ["ship_interior", "wren_galley", "wren_garden", "wren_gallery", "wren_observation", "c_corridor", "c_dock", "c_market", "c_observation", "c_office", "c_quarters",

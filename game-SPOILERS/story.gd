@@ -41,6 +41,7 @@ const WHO := {
 	"knocked": ["Knocked", "went_knocked", 1.0, "w"], "swept": ["Swept", "went_swept", 0.72, "w"], "mended": ["Mended", "went_mended", 0.86, "w"], "notyet": ["Not Yet", "went_notyet", 1.5, "w"],
 	"muro": ["Captain Muro", "hadal_muro", 0.8, "b"], "ansa": ["Engineer Ansa", "hadal_ansa", 1.15, "b"], "teck": ["Objector Teck", "hadal_teck", 0.96, "b"], "lio": ["Objector Lio", "hadal_lio", 1.06, "b"],
 	"gerald": ["Gerald", "tug_gerald", 0.78, "m"], "magn": ["Magnificent", "tug_magnificent", 1.45, "m"], "lunch": ["Lunch", "tug_lunch", 1.12, "m"], "wick": ["Wick", "wick", 1.0, "l"],
+	"tuned": ["Stay Tuned", "hb_tuned", 0.8, "d"], "meanwhile": ["Meanwhile", "hb_meanwhile", 1.16, "d"], "asyou": ["As You Know", "hb_asyou", 0.9, "d"], "crackle": ["Crackle", "hb_crackle", 1.5, "d"],
 	"luckily": ["Luckily", "ck_luckily", 0.82, "e"], "onlyjust": ["Only Just", "ck_onlyjust", 1.42, "e"], "wellk": ["All Being Well", "ck_well", 0.62, "e"], "newone": ["Someone New", "ck_newone", 1.6, "e"],
 	"doris": ["Doris", "wk_doris", 1.22, "m"], "monday": ["Monday", "wk_monday", 0.62, "m"], "nineteen": ["Unit Nineteen", "wk_nineteen", 0.94, "m"],
 	"perhaps": ["Perhaps", "wk_nineteen", 0.94, "m"], "onpurpose": ["On Purpose", "ck_newone", 1.6, "e"], "gotit": ["Got It", "ck_newone", 1.68, "e"], "anyway": ["Anyway", "ck_newone", 1.52, "e"],
@@ -67,6 +68,8 @@ const Went = preload("res://story_went.gd")
 const Reach = preload("res://story_reach.gd")
 const Weekend = preload("res://story_weekend.gd")
 const Clinker = preload("res://story_clinker.gd")
+const Harbour = preload("res://story_harbour.gd")
+const Quarter = preload("res://story_quarter.gd")
 const Again = preload("res://story_again.gd")
 const Round = preload("res://story_round.gd")
 const Den = preload("res://story_den.gd")
@@ -99,7 +102,7 @@ static func world_ending(w: String, s: Dictionary) -> Dictionary:
 		var e: Dictionary = Tessera.ending(w, s)
 		# The big worlds and then the small ones, just before the last two cards.
 		var cards: Array = e["cards"]
-		for bit in Kept.cards(s) + Supper.echo(s) + Again.echo(s):
+		for bit in Kept.cards(s) + Supper.echo(s) + Again.echo(s) + Quarter.echo(s):
 			cards.insert(cards.size() - 2, bit)
 		return e
 	if w in Went.PLACES:
@@ -110,6 +113,8 @@ static func world_ending(w: String, s: Dictionary) -> Dictionary:
 		return Weekend.ending(w, s)
 	if w in Clinker.PLACES:
 		return Clinker.ending(w, s)
+	if w in Harbour.PLACES:
+		return Harbour.ending(w, s)
 	return Sedge.ending(s)
 
 const INTRO := [
@@ -127,6 +132,8 @@ static func fmt(t: String, s: Dictionary) -> String:
 		return t
 	if t.find("{line}") >= 0:
 		t = t.replace("{line}", "'" + str(Wren.LINES.get(str(s.get("sup_line", "")), "")) + "'")
+	if t.find("{hb_who}") >= 0:
+		t = t.replace("{hb_who}", str(Again.Friday.WHO.get(str(s.get("hb_who", "goose")), ["", "a goose"])[1]))
 	if t == "{star_big}":
 		return Kept.star_big(s)
 	if t == "{star_small}":
@@ -177,9 +184,9 @@ static func hint(s: Dictionary) -> String:
 	if str(s.get("loc", "")) == "sedge":
 		return Sedge.hint(s)
 	if str(s.get("loc", "")) == "oum":
-		return Oum.hint(s)
+		return Oum.hint(s) + (" And Dab's down by the landing, in rather a lot of hats, hoping to be asked." if s.get("u_greeted", false) and not s.has("mg_hats") and (s.get("u_dab_shore", false) or not s.get("u_rested", false)) else "")
 	if str(s.get("loc", "")) == "kiln":
-		return Kiln.hint(s)
+		return Kiln.hint(s) + (" And the child at the school has chalk up to both elbows, and would like somebody to ask why." if s.get("k_met_pell", false) and not s.has("mg_floor") and not s.has("kiln") else "")
 	if str(s.get("loc", "")) == "halcyon":
 		return Halcyon.hint(s)
 	if str(s.get("loc", "")) == "gala":
@@ -202,6 +209,8 @@ static func hint(s: Dictionary) -> String:
 		return Weekend.hint(s)
 	if str(s.get("loc", "")) in Clinker.PLACES:
 		return Clinker.hint(s)
+	if str(s.get("loc", "")) in Harbour.PLACES:
+		return Harbour.hint(s)
 	if str(s.get("loc", "")).begins_with("r_"):
 		return After.hint(s)
 	if s.get("sim", false):
@@ -689,7 +698,7 @@ static func nodes() -> Dictionary:
 	n["e_hall_pim"] = { "who": "pim", "t": "I KNEW it. I didn't know it. But I'm saying I knew it for the rest of my life.", "to": "" }
 
 
-	n["e_quill_ship"] = { "branch": [["loc==sedge", "qs_sedge"], ["loc==oum", "u_qs"], ["loc==kiln", "k_qs"], ["loc==halcyon", "h_qs"], ["loc==gala", "g_qs"], ["loc==verdance", "vd_qs"], ["loc==tycho", "ty_qs"], ["loc==quiet", "qm_qs"], ["loc==brink", "bk_qs"], ["loc==ember", "em_qs"], ["loc==concord", "cs_qs"], ["loc==exchange", "mx_qs"], ["loc==mags", "mr_qs"], ["loc==earth", "ea_qs"], ["loc==tessera", "tz_qs"], ["loc==went", "wn_qs"], ["loc==reach", "rc_qs"], ["loc==weekend", "wd_qs"], ["loc==clinker", "ck_qs"], ["loc==r_sedge", "rv_qs"], ["loc==r_oum", "rv_qs"], ["loc==r_kiln", "rv_qs"], ["loc==r_halcyon", "rv_qs"], ["loc==r_gala", "rv_qs"], ["loc==r_verdance", "rv_qs"], ["loc==r_weekend", "rv_qs"], ["loc==r_clinker", "rv_qs"], ["loc==r_went", "rv_qs"], ["loc==r_reach", "rv_qs"], ["loc==r_tycho", "rv_qs"], ["loc==r_brink", "rv_qs"], ["loc==r_ember", "rv_qs"], ["loc==r_quiet", "rv_qs"], ["loc==r_mags", "rv_qs"], ["loc==r_exchange", "rv_qs"], ["loc==r_concord", "rv_qs"], ["!on_ship", "qs_1"], ["", "qs_hub"]] }
+	n["e_quill_ship"] = { "branch": [["loc==sedge", "qs_sedge"], ["loc==oum", "u_qs"], ["loc==kiln", "k_qs"], ["loc==halcyon", "h_qs"], ["loc==gala", "g_qs"], ["loc==verdance", "vd_qs"], ["loc==tycho", "ty_qs"], ["loc==quiet", "qm_qs"], ["loc==brink", "bk_qs"], ["loc==ember", "em_qs"], ["loc==concord", "cs_qs"], ["loc==exchange", "mx_qs"], ["loc==mags", "mr_qs"], ["loc==earth", "ea_qs"], ["loc==tessera", "tz_qs"], ["loc==went", "wn_qs"], ["loc==reach", "rc_qs"], ["loc==weekend", "wd_qs"], ["loc==clinker", "ck_qs"], ["loc==harbour", "hb_qs"], ["loc==r_sedge", "rv_qs"], ["loc==r_oum", "rv_qs"], ["loc==r_kiln", "rv_qs"], ["loc==r_halcyon", "rv_qs"], ["loc==r_gala", "rv_qs"], ["loc==r_verdance", "rv_qs"], ["loc==r_weekend", "rv_qs"], ["loc==r_clinker", "rv_qs"], ["loc==r_harbour", "rv_qs"], ["loc==r_went", "rv_qs"], ["loc==r_reach", "rv_qs"], ["loc==r_tycho", "rv_qs"], ["loc==r_brink", "rv_qs"], ["loc==r_ember", "rv_qs"], ["loc==r_quiet", "rv_qs"], ["loc==r_mags", "rv_qs"], ["loc==r_exchange", "rv_qs"], ["loc==r_concord", "rv_qs"], ["!on_ship", "qs_1"], ["", "qs_hub"]] }
 	n["qs_1"] = { "who": "quill", "set": ["on_ship", "md:wren", "m:launch"], "t": [
 		"Welcome aboard. Bunk to port. Laboratory to starboard. Cargo and the cradle aft. Helm forward, under the screens.",
 		"The cradle is for the fragment. Every ambassador puts it there on the first day and then stares at it. I'd get the staring over with.",
@@ -719,7 +728,7 @@ static func nodes() -> Dictionary:
 	n["e_cargo"] = { "who": "sys", "t": "Crates of seed stock, medical stores, tools. And one crate marked 'GIFTS (ASK FIRST)'. ASK FIRST is underlined twice.", "to": "" }
 	n["e_alcove"] = { "who": "sys", "t": "Quill's charging alcove. Scratched into the panel beside it, very small, are four names. There's room underneath for a fifth.", "to": "" }
 	n["e_shiplog"] = { "who": "sys", "t": "The Wren's log, eighty years of it. The last entry before yours: 'Handing her back. She pulls slightly to starboard when she's happy. Don't correct it.'", "to": "" }
-	n["e_comms"] = { "branch": [["loc==sedge", "comms_sedge"], ["loc==oum", "u_comms"], ["loc==kiln", "k_comms"], ["loc==halcyon", "h_comms"], ["loc==gala", "g_comms"], ["loc==verdance", "vd_comms"], ["loc==tycho", "ty_comms"], ["loc==quiet", "qm_comms"], ["loc==brink", "bk_comms"], ["loc==ember", "em_comms"], ["loc==concord", "cs_comms"], ["loc==exchange", "mx_comms"], ["loc==mags", "mr_comms"], ["loc==earth", "ea_comms"], ["loc==tessera", "tz_comms"], ["loc==went", "wn_comms"], ["loc==reach", "rc_comms"], ["loc==weekend", "wd_comms"], ["loc==clinker", "ck_comms"], ["loc==r_sedge", "rv_comms"], ["loc==r_oum", "rv_comms"], ["loc==r_kiln", "rv_comms"], ["loc==r_halcyon", "rv_comms"], ["loc==r_gala", "rv_comms"], ["loc==r_verdance", "rv_comms"], ["loc==r_weekend", "rv_comms"], ["loc==r_clinker", "rv_comms"], ["loc==r_went", "rv_comms"], ["loc==r_reach", "rv_comms"], ["loc==r_tycho", "rv_comms"], ["loc==r_brink", "rv_comms"], ["loc==r_ember", "rv_comms"], ["loc==r_quiet", "rv_comms"], ["loc==r_mags", "rv_comms"], ["loc==r_exchange", "rv_comms"], ["loc==r_concord", "rv_comms"], ["", "comms_home"]] }
+	n["e_comms"] = { "branch": [["loc==sedge", "comms_sedge"], ["loc==oum", "u_comms"], ["loc==kiln", "k_comms"], ["loc==halcyon", "h_comms"], ["loc==gala", "g_comms"], ["loc==verdance", "vd_comms"], ["loc==tycho", "ty_comms"], ["loc==quiet", "qm_comms"], ["loc==brink", "bk_comms"], ["loc==ember", "em_comms"], ["loc==concord", "cs_comms"], ["loc==exchange", "mx_comms"], ["loc==mags", "mr_comms"], ["loc==earth", "ea_comms"], ["loc==tessera", "tz_comms"], ["loc==went", "wn_comms"], ["loc==reach", "rc_comms"], ["loc==weekend", "wd_comms"], ["loc==clinker", "ck_comms"], ["loc==harbour", "hb_comms"], ["loc==r_sedge", "rv_comms"], ["loc==r_oum", "rv_comms"], ["loc==r_kiln", "rv_comms"], ["loc==r_halcyon", "rv_comms"], ["loc==r_gala", "rv_comms"], ["loc==r_verdance", "rv_comms"], ["loc==r_weekend", "rv_comms"], ["loc==r_clinker", "rv_comms"], ["loc==r_harbour", "rv_comms"], ["loc==r_went", "rv_comms"], ["loc==r_reach", "rv_comms"], ["loc==r_tycho", "rv_comms"], ["loc==r_brink", "rv_comms"], ["loc==r_ember", "rv_comms"], ["loc==r_quiet", "rv_comms"], ["loc==r_mags", "rv_comms"], ["loc==r_exchange", "rv_comms"], ["loc==r_concord", "rv_comms"], ["", "comms_home"]] }
 	n["comms_home"] = { "who": "sys", "t": "The long-range set. Transit time to Earth from here: nothing. From anywhere you're going: nineteen days. There are three messages waiting. Kiran: a route map with one dot circled. Noor: one word in a script you can't read. And Pim: 'TESTING. Is this on? Write back. No hurry. Ha.'", "to": "" }
 	n["cradle_gone"] = { "who": "sys", "t": "The cradle aft, empty. You still glance at it every time you pass.", "to": "" }
 	n["e_cradle"] = { "branch": [["frag_gone", "cradle_gone"], ["relic_set", "cradle_done"], ["has_relic", "cradle_1"], ["", "cradle_empty"]] }
@@ -732,7 +741,7 @@ static func nodes() -> Dictionary:
 		"The carved line on its surface is a short arc: one small piece of a spiral, cut off at both ends, plainly meant to continue."], "to": "cradle_3" }
 	n["cradle_3"] = { "who": "quill", "t": "They all do that. Nobody knows why. I've stopped finding it unsettling, which is itself a little unsettling.", "to": "" }
 	n["cradle_done"] = { "who": "sys", "t": "The fragment glows in its cradle, patient as a pilot light.", "to": "" }
-	n["e_starmap"] = { "branch": [["loc==space", "starmap_fly"], ["loc==sedge", "starmap_here"], ["loc==oum", "u_starmap"], ["loc==kiln", "k_starmap"], ["loc==halcyon", "h_starmap"], ["loc==gala", "g_starmap"], ["loc==verdance", "vd_starmap"], ["loc==tycho", "ty_starmap"], ["loc==quiet", "qm_starmap"], ["loc==brink", "bk_starmap"], ["loc==ember", "em_starmap"], ["loc==concord", "cs_starmap"], ["loc==exchange", "mx_starmap"], ["loc==mags", "mr_starmap"], ["loc==earth", "ea_starmap"], ["loc==tessera", "tz_starmap"], ["loc==went", "wn_starmap"], ["loc==reach", "rc_starmap"], ["loc==weekend", "wd_starmap"], ["loc==clinker", "ck_starmap"], ["loc==r_sedge", "rv_starmap"], ["loc==r_oum", "rv_starmap"], ["loc==r_kiln", "rv_starmap"], ["loc==r_halcyon", "rv_starmap"], ["loc==r_gala", "rv_starmap"], ["loc==r_verdance", "rv_starmap"], ["loc==r_weekend", "rv_starmap"], ["loc==r_clinker", "rv_starmap"], ["loc==r_went", "rv_starmap"], ["loc==r_reach", "rv_starmap"], ["loc==r_tycho", "rv_starmap"], ["loc==r_brink", "rv_starmap"], ["loc==r_ember", "rv_starmap"], ["loc==r_quiet", "rv_starmap"], ["loc==r_mags", "rv_starmap"], ["loc==r_exchange", "rv_starmap"], ["loc==r_concord", "rv_starmap"], ["", "starmap_look"]] }
+	n["e_starmap"] = { "branch": [["loc==space", "starmap_fly"], ["loc==sedge", "starmap_here"], ["loc==oum", "u_starmap"], ["loc==kiln", "k_starmap"], ["loc==halcyon", "h_starmap"], ["loc==gala", "g_starmap"], ["loc==verdance", "vd_starmap"], ["loc==tycho", "ty_starmap"], ["loc==quiet", "qm_starmap"], ["loc==brink", "bk_starmap"], ["loc==ember", "em_starmap"], ["loc==concord", "cs_starmap"], ["loc==exchange", "mx_starmap"], ["loc==mags", "mr_starmap"], ["loc==earth", "ea_starmap"], ["loc==tessera", "tz_starmap"], ["loc==went", "wn_starmap"], ["loc==reach", "rc_starmap"], ["loc==weekend", "wd_starmap"], ["loc==clinker", "ck_starmap"], ["loc==harbour", "hb_starmap"], ["loc==r_sedge", "rv_starmap"], ["loc==r_oum", "rv_starmap"], ["loc==r_kiln", "rv_starmap"], ["loc==r_halcyon", "rv_starmap"], ["loc==r_gala", "rv_starmap"], ["loc==r_verdance", "rv_starmap"], ["loc==r_weekend", "rv_starmap"], ["loc==r_clinker", "rv_starmap"], ["loc==r_harbour", "rv_starmap"], ["loc==r_went", "rv_starmap"], ["loc==r_reach", "rv_starmap"], ["loc==r_tycho", "rv_starmap"], ["loc==r_brink", "rv_starmap"], ["loc==r_ember", "rv_starmap"], ["loc==r_quiet", "rv_starmap"], ["loc==r_mags", "rv_starmap"], ["loc==r_exchange", "rv_starmap"], ["loc==r_concord", "rv_starmap"], ["", "starmap_look"]] }
 	n["starmap_look"] = { "who": "sys", "set": ["j:r_requests", "saw_map"], "t": [
 		"The star map wakes at your touch. Four lights are pulsing: four worlds that have asked the Coalition for an ambassador, and been told one is coming.",
 		"OUM: 'Our water is forgetting how to be water.'   SEDGE: 'Two cities share one river. Each has asked you to tell the other to stop.'",
@@ -740,11 +749,11 @@ static func nodes() -> Dictionary:
 		"And a fifth light, small and new, which has come on since your orders were written. GALA: 'We are told we may win if we are taller. Please send someone tall.'"], "to": "starmap_2" }
 	n["starmap_2"] = { "who": "quill", "t": "Five requests, one ambassador. They'll all still be there. Whichever you choose first, the others wait longer because of it. I don't say that to trouble you. It's simply the first decision.", "to": "" }
 	n["hatch_sealed"] = { "who": "sys", "t": "The hatch is sealed for flight.", "to": "" }
-	n["e_hatch"] = { "branch": [["loc==sedge", "hatch_sedge"], ["loc==oum", "u_hatch"], ["loc==kiln", "k_hatch"], ["loc==halcyon", "h_hatch"], ["loc==gala", "g_hatch"], ["loc==verdance", "vd_hatch"], ["loc==tycho", "ty_hatch"], ["loc==quiet", "qm_hatch"], ["loc==brink", "bk_hatch"], ["loc==ember", "em_hatch"], ["loc==concord", "cs_hatch"], ["loc==exchange", "mx_hatch"], ["loc==mags", "mr_hatch"], ["loc==earth", "ea_hatch"], ["loc==tessera", "tz_hatch"], ["loc==went", "wn_hatch"], ["loc==reach", "rc_hatch"], ["loc==weekend", "wd_hatch"], ["loc==clinker", "ck_hatch"], ["loc==r_sedge", "rv_hatch_sedge"], ["loc==r_oum", "rv_hatch_oum"], ["loc==r_kiln", "rv_hatch_kiln"], ["loc==r_halcyon", "rv_hatch_halcyon"], ["loc==r_gala", "rv_hatch_gala"], ["loc==r_verdance", "rv_hatch_verdance"], ["loc==r_weekend", "rv_hatch_weekend"], ["loc==r_clinker", "rv_hatch_clinker"], ["loc==r_went", "rv_hatch_went"], ["loc==r_reach", "rv_hatch_reach"], ["loc==r_tycho", "rv_hatch_tycho"], ["loc==r_brink", "rv_hatch_brink"], ["loc==r_ember", "rv_hatch_ember"], ["loc==r_quiet", "rv_hatch_quiet"], ["loc==r_mags", "rv_hatch_mags"], ["loc==r_exchange", "rv_hatch_exchange"], ["loc==r_concord", "rv_hatch_concord"], ["launched", "hatch_sealed"], ["", "hatch_ask"]] }
+	n["e_hatch"] = { "branch": [["loc==sedge", "hatch_sedge"], ["loc==oum", "u_hatch"], ["loc==kiln", "k_hatch"], ["loc==halcyon", "h_hatch"], ["loc==gala", "g_hatch"], ["loc==verdance", "vd_hatch"], ["loc==tycho", "ty_hatch"], ["loc==quiet", "qm_hatch"], ["loc==brink", "bk_hatch"], ["loc==ember", "em_hatch"], ["loc==concord", "cs_hatch"], ["loc==exchange", "mx_hatch"], ["loc==mags", "mr_hatch"], ["loc==earth", "ea_hatch"], ["loc==tessera", "tz_hatch"], ["loc==went", "wn_hatch"], ["loc==reach", "rc_hatch"], ["loc==weekend", "wd_hatch"], ["loc==clinker", "ck_hatch"], ["loc==harbour", "hb_hatch"], ["loc==r_sedge", "rv_hatch_sedge"], ["loc==r_oum", "rv_hatch_oum"], ["loc==r_kiln", "rv_hatch_kiln"], ["loc==r_halcyon", "rv_hatch_halcyon"], ["loc==r_gala", "rv_hatch_gala"], ["loc==r_verdance", "rv_hatch_verdance"], ["loc==r_weekend", "rv_hatch_weekend"], ["loc==r_clinker", "rv_hatch_clinker"], ["loc==r_harbour", "rv_hatch_harbour"], ["loc==r_went", "rv_hatch_went"], ["loc==r_reach", "rv_hatch_reach"], ["loc==r_tycho", "rv_hatch_tycho"], ["loc==r_brink", "rv_hatch_brink"], ["loc==r_ember", "rv_hatch_ember"], ["loc==r_quiet", "rv_hatch_quiet"], ["loc==r_mags", "rv_hatch_mags"], ["loc==r_exchange", "rv_hatch_exchange"], ["loc==r_concord", "rv_hatch_concord"], ["launched", "hatch_sealed"], ["", "hatch_ask"]] }
 	n["hatch_ask"] = { "who": "sys", "t": "The boarding hatch. The landing field is just below.", "ch": [
 		{ "t": "Step outside.", "to": "!warp:campus,53,57.3,d" },
 		{ "t": "Stay aboard.", "to": "" }] }
-	n["e_helm"] = { "branch": [["loc==sedge", "helm_sedge"], ["loc==oum", "u_helm"], ["loc==kiln", "k_helm"], ["loc==halcyon", "h_helm"], ["loc==gala", "g_helm"], ["loc==verdance", "vd_helm"], ["loc==tycho", "ty_helm"], ["loc==quiet", "qm_helm"], ["loc==brink", "bk_helm"], ["loc==ember", "em_helm"], ["loc==concord", "cs_helm"], ["loc==exchange", "mx_helm"], ["loc==mags", "mr_helm"], ["loc==earth", "ea_helm"], ["loc==tessera", "tz_helm"], ["loc==went", "wn_helm"], ["loc==reach", "rc_helm"], ["loc==weekend", "wd_helm"], ["loc==clinker", "ck_helm"], ["loc==r_sedge", "rv_helm"], ["loc==r_oum", "rv_helm"], ["loc==r_kiln", "rv_helm"], ["loc==r_halcyon", "rv_helm"], ["loc==r_gala", "rv_helm"], ["loc==r_verdance", "rv_helm"], ["loc==r_weekend", "rv_helm"], ["loc==r_clinker", "rv_helm"], ["loc==r_went", "rv_helm"], ["loc==r_reach", "rv_helm"], ["loc==r_tycho", "rv_helm"], ["loc==r_brink", "rv_helm"], ["loc==r_ember", "rv_helm"], ["loc==r_quiet", "rv_helm"], ["loc==r_mags", "rv_helm"], ["loc==r_exchange", "rv_helm"], ["loc==r_concord", "rv_helm"], ["launched", "helm_flying"], ["!on_ship", "helm_early"], ["!pack_seen", "helm_pk"], ["", "helm_1"]] }
+	n["e_helm"] = { "branch": [["loc==sedge", "helm_sedge"], ["loc==oum", "u_helm"], ["loc==kiln", "k_helm"], ["loc==halcyon", "h_helm"], ["loc==gala", "g_helm"], ["loc==verdance", "vd_helm"], ["loc==tycho", "ty_helm"], ["loc==quiet", "qm_helm"], ["loc==brink", "bk_helm"], ["loc==ember", "em_helm"], ["loc==concord", "cs_helm"], ["loc==exchange", "mx_helm"], ["loc==mags", "mr_helm"], ["loc==earth", "ea_helm"], ["loc==tessera", "tz_helm"], ["loc==went", "wn_helm"], ["loc==reach", "rc_helm"], ["loc==weekend", "wd_helm"], ["loc==clinker", "ck_helm"], ["loc==harbour", "hb_helm"], ["loc==r_sedge", "rv_helm"], ["loc==r_oum", "rv_helm"], ["loc==r_kiln", "rv_helm"], ["loc==r_halcyon", "rv_helm"], ["loc==r_gala", "rv_helm"], ["loc==r_verdance", "rv_helm"], ["loc==r_weekend", "rv_helm"], ["loc==r_clinker", "rv_helm"], ["loc==r_harbour", "rv_helm"], ["loc==r_went", "rv_helm"], ["loc==r_reach", "rv_helm"], ["loc==r_tycho", "rv_helm"], ["loc==r_brink", "rv_helm"], ["loc==r_ember", "rv_helm"], ["loc==r_quiet", "rv_helm"], ["loc==r_mags", "rv_helm"], ["loc==r_exchange", "rv_helm"], ["loc==r_concord", "rv_helm"], ["launched", "helm_flying"], ["!on_ship", "helm_early"], ["!pack_seen", "helm_pk"], ["", "helm_1"]] }
 	n["helm_pk"] = { "who": "quill", "set": ["pack_seen"], "t": "One small matter, Ambassador, before we go. There's luggage. It's all over the floor of your cabin. I've counted nine things, and every one of them's a present, and there's only the one locker.", "ch": [
 		{ "t": "Let's get it packed.", "to": "!mini:pack>helm_pk_a" },
 		{ "t": "We can climb over it.", "to": "helm_pk_no" }] }
@@ -774,10 +783,12 @@ static func nodes() -> Dictionary:
 	n.merge(Reach.nodes())
 	n.merge(Weekend.nodes())
 	n.merge(Clinker.nodes())
+	n.merge(Harbour.nodes())
 	n.merge(Again.nodes())
 	n.merge(Round.nodes())
 	n.merge(Den.nodes())
 	n.merge(Supper.nodes())
+	n.merge(Quarter.nodes())
 	for qid in n.keys():
 		if (str(qid).ends_with("_qs") or qid == "qs_sedge" or qid == "qs_hub") and n[qid].has("ch"):
 			var qch: Array = n[qid]["ch"]
@@ -788,6 +799,7 @@ static func nodes() -> Dictionary:
 	n.merge(Wren.nodes(), true)
 	Again.weave(n)
 	Supper.weave(n)
+	Quarter.weave(n)
 	Round.weave(n)
 	Den.weave(n)
 	var hub: Array = n["qs_hub"]["ch"]

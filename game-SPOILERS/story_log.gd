@@ -133,7 +133,7 @@ const ENTRIES := [
 		["cs_seed", "The Ambassador showed Anouk how to press down the soil round a seed: one finger, and then the next. It's how the old one showed the small one, in the third ring. So that's four of them who do it like that. I'm watching to see how far it gets."]]],
 	["mx_jar", "The Exchange", "exchange_done", "Exact change", [
 		["mx_il_jar", "We asked about a visitor with a jar, and the First Desk had to lie down. It has got up again since. There's a form now, for people who don't owe anybody anything. It's blank. They're very proud of it."]]],
-	["mr_asked", "Mags's Reach", "mags_done", "Why not ask?", [
+	["mr_asked", "Mags' Rest", "mags_done", "Why not ask?", [
 		["mags==legit", "Mags had asked eleven times, in writing, and she'd kept the letters. The Ambassador put a name to the twelfth. I've been sending in forms for eighty years. I hadn't known that you could simply mean one."],
 		["mr_asked", "The Ambassador asked a smuggler why she didn't just ask for things. She sent us to look in a toolbox. I've thought of that toolbox a good deal. Ours is very full. I've begun leaving it open."]]],
 
@@ -164,6 +164,12 @@ const ENTRIES := [
 		["ck_pet==yes", "They took the Ambassador for my pet, and the Ambassador did a trick. I should have put a stop to it at once. I put a stop to it in four seconds. I have been back over those four seconds many times. I regret none of them."],
 		["ck_pet==no", "They took the Ambassador for my pet, and were told otherwise, and were very nice about it. A parcel has come. It's a bowl. It says 'PUDDLE' on it. I've put it away until I can think of how to bring it up."],
 		["ck_pet==quill", "They took me for the ambassador. The Ambassador looked at me, and said, 'You take this one.' It was a very short job. I'd like it put down somewhere that I had it, and so I have put it down."]]],
+	["hb_red", "Harbour Street", "harbour_done & hb_red", "What red is", [
+		["hb_red==warm", "The Doctor had wondered for a lifetime what red was. 'It's warm,' said the Ambassador. I've looked into it, and it's quite wrong, and I shouldn't dream of correcting it. He goes home to that door every night with his hand out."],
+		["hb_red==loud", "The Doctor had wondered for a lifetime what red was. 'It's loud,' said the Ambassador. I've checked that against every red thing we've got aboard. I have to say that I can hear it now."],
+		["hb_red==owned", "The Doctor had wondered for a lifetime what red was, and the Ambassador said, 'I don't know how to say it.' It's the only time that I've seen anybody thanked for that. I've read back over the four ambassadors before this one. Not one of them ever said it at all."]]],
+	["hb_gate", "Harbour Street", "harbour_done & hb_q_does", "A small part", [
+		["hb_q_does", "I was asked to be a gate. I'd been one before, but that was only in the galley. The Ambassador said that they'd be honoured. I was on for four seconds. I've had it put on the ship's papers, under 'Experience'."]]],
 	["ck_same", "Clinker", "clinker_done", "A cousin", [
 		["ck_same", "We're listed on Clinker as relations. They've asked for a likeness, for the wall. I sent a photograph of the sea."]]],
 

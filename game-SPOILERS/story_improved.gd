@@ -25,6 +25,8 @@ const GAMES := {
 	"dive": ["The descent, on the turn of the tide", 12, "There's a current. It goes one way for a while, and then it thinks better of it.\n\n{steer}: suit jets. Hold {brake}: brake.\n{A} at a recorder: see to it.\n\nWait for it to go your way. It's a great deal cheaper."],
 	"cook": ["The Great Pot, for somebody with a train", 4, "Six steps, and Odo's train goes in two minutes. Everything's quicker. The pot's quicker. Nobody knows how he's done that to the pot.\n\nIt only takes {A} and {steer}."],
 	"catch": ["Hold the basket, it's Pinch's birthday", 70, "She's invited her family. All of it.\n\n{steer} left and right: run.\n\nCatch the fish. Let anything with claws go by: a crab in the basket lets some of the fish out again."],
+	"board": ["Shuffleboard, with the pies out", 90, "Lunch has put three pies on the board to cool.\n\n{steer} up and down: move along.\nHold {A}, and let go: slide it.\n\nIt's still thirty that you want. Try not to surprise a pie."],
+	"cues": ["The noises, after a tidy", 16, "Crackle has been told to keep the table tidy. Crackle tidies it after every line.\n\n{steer}: make the noise on that side, as they reach the ring.\n\nIt's the same script. Nothing's where you left it."],
 	"floor": ["The floor is lava, against Pell", 1, "Pell wants the chalk too. First to eight.\n\n{steer}: hop.\n\nShe's quick, and she has never once been burnt. Get between her and the corners."],
 }
 
@@ -58,6 +60,8 @@ const FIRST := {
 	"dive": ["quillon", "You waited for the TIDE! Everybody fights it! I fought it for eleven years! It isn't even cross with you, it's only going HOME!"],
 	"cook": ["odo", "In TWO MINUTES? I caught the train. I'm ON the train. I have wept on a stranger. She's asked for the recipe."],
 	"catch": ["ilu", "All of Pinch's family, and you never dropped a fish! Well. You dropped some fish. She says thank you for having them. She says that her uncle's still in your boot."],
+	"board": ["lunch", "You went BETWEEN them! They never felt a thing! I've told the custard one all about it, and it's gone all WOBBLY!"],
+	"cues": ["crackle", "You did it with everything in the WRONG PLACE? That's what it's like for me every DAY! They keep on TIDYING!"],
 	"floor": ["pell", "You BEAT me? Nobody beats me! ...That's all right. I let you. I didn't let you. Can we go again? I'll let you this time."],
 }
 
@@ -111,7 +115,7 @@ static func won(k: String, result: int, points: int) -> bool:
 
 # Out of the hat, nobody has to break a record: a decent go at it will do.
 static func fair(k: String, record: int) -> int:
-	return { "tumble": 1, "hats": 4, "floor": 8, "cook": 4, "hum": 2, "skiff": 40, "shoals": 35, "walk": 20, "dive": 20, "pack": 150, "radio": 90, "darts": 100 }.get(k, int(record * 0.75))
+	return { "tumble": 1, "hats": 4, "floor": 8, "cues": 14, "board": 80, "cook": 4, "hum": 2, "skiff": 40, "shoals": 35, "walk": 20, "dive": 20, "pack": 150, "radio": 90, "darts": 100 }.get(k, int(record * 0.75))
 
 # Where an improved game goes when it's over.
 static func after(s: Dictionary, k: String, good: bool) -> String:
@@ -122,7 +126,7 @@ static func after(s: Dictionary, k: String, good: bool) -> String:
 
 static func slate(s: Dictionary, page: int) -> String:
 	var out: Array[String] = ["WITH IMPROVEMENTS"]
-	for k in GAMES.keys().slice(page * 8, page * 8 + 8):
+	for k in GAMES.keys().slice(page * 9, page * 9 + 9):
 		if s.get("pl_" + k, false):
 			out.append("%s: %s." % [GAMES[k][0], str(s.get("name", "Ev")).to_upper() if s.get("tw_" + k, false) else "NOBODY YET"])
 	if out.size() == 1:
@@ -168,7 +172,7 @@ static func nodes(slates: Dictionary) -> Dictionary:
 	var which := []
 	for w in slates:
 		var ks: Array = slates[w][1].filter(func(k): return GAMES.has(k))
-		which.append({ "t": { "table": "One for the table.", "band": "One with the band.", "out": "One out of doors." }[w], "if": " | ".join(ks.map(func(k): return "pl_" + k)), "to": "den_impr_" + w })
+		which.append({ "t": { "table": "One for the table.", "band": "One in company.", "out": "One out of doors." }[w], "if": " | ".join(ks.map(func(k): return "pl_" + k)), "to": "den_impr_" + w })
 		var ch := []
 		for k in ks:
 			ch.append({ "t": GAMES[k][0] + ".", "if": "pl_" + k, "to": "!mini:%s+>den" % k })

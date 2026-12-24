@@ -96,15 +96,38 @@ static func nodes() -> Dictionary:
 		{ "t": "Ask Quill what it was wanted for.", "if": "!ck_meant", "set": ["ck_meant"], "to": "ck_oj_for" },
 		{ "t": "Nobody planned me either, you know.", "if": "!ck_oj_me", "set": ["ck_oj_me", "ck_same"], "to": "ck_oj_me" },
 		{ "t": "What do you do for fun?", "if": "!ck_oj_fun", "set": ["ck_oj_fun"], "to": "ck_oj_fun" },
+		{ "t": "Let's roll something into the lightning.", "if": "ck_oj_fun & !ck_ro_quill", "to": "ck_ro" },
 		{ "t": "Save some for later.", "to": "ck_oj_bye" }] }
 	n["ck_oj_for"] = { "who": "quill", "t": "For surveying. Hills, mostly. I was extremely good at it. And then the hills were done, and I was still here. No one had drawn that part. Everything since has been... I suppose that I happened, too. Only rather late.", "to": "ck_oj_for2" }
 	n["ck_oj_for2"] = { "who": "onlyjust", "t": "So you got BOTH. That's not fair. ...Is it nice, being for something?", "to": "ck_oj_for3" }
 	n["ck_oj_for3"] = { "who": "quill", "t": "It's nice to be told. And it's very hard to stop. I should think that there's something to be said for waking up, and saying 'Oh', and nobody handing you a list.", "to": "ck_oj_hub" }
+	# Rolling things into the lightning. You're not supposed to.
+	n["ck_ro"] = { "branch": [["ck_ro_n>=3", "ck_ro_4"], ["ck_ro_n>=1", "ck_ro_m"], ["", "ck_ro_1"]] }
+	n["ck_ro_1"] = { "who": "onlyjust", "t": "REALLY? You've got to be quiet. There's a crack at the back that looks out on the plain, and it slopes. It's not the Field, I'm not allowed near the Field. This is just outdoors. What have you got?", "to": "ck_ro_pick" }
+	n["ck_ro_m"] = { "who": "onlyjust", "t": "AGAIN! What else have you got?", "to": "ck_ro_pick" }
+	n["ck_ro_pick"] = { "who": "sys", "t": "You turn out your pockets. Outside, the storm is walking up and down, like somebody waiting for a bus.", "ch": [
+		{ "t": "A button.", "if": "!ck_ro_button", "set": ["ck_ro_button", "ck_ro_n+1"], "to": "ck_ro_b1" },
+		{ "t": "A teaspoon.", "if": "!ck_ro_spoon", "set": ["ck_ro_spoon", "ck_ro_n+1"], "to": "ck_ro_s1" },
+		{ "t": "A boiled sweet.", "if": "!ck_ro_sweet", "set": ["ck_ro_sweet", "ck_ro_n+1"], "to": "ck_ro_w1" },
+		{ "t": "That's all I've got.", "to": "ck_oj_hub" }] }
+	n["ck_ro_b1"] = { "who": "sys", "t": "It trundles off down the slope, falls over, thinks about it, and is struck. When the smoke has gone it's still a button. It's standing on its edge, though, and it stays there.", "to": "ck_ro_b2" }
+	n["ck_ro_b2"] = { "who": "onlyjust", "t": "It's being BRAVE. Hello? ...Hello, button? ...No. It's just very well balanced.", "to": "ck_ro" }
+	n["ck_ro_s1"] = { "who": "sys", "t": "It's struck before it has stopped rolling. It leaps about a yard into the air, turns over twice, and comes down as a fork.", "to": "ck_ro_s2" }
+	n["ck_ro_s2"] = { "who": "quill", "t": "We're one short in the drawer now, Ambassador, and one over. I shall have to put it down as a promotion.", "to": "ck_ro" }
+	n["ck_ro_w1"] = { "who": "sys", "t": "There's a small pink flash, and a smell of raspberries drifts across a world that has never had a smell. All over the plain, very large people of iron and crystal stop what they're doing, and look up.", "to": "ck_ro_w2" }
+	n["ck_ro_w2"] = { "who": "onlyjust", "t": "What IS that? It's like a colour, but it's INSIDE. ...They all want to know who did it. I'm going to say it was you. I'm going to say you've got a LICENCE.", "to": "ck_ro" }
+	n["ck_ro_4"] = { "who": "onlyjust", "t": "You haven't got anything left! ...Has the Excellency got anything?", "to": "ck_ro_5" }
+	n["ck_ro_5"] = { "who": "quill", "set": ["ck_ro_quill"], "t": "I have a stone. It's a perfectly ordinary one; it came from a hill that I once surveyed. I've had it for sixty years. I've never known what I was keeping it for. ...Stand back, please.", "to": "ck_ro_6" }
+	n["ck_ro_6"] = { "who": "sys", "t": "Quill rolls it, underarm, with great style. The lightning misses. It misses again. It strikes to the left of the stone, and to the right, and in front, and then the storm moves off, and the stone is sitting there exactly as it was.", "to": "ck_ro_7" }
+	n["ck_ro_7"] = { "who": "onlyjust", "t": "It MISSED! That's the best one! That's what happens to nearly EVERYBODY! ...I'm going to call it Never Mind. Can I keep it? I'll look after it. I'll tell it about hills.", "to": "ck_oj_hub" }
+
 	n["ck_oj_me"] = { "who": "onlyjust", "t": "But you've got a mum. The Excellency said so. Didn't she draw you?", "ch": [
 		{ "t": "She wanted somebody. She didn't know it'd be me.", "to": "ck_oj_me2" },
 		{ "t": "No. She was just as surprised as anyone.", "to": "ck_oj_me2" }] }
 	n["ck_oj_me2"] = { "who": "onlyjust", "t": "So she got YOU by lightning, and then she kept you on purpose. ...You can do it in that ORDER?", "to": "ck_oj_hub" }
-	n["ck_oj_fun"] = { "who": "onlyjust", "t": "I roll things into the lightning. You're not supposed to. Last week I rolled a cup-shaped one in, and it came out a different cup-shape. Nobody was in it, though. I did check. I said 'Hello?' and everything.", "to": "ck_oj_hub" }
+	n["ck_oj_fun"] = { "who": "onlyjust", "t": "I roll things into the lightning. You're not supposed to. Last week I rolled a cup-shaped one in, and it came out a different cup-shape. Nobody was in it, though. I did check. I said 'Hello?' and everything.", "ch": [
+		{ "t": "Can we roll something in?", "to": "ck_ro" },
+		{ "t": "Very thorough.", "to": "ck_oj_hub" }] }
 	n["ck_oj_bye"] = { "who": "onlyjust", "t": "I'll put them in order. Eight hundred and ninety-six is my best one.", "to": "" }
 	n["eck_geode"] = { "who": "sys", "t": "The hollow is the inside of one huge crystal. Every face of it holds a small, slightly different you. Quill is looking at its own reflections, all of them exactly the same, and seems to be thinking about it.", "to": "" }
 	n["eck_beds"] = { "who": "sys", "t": "Hollows in the floor, each worn to the shape of someone. A blanket has been spread over the smallest. It's made of iron filings, and it has a pattern of ducks on it. Nobody here has ever seen a duck. When you ask, they say that it just came out like that.", "to": "" }

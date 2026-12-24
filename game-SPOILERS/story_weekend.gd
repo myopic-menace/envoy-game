@@ -65,7 +65,16 @@ static func nodes() -> Dictionary:
 	n["wd_lu_1"] = { "who": "lunch", "set": ["wd_lu", "rc_lun", "j:rc_p_crew"], "t": "You're HERE! Have a pasty. Have two. I've given the auditor eleven, and he's filed them. In a DRAWER. I can smell them. He says they're 'evidence of a pasty'.", "to": "" }
 	n["wd_lu_2"] = { "who": "lunch", "t": "If they take me back, will I have to charge again? You can tell me. ...Don't tell me. Have another pasty.", "to": "" }
 	n["ewd_band"] = { "who": "sys", "t": "Music on the stands: a waltz, a march, and something called 'Slow Air for Lift and Loader'. On the rail hangs a notice. 'BAND TONIGHT, 4 O'CLOCK.' Under it, in smaller letters: 'It is always 4 o'clock. Just turn up.'", "to": "" }
-	n["ewd_shuffle"] = { "who": "sys", "t": "The shuffleboard. There's a slate with the season's scores. Everyone on it has exactly the same number of points. It must have taken a great deal of arranging.", "to": "" }
+	n["ewd_shuffle"] = { "who": "sys", "t": "The shuffleboard. There's a slate with the season's scores. Everyone on it has exactly the same number of points. It must have taken a great deal of arranging.", "ch": [
+		{ "t": "Have a go.", "if": "!mg_board", "to": "wd_sh_1" },
+		{ "t": "Have another go.", "if": "mg_board", "to": "!mini:board>wd_sh_after" },
+		{ "t": "Leave it as it is.", "to": "" }] }
+	n["wd_sh_1"] = { "who": "gerald", "t": "Oh, DO, Ambassador! I can keep the score from the queue. I've a very good view of it from my place. So has everybody. Nobody's looking. Everybody's looking.", "to": "!mini:board>wd_sh_after" }
+	n["wd_sh_after"] = { "branch": [["mg_board>=100", "wd_sh_even"], ["", "wd_sh_out"]] }
+	n["wd_sh_even"] = { "who": "sys", "t": "All along the line, forty-one robots with labels on are trying to applaud without moving. It sounds like a very well-behaved cutlery drawer. Someone chalks you up. You've got thirty. So has everybody.", "to": "wd_sh_19" }
+	n["wd_sh_out"] = { "who": "sys", "t": "There's a short discussion, all the way down the line, out of the corners of their mouths. Then someone leans out and rubs a little off the slate, and puts a little on. You've got thirty. So has everybody.", "to": "wd_sh_19" }
+	n["wd_sh_19"] = { "branch": [["wd_sh_19", ""], ["wd_met_19 & !weekend_done", "wd_sh_19b"], ["", ""]] }
+	n["wd_sh_19b"] = { "who": "nineteen", "set": ["wd_sh_19"], "t": "I've been over those figures. They can't be right. Nobody's ahead. What's it FOR? ...I did the sums again. It isn't an error. They've been doing it on PURPOSE.", "to": "" }
 	n["ewd_bench"] = { "who": "sys", "t": "A little brass plate on the back of the bench. 'FOR ANYBODY. Go on.'", "to": "" }
 
 	# Nineteen, who still has a month to go.
