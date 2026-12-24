@@ -7,6 +7,7 @@ extends RefCounted
 const JOBS := {
 	"walk": ["bolts", "weld", "hold"],
 	"dive": ["weed", "wind", "hold"],
+	"plate": ["fit", "weld", "bolts"], # new plates, on somebody else's ship
 }
 const WORDS := {
 	"bolts": ["The bolts", "{steer}: turn whichever bolt is lit."],
@@ -14,6 +15,7 @@ const WORDS := {
 	"weld": ["The crack", "{steer}: run the torch along it, from end to end."],
 	"wind": ["The reel", "{steer}: wind it on, round and round. Gently."],
 	"hold": ["The pressure", "Hold {A}: more. Let go: less. Stay in the green."],
+	"fit": ["The plate", "{steer}: nudge it over the hole. Gently; it drifts."],
 	"tape": ["The level", "Hold {A}: up. Let go: down. Stay in the green."],
 }
 const WAYS := ["up", "right", "down", "left"]
@@ -36,6 +38,8 @@ var burnt := []
 var last_dir := 0.0
 var pace := 0.0
 var finished := false
+var piece := Vector2(-84, 38)
+var piecev := Vector2(14, -10)
 
 func _init(kind: String, which: int) -> void:
 	under = kind == "dive"
@@ -120,6 +124,21 @@ func update(g, d: float) -> bool:
 				if int(at * 5.0) != int((at - d) * 5.0):
 					g.main._sfx("tick", -18)
 			finished = amount >= 1.0
+		"fit":
+			piecev += stick * 46.0 * d
+			piecev = piecev.limit_length(70.0) * (1.0 - 0.25 * d)
+			piece += piecev * d
+			for k in 2: # the edges of what your arms can reach
+				var reach := 96.0 if k == 0 else 50.0
+				if absf(piece[k]) > reach:
+					piece[k] = clampf(piece[k], -reach, reach)
+					piecev[k] *= -0.4
+			if piece.length() < (11.0 if soft else 8.0):
+				piecev *= 1.0 - 2.4 * d # the lip of it catches
+				amount += d / 0.6
+			else:
+				amount = maxf(0.0, amount - d)
+			finished = amount >= 1.0
 		"hold":
 			drift += ((0.95 if Input.is_action_pressed("ok") and at > 0.35 else -0.75) - drift * 1.6) * d * 2.2
 			level += drift * d
@@ -184,6 +203,19 @@ func draw(g, c: CanvasItem) -> void:
 				var u := fposmod(at * 3.0 + k * 0.143, 1.0)
 				c.draw_line(p + Vector2.from_angle(k * 2.4 + floorf(at * 3.0)) * u * 22.0, p + Vector2.from_angle(k * 2.4 + floorf(at * 3.0)) * (u * 22.0 + 4.0), Color(1.0, 0.85, 0.5, 1.0 - u), 1.5, true)
 			c.draw_line(p + Vector2(8, 8), p + Vector2(34, 40), Color("5a5f78"), 7.0, true)
+		"fit":
+			var hole := Rect2(MID.x - 37, MID.y - 27, 74, 54)
+			main._box(c, hole, Color("161a2c"), 5)
+			for q in 4:
+				c.draw_circle(hole.position + Vector2(8 + (q % 2) * 58, 8 + (q / 2) * 38), 2.0, Color("d8b877"), true, -1.0, true)
+			var r := Rect2(MID + piece - Vector2(35, 25), Vector2(70, 50))
+			main._box(c, Rect2(r.position + Vector2(4, 6), r.size), Color(0, 0, 0, 0.28), 5)
+			main._box(c, r, Color("a9b4c8"), 5)
+			main._box(c, r.grow(-4), Color("c4cedd"), 4)
+			for q in 4:
+				c.draw_circle(r.position + Vector2(7 + (q % 2) * 56, 7 + (q / 2) * 36), 2.6, Color("5a5f78"), true, -1.0, true)
+			c.draw_rect(hole, Color("86dccb") if amount > 0.0 else Color("ffd27a"), false, 2.0)
+			_done(c, 66.0)
 		"wind":
 			for k in [-1.0, 1.0]:
 				var p := MID + Vector2(k * 62.0, -6)
@@ -206,6 +238,6 @@ func draw(g, c: CanvasItem) -> void:
 			c.draw_rect(Rect2(r.position.x + level * r.size.x - 2.0, r.position.y - 6, 4, r.size.y + 12), Color("fff3dc"))
 			_done(c)
 
-func _done(c: CanvasItem) -> void:
-	c.draw_rect(Rect2(MID.x - 104, MID.y + 50, 208, 7), Color(0, 0, 0, 0.35))
-	c.draw_rect(Rect2(MID.x - 104, MID.y + 50, 208.0 * clampf(amount, 0.0, 1.0), 7), Color("ffd27a"))
+func _done(c: CanvasItem, low := 50.0) -> void:
+	c.draw_rect(Rect2(MID.x - 104, MID.y + low, 208, 7), Color(0, 0, 0, 0.35))
+	c.draw_rect(Rect2(MID.x - 104, MID.y + low, 208.0 * clampf(amount, 0.0, 1.0), 7), Color("ffd27a"))

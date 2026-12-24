@@ -155,17 +155,31 @@ func games() -> void:
 	var all: Array = mini.INTRO.keys().filter(func (k): return not k in ["push", "shoals_mags"]) # what the shoals is called elsewhere
 	for k in Story.Improved.GAMES:
 		all.append(k + "+")
+	for k in ["pilot>kc_1b", "pilot>kc_2b", "pilot>kc_3b", "translate>ns_1b", "song2>ns_2b", "vault>ns_3b", "shoals>ro_wy_fly", "walk>wn_done"]:
+		all.append(k) # not the first time round
 	for n in all.size():
 		if not mine(n):
 			continue
 		fresh()
 		seed(4)
 		st = St.MINI
-		mini_next = "den"
-		mini.start(all[n], self)
+		mini_next = all[n].get_slice(">", 1) if ">" in all[n] else "den"
+		S["pl_shoals"] = true
+		mini.start(all[n].get_slice(">", 0), self)
 		await see()
 		mini.phase = "play"
 		var hands := Player.new()
+		if mini.kind.ends_with("debate"):
+			await answers()
+		elif mini.has_method("_u_" + mini.kind) and mini.INTRO.has(mini.kind) and mini.kind in ["translate", "song1", "song2", "lumen", "vault"]:
+			for i in mini.tp.size(): # each of them got wrong, as well as right
+				mini.q_i = i
+				mini._q_new()
+				for w in 3:
+					mini._q_wrong()
+					mini.q_out = range(w + 1)
+					await see()
+			mini._s_translate()
 		for i in 1500:
 			var w: Array = hands.want(mini)
 			var s: Vector2 = w[0]
@@ -174,6 +188,9 @@ func games() -> void:
 					Input.action_press(a[0], a[1])
 				else:
 					Input.action_release(a[0])
+			for b in ["left", "right", "up", "down"]:
+				if w[3] == b and i % 12 < 3:
+					Input.action_press(b)
 			for b in ["ok", "back", "codex", "tabl", "tabr"]:
 				if InputMap.has_action(b):
 					if (b == "ok" and w[1]) or (w[3] == b and i % 12 < 3):
@@ -199,6 +216,24 @@ func games() -> void:
 			dmode = "text"
 			dchars = 999
 			await see()
+
+# Every answer in a debate, and what the floor makes of it.
+func answers() -> void:
+	mini._s_debate()
+	for n in mini.dr.size():
+		for o in mini.dr[n][1]:
+			mini.d_round = n
+			mini.d_reply = o[3]
+			mini.d_last = o[1]
+			mini.room_line = mini.Again.room_line(mini.kind, mini.dr, n, o)
+			var was: int = mini._room_count()
+			mini.d_ground = o[1] * 2
+			mini._room_moves(was)
+			await see()
+			for p in mini.room:
+				p[1] = p[2]
+			await see()
+	mini._s_debate()
 
 # ---- every menu, with every kind of button named on it ------------------------------
 func menus() -> void:

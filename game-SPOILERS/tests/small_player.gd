@@ -19,6 +19,10 @@ func want(m) -> Array:
 			return race(m.race)
 		"walk", "dive":
 			return float_about(m)
+		"translate", "song1", "song2", "lumen", "vault":
+			return [Vector2.ZERO, false, false, read(m)]
+		"debate", "gdebate", "fdebate":
+			return [Vector2.ZERO, false, false, "ok"]
 		"cook":
 			return cook(m.cook)
 		"pack":
@@ -34,6 +38,22 @@ func want(m) -> Array:
 		"board":
 			return slide(m.part, m._relaxed())
 	return [Vector2.ZERO, false, false, ""]
+
+# Reading, whatever this one wants done with it. "slip" picks something else instead.
+func read(m, slip := false) -> String:
+	if m.q_state == "right":
+		return "ok"
+	var pz: Dictionary = m.tp[m.q_i]
+	if slip:
+		return "down" if m.q_how == "order" and m.q_put.has(m.q_order[m.q_sel]) else "ok"
+	if m.q_how == "say":
+		var next: int = int(pz["q"][m.q_put.size()])
+		return "ok" if m._q_mark() == next else "right"
+	var to: int = m.q_put.size() if m.q_how == "order" else int(pz["a"])
+	for i in m.q_put.size() if m.q_how == "order" else 0:
+		if m.q_put[i] != i: # put down in the wrong place
+			return "back"
+	return "ok" if m.q_order[m.q_sel] == to else "down"
 
 func _circle(rate: float) -> Vector2:
 	turn += TAU * rate / 60.0
@@ -114,6 +134,10 @@ func mend(x) -> Array:
 				if not x.burnt[i]:
 					var to: Vector2 = x.crack[i] - x.torch
 					return [to.limit_length(1.0) if to.length() < 6.0 else to.normalized(), false, false, ""]
+		"fit":
+			var w: Vector2 = -x.piece * 0.6
+			var push: Vector2 = w - x.piecev
+			return [(push / 20.0).limit_length(1.0) if push.length() > 3.0 else Vector2.ZERO, false, false, ""]
 		"wind":
 			return [_circle(0.9), false, false, ""]
 		"hold":

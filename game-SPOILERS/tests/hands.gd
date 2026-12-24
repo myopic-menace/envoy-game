@@ -391,15 +391,7 @@ func activity() -> void:
 				await press("down")
 			await press("ok")
 		"translate", "song1", "song2", "lumen", "vault":
-			if m.q_state == "right":
-				await press("ok")
-				return
-			var at: int = m.q_order.find(int(m.tp[m.q_i]["a"]))
-			if mode == "free" and m.q_state == "" and rng.randf() < 0.4:
-				at = rng.randi_range(0, 3)
-			while m.q_sel != at:
-				await press("down")
-			await press("ok")
+			await press(player.read(m, mode == "free" and m.q_state == "" and rng.randf() < 0.12))
 		"tumble", "tumblep":
 			if m.n_turn != 0:
 				await f(5)
