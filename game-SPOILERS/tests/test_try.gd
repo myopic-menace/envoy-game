@@ -180,6 +180,11 @@ func _t() -> void:
 	ok(_opens("eu_orrel") == "tr_o_again" and nodes["tr_o_again"]["to"] == "u_orrel_2b", "and it's happened once it's happened")
 	out = _from("eu_orrel", know.merged({ "tr_hat": true }))
 	ok(out.all(func(e): return int(e[1].get("u_tt", 0)) == 0), "only the once")
+	_at(know)
+	ok("Come and see Orrel's ditch with me." in _says("u_tavi_hub") and nodes["tr_o_t"]["to"] == "tr_o_2", "or you can ask Tavi")
+	ok(_opens(nodes["u_salt_2"]["to"]) == "tr_o_hint" and _opens(nodes["u_tavi_fair"]["to"]) == "tr_o_hint", "Quill has noticed, whichever you learn last")
+	_at({ "u_obs_salt": true })
+	ok(_opens(nodes["u_salt_2"]["to"]) == "" and not "Come and see Orrel's ditch with me." in _says("u_tavi_hub"), "but not before there's anything to notice")
 	for hat in [false, true]:
 		var s := { "u_obs_salt": true, "u_obs_lamps": true, "u_heard_theory": true }
 		if hat:
@@ -230,6 +235,11 @@ func _t() -> void:
 		else:
 			ok(not e[1].has("rill") and not e[1].has("tr_slip"), "or you think first")
 	ok(out.filter(func(e): return e[0] == "").size() == 6, "however many beads are left")
+	var waiting := { "rill_plan": true, "met_rill": true, "rill": "calm", "tr_wait": true, "know_surge": true }
+	_at(waiting)
+	ok(_opens("e_rill") == "tr_r_more", "nor is it too late if you'd only asked for time")
+	out = _from("tr_r_more", waiting)
+	ok(out.any(func(e): return e[1].has("tr_slip")) and out.all(func(e): return e[1]["rill"] == "calm" and int(e[1].get("ti", 0)) == 0), "and it's settled no differently")
 	for slip in [false, true]:
 		var s := { "seen_nursery": true, "rill": "calm", "met_rill": true, "ev": 3 }
 		if slip:
@@ -243,7 +253,7 @@ func _t() -> void:
 		ok(_opens(nodes["c_shared2"]["to"]) == ("tr_r_half" if slip else _opens("c_shared3")), "half of them, slowly or not")
 
 	# everything that was written gets heard
-	for id in ["tr_o_done", "tr_o_lamps", "tr_u_far_l", "tr_r_wait", "tr_r_nolo", "tr_r_half", "tr_o_salt_q"]:
+	for id in ["tr_o_t", "tr_o_hint", "tr_o_done", "tr_o_lamps", "tr_u_far_l", "tr_r_wait", "tr_r_nolo", "tr_r_half", "tr_o_salt_q"]:
 		met[id] = true # opened above
 	for id in Try.nodes():
 		if not nodes[id].has("branch"):

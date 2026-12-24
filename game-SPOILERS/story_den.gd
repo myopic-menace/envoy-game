@@ -68,6 +68,10 @@ static func remember(s: Dictionary) -> void:
 	for q in [["pack", "launched"], ["catch", "sedge"], ["hats", "oum"], ["floor", "kiln"], ["cues", "harbour_done"], ["board", "weekend_done"]]:
 		if s.get(q[1], false):
 			s["pl_" + q[0]] = true
+	if not s.has("rec_last"): # the cards on the string, for records that fell before there was one
+		for k in GAMES:
+			if s.get("rec_" + k, false):
+				s["rec_last"] = k
 	if Improved.played(s, GAMES.keys()).size() >= 3:
 		s["den_three"] = true # enough for an evening of it
 
@@ -78,6 +82,7 @@ static func after(s: Dictionary, kind: String, points: int) -> String:
 	var goal: int = GAMES[k][2]
 	if int(s.get("best_" + k, 0)) >= goal and not s.get("rec_" + k, false):
 		s["rec_" + k] = true
+		s["rec_last"] = k
 		return "den_%s_w" % k
 	return "den_%s_%s" % [k, "a" if (points >= goal or k == "tumble" and points > 0) else "b"]
 

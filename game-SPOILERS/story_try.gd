@@ -83,7 +83,7 @@ static func _pool(n: Dictionary) -> void:
 	n["tr_u_ok"] = { "branch": [["tr_try==cloth & !u_cloth", "tr_u_ok_c"], ["", ""]] }
 	_q(n, "tr_u_ok_c", "quill", "We haven't got a cloth. Somebody in Lowtide must have, though. Somebody always has.")
 	# and then the answer comes in
-	n["tr_u_salt_q"] = { "branch": [["tr_hyp==salt & !u_test & !oum", "tr_u_salt_no"], ["", ""]] }
+	n["tr_u_salt_q"] = { "branch": [["tr_hyp==salt & !u_test & !oum", "tr_u_salt_no"], ["", "tr_o_hint_q"]] }
 	_q(n, "tr_u_salt_no", "quill", "So it isn't the salt. It was a good guess, and I'm a little sorry about it. We do know something now, though. Have you got another?", "", { "ch": _another() })
 	n["tr_u_far_q"] = { "branch": [["tr_hyp==song & !u_test & !oum", "tr_u_song_no"], ["tr_hyp==light & !u_test & !oum", "tr_u_far_l"], ["", ""]] }
 	_q(n, "tr_u_song_no", "quill", "Nobody sings to the far one, and it's brighter than any of them. So it can't be the song. I shouldn't mention it to the Keeper just yet. Have you got another guess?", "", { "ch": _another() })
@@ -121,7 +121,10 @@ static func _hats(n: Dictionary) -> void:
 	_q(n, "tr_o_1", "orrel", [
 		"Show TAVI? She's my teacher. You don't show your teacher. They show you.",
 		"...She'd have to come and stand in it, I suppose. You can't argue with a ditch when you're standing in it. Go on, then. You ask her. I'll get some hats."], "tr_o_2")
-	_q(n, "tr_o_2", "sys", "Tavi comes, between slates, with chalk on her sleeves and her arms folded. Orrel has three old hats in a stack, and won't look at her.", "tr_o_3")
+	_q(n, "tr_o_t", "tavi", "The ditch? I haven't got time to go and look at a DITCH. ...Will Orrel be there? Is he very cross? ...I've got until the next slate.", "tr_o_2")
+	n["tr_o_hint_q"] = { "branch": [["u_obs_salt & u_heard_theory & !tr_hat & !tr_o_hint & !u_test & !oum", "tr_o_hint"], ["", ""]] }
+	_q(n, "tr_o_hint", "quill", "It's a funny thing, Ambassador. One of them's certain about that ditch, and the other one dug it, and I don't believe that they've ever stood next to it together.", "", { "set": ["tr_o_hint"] })
+	_q(n, "tr_o_2", "sys", "Tavi comes, between slates, with chalk on her sleeves and her arms folded. Orrel has found three old hats from somewhere, and won't look at her.", "tr_o_3")
 	_q(n, "tr_o_3", "tavi", "It's runoff. It has to run off to somewhere, and the pools are right there. I've drawn it on the board. There's an arrow.", "tr_o_4")
 	_q(n, "tr_o_4", "orrel", "So put a hat in it, and we'll walk along and see where it gets to. One each. If they get to the pools, then I dug it wrong, and I'll say so.", "tr_o_5")
 	_q(n, "tr_o_5", "tavi", "And if they don't?", "tr_o_6")
@@ -186,15 +189,21 @@ static func _trough(n: Dictionary) -> void:
 		"That's my boat, on the stand. If she floats, it's worked. And we'll have beads for the eggs. Eight. Sisi won't miss eight."], "tr_r_2")
 	_q(n, "tr_r_2", "rill", "You'll see. It'll go WHOOSH, and she'll be off. Best thing you ever saw.", "", { "ch": [
 		{ "t": "Then let's see it go whoosh.", "to": "!mini:slip>tr_r_after" },
-		{ "t": "Let me think first.", "to": "rill_decide" }] })
+		{ "t": "Let me think first.", "to": "tr_r_no" }] })
+	n["tr_r_no"] = { "branch": [["rill==calm", ""], ["", "rill_decide"]] }
 	n["tr_r_after"] = { "branch": [["mg_slip>=8", "tr_r_a8"], ["mg_slip>=5", "tr_r_a5"], ["", "tr_r_a0"]] }
-	var got := { "set": ["tr_slip", "rill=calm", "ti+1", "md:s_rill"] }
-	_q(n, "tr_r_a8", "rill", "Eight. All eight. And she FLOATED. I didn't know that you could have both.", "tr_r_b", got)
-	_q(n, "tr_r_a5", "rill", "Most of them. And she floated. I'd have to be better at it than that, though. I'd have to be a LOT better at it.", "tr_r_b", got)
-	_q(n, "tr_r_a0", "rill", "Hardly any. And that was us being CAREFUL. With a trough.", "tr_r_b", got)
-	_q(n, "tr_r_b", "rill", [
-		"The first time, though. When I pulled... when you pulled it. There weren't any. They were all down the other end, and I was looking at the boat. I was CHEERING.",
-		"My sister's in that pool. She isn't born yet. All right. All right. I'll go and get the others back. If anybody ever opens that gate, they're doing it a hand at a time, and I'm going to stand there and watch them do it."])
+	var got := { "set": ["tr_slip"] }
+	_q(n, "tr_r_a8", "rill", "Eight. All eight. And she FLOATED. I didn't know that you could have both.", "tr_r_b_q", got)
+	_q(n, "tr_r_a5", "rill", "Most of them. And she floated. I'd have to be better at it than that, though. I'd have to be a LOT better at it.", "tr_r_b_q", got)
+	_q(n, "tr_r_a0", "rill", "Hardly any. And that was us being CAREFUL. With a trough.", "tr_r_b_q", got)
+	n["tr_r_b_q"] = { "branch": [["rill==calm", "tr_r_b2"], ["", "tr_r_b"]] }
+	var saw := "The first time, though. When I pulled... when you pulled it. There weren't any. They were all down the other end, and I was looking at the boat. I was CHEERING."
+	var swear := "If anybody ever opens that gate, they're doing it a hand at a time, and I'm going to stand there and watch them do it."
+	_q(n, "tr_r_b", "rill", [saw, "My sister's in that pool. She isn't born yet. All right. All right. I'll go and get the others back. " + swear], "", { "set": ["rill=calm", "ti+1", "md:s_rill"] })
+	_q(n, "tr_r_b2", "rill", [saw, "My sister's in that pool. She isn't born yet. ...I'd only said three days. I'll tell the others that it's never. " + swear])
+	_q(n, "tr_r_more", "rill", "I'm waiting. I'm bad at it. Whatever you're doing, do it faster.", "", { "ch": [
+		{ "t": "While you wait, have you got some water?", "to": "tr_r_1" },
+		{ "t": "I'm doing it as fast as I can.", "to": "" }] })
 	_q(n, "tr_r_wait", "rill", "I went and counted them. The eggs. You can't get to four hundred without starting to like them. ...I'm waiting. I'm bad at it. Do it faster.")
 	_q(n, "tr_r_nolo", "ilu2", "Rill came by. Rill never comes by. He sat down on the edge there and counted all of them, and then he said sorry to them, and he went. His sleeves were soaking. Do you know what that was about?")
 	_q(n, "tr_r_flood", "rill", "SLOWLY! You've got to do it slowly! A hand at a time! I've got a trough, I can SHOW you!", "tr_r_flood2", { "bg": "sedge_council" })
@@ -234,6 +243,9 @@ static func weave(n: Dictionary) -> void:
 	n["u_poolA_result3"]["to"] = "tr_u_had_q"
 
 	var o: Array = n["u_orrel_2"]["ch"]
+	n["u_tavi_hub"]["ch"].push_front({ "t": "Come and see Orrel's ditch with me.", "if": "u_met_orrel & u_obs_salt & !tr_hat & !oum", "to": "tr_o_t" })
+	for id in ["u_tavi_fair", "u_tavi_promise"]:
+		_to(n, id, [["u_obs_salt", "tr_o_hint_q"]])
 	n["u_orrel_2b"] = { "who": "orrel", "t": "We still take our turn with the bad jars. But it's one turn now, same as everyone.", "ch": o.duplicate(true) }
 	o.push_front({ "t": "I've seen your ditch. Let's show Tavi.", "if": "u_obs_salt & u_heard_theory & !tr_hat", "to": "tr_o_1" })
 	n["u_orrel_2b"]["ch"].append({ "t": "I'll leave you to it.", "to": "" })
@@ -244,7 +256,7 @@ static func weave(n: Dictionary) -> void:
 	_swap(n, "u_c_salt_wrong", "tr_hat", "tr_o_wrong")
 	n["eu_orrel"]["branch"].push_front(["oum & tr_hat & !oum==wrong", "tr_o_done"])
 
-	n["e_quill_sedge"]["branch"].insert(2, ["sedge_q1 & ev>=2 & !tr_s_ask & !third & !sedge", "tr_s_ask"])
+	n["e_quill_sedge"]["branch"].insert(2, ["ev>=2 & !tr_s_ask & !third & !sedge", "tr_s_ask"])
 	var hub: Array = n["q_s_hub"]["ch"]
 	hub.insert(2, { "t": "I've had another thought about the river.", "if": "tr_s_hyp & !third & !sedge", "to": "tr_s_ask2" })
 	var told: Dictionary = n["q_third"]
@@ -257,7 +269,9 @@ static func weave(n: Dictionary) -> void:
 		{ "t": "You tell me.", "to": "tr_s_see_c" }]
 
 	n["rill_decide"]["ch"].insert(1, { "t": "Try it small first. Have you got some water?", "if": "know_surge & !tr_slip", "to": "tr_r_1" })
-	_swap(n, "rill_calm2", "tr_slip", "tr_r_wait")
+	n["rill_wait"]["set"] = n["rill_wait"].get("set", []) + ["tr_wait"]
+	_swap(n, "rill_calm2", "tr_wait & know_surge & !tr_slip", "tr_r_more")
+	n["rill_calm2"]["branch"].push_front(["tr_slip", "tr_r_wait"])
 	_swap(n, "nolo_after", "tr_slip & !sedge", "tr_r_nolo")
 	_to(n, "c_flood", [["tr_slip", "tr_r_flood"]])
 	_to(n, "c_shared2", [["tr_slip", "tr_r_half"]])

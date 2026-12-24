@@ -15,8 +15,18 @@ Template:
 
 ## 2026-12-24 · Claude (find it out yourself, not released yet)
 - Changed: three ideas from the design review (1, 2 and 3). There's something to look at before the first interview, always optional. Two investigations ask what you think, let you pick what would test it, and let you change your mind; nothing waits on being right. In two places, something you've learned lets you show a person instead of telling them, as a small game. All of it is in `story_try.gd`, `games_drift.gd` and `games_slip.gd` in `game-SPOILERS/`. No plot changes. Every save key is new (`tr_*`), so older saves carry on. No version or changelog change: it goes out with the next release.
-- Tests: 43 suites. New: `test_try` walks every guess and every answer. `test_small` plays the two new games.
+- Tests: 45 suites. New: `test_try` walks every guess and every answer. `test_small` plays the two new games.
 - Next: the release thread takes it in.
+- Questions for Everett: none.
+
+## 2026-12-24 · Claude (the walk back, 1.28.0)
+- Changed: four of the ideas in `reviews/chatgpt-design.md` (branch `chatgpt-design`), picked by Everett: 5, 6, 7 and 11. A last walk to the ship after a big world (`story_leaving.gd`), what kind of trip each place is on the star map (`STAR_KIND` in `main.gd`), small things that react to the player (`prod.gd`), and one suggestion on coming home (`story_home.gd`). ChatGPT's 13 line edits are in too. New suites: `test_leaving` and `test_home` (44 in all).
+- Next: ideas 1, 2, 3 and 8, 9, 10 are being built on other branches and go into the version after this.
+- Questions for Everett: none.
+
+## 2026-12-24 · Claude (ChatGPT's line edits)
+- Changed: all 101 line edits in `reviews/chatgpt-words.md` (branch `chatgpt-words`) were read against the game. 13 are in, most of them with the fix kept and the wording closer to the original: numbers 1 to 6, 8, 9, 21, 23, 24, 25 and 72. The rest mainly shorten lines that work, and lose the speaker's voice or a joke. Text only: no conditions, choices or saves are touched.
+- Next: released in 1.28.0.
 - Questions for Everett: none.
 
 ## 2026-12-24 · Claude (no hurry, 1.27.4)
