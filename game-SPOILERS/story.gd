@@ -184,9 +184,9 @@ static func hint(s: Dictionary) -> String:
 	if str(s.get("loc", "")) == "sedge":
 		return Sedge.hint(s)
 	if str(s.get("loc", "")) == "oum":
-		return Oum.hint(s)
+		return Oum.hint(s) + (" And Dab's down by the landing, in rather a lot of hats, hoping to be asked." if s.get("u_greeted", false) and not s.has("mg_hats") and (s.get("u_dab_shore", false) or not s.get("u_rested", false)) else "")
 	if str(s.get("loc", "")) == "kiln":
-		return Kiln.hint(s)
+		return Kiln.hint(s) + (" And the child at the school has chalk up to both elbows, and would like somebody to ask why." if s.get("k_met_pell", false) and not s.has("mg_floor") and not s.has("kiln") else "")
 	if str(s.get("loc", "")) == "halcyon":
 		return Halcyon.hint(s)
 	if str(s.get("loc", "")) == "gala":
