@@ -37,7 +37,7 @@ static func pick(s: Dictionary, cond: Callable, roll: float = -1.0) -> void:
 	s["wy_n"] = n
 	s["wy_now"] = ""
 	var since := n - int(s.get("wy_last", 0))
-	var chance := 0.65
+	var chance := 0.4 if since < 2 else 0.75 # some peace and quiet, straight after
 	if not s.has("wy_last"):
 		chance = 1.0 if int(s.get("worlds", 0)) > 0 or n > 1 else 0.4
 	elif since >= 3:
