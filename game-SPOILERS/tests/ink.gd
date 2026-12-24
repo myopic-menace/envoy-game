@@ -1,4 +1,3 @@
-class_name Ink
 extends RefCounted
 # Watches where words land. tools/check_layout.py makes a copy of the game in which
 # everything that draws a word, a box or a turn of the page goes through here first,

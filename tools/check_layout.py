@@ -35,6 +35,10 @@ def copy_to(folder):
         if new != text:
             f.unlink()  # it may be the same file as the real one
             f.write_text(new)
+    ink = folder / "tests" / "ink.gd"
+    text = ink.read_text()
+    ink.unlink()
+    ink.write_text("class_name Ink\n" + text)
     subprocess.run([GODOT, "--headless", "--path", str(folder), "--import"],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600, check=False)
 

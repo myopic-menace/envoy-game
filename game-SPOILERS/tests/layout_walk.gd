@@ -55,6 +55,7 @@ func _walk() -> void:
 		if mine(1):
 			await places()
 			await codex()
+		await endings()
 		await games()
 		await talk()
 	bench._read_all()
@@ -91,6 +92,61 @@ func talk() -> void:
 			for k in dchoices.size(): # the list moves on as you go down it
 				dsel = k
 				await see()
+
+# ---- the cards that open and close a place, and the page that adds it up ---------------
+# How each one reads depends on what was done there, so a good many ways are tried.
+func endings() -> void:
+	var said := { }
+	for id in nodes:
+		for s in _sets(nodes[id]):
+			var at: int = s.find("=")
+			var k: String = s.left(at) if at > 0 else s
+			if k.contains(":") or k.contains("+"):
+				continue
+			var v = s.substr(at + 1) if at > 0 else "true"
+			if not said.has(k):
+				said[k] = []
+			if not said[k].has(v):
+				said[k].append(v)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var seen := { }
+	if mine(0):
+		fresh()
+		for t in Story.INTRO:
+			await card(["sys", t[0], t[1]])
+	for n in WORLD_ORDER.size() + 1:
+		if not mine(n):
+			continue
+		for go in 60:
+			fresh()
+			for k in said:
+				if rng.randf() < 0.55:
+					var v: String = said[k][rng.randi() % said[k].size()]
+					S[k] = true if v == "true" else (false if v == "false" else (int(v) if v.is_valid_int() else v))
+			S["name"] = LONG
+			end_world = WORLD_ORDER[n] if n < WORLD_ORDER.size() else ""
+			end_info = Story.world_ending(end_world, S) if end_world != "" else Story.ending(S)
+			for cc in end_info["cards"]:
+				if not seen.has(cc[1]):
+					seen[cc[1]] = true
+					await card(cc)
+			st = St.SUMMARY
+			await see()
+
+func card(cc: Array) -> void:
+	st = St.CARDS
+	cards = [cc]
+	card_i = 0
+	card_in = 1.0
+	card_chars = 9999
+	await see()
+
+func _sets(n: Dictionary) -> Array:
+	var out: Array = n.get("set", []).duplicate()
+	for c in n.get("ch", []):
+		out.append_array(c.get("set", []))
+	return out
 
 # ---- every small game, its card, and a little of each ----------------------------
 func games() -> void:
@@ -235,7 +291,10 @@ func people() -> void:
 		st = St.CREATE
 		for i in _create_rows().size():
 			create_row = i
-			await see()
+			for k in TRACKS.size():
+				look["track"] = k
+				await see()
+		look["track"] = 0
 		_start_name()
 		for at in [Vector2i(0, 0), Vector2i(3, 2)]:
 			name_cur = at

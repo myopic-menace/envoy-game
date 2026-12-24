@@ -129,6 +129,7 @@ var said := ""
 var said_by := ""
 var said_t := 0.0
 var said_high := false
+var said_tall := 34.0
 var said_gap := 0.0
 var bits := [] # sparks, crumbs, confetti: [where, how fast, how long, how long to begin with, colour]
 
@@ -176,7 +177,8 @@ func _d_said(c: CanvasItem, high := false) -> void:
 	var sz := 13 if main._c("tsize") == 0 else 15
 	var one: float = main.font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	var w := minf(one + 2.0, 470.0)
-	var tall := 34.0 if one <= 470.0 else 44.0
+	var tall := 34.0 if one <= 470.0 else maxf(44.0, main.font.get_multiline_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, 474.0, sz).y + 16.0)
+	said_tall = tall
 	var r := Rect2(320.0 - (w + 58.0) / 2.0, 30.0 if high else 368.0 - tall, w + 58.0, tall)
 	main._hud_pill(c, r)
 	var f: String = Story.WHO[said_by][1]
@@ -298,7 +300,7 @@ func draw(c: CanvasItem) -> void:
 		main._btns(c, top + ph - 22, [["A", "Start"], ["B", "Cancel"]])
 	elif _can_skip():
 		var wide: float = main._btns_w([["Y", "Skip this one"]]) + 26.0
-		var at := 78.0 if said_t > 0.0 and said_high else 30.0 # under whoever is talking up there
+		var at := 34.0 + said_tall if said_t > 0.0 and said_high else 30.0 # under whoever is talking up there
 		main._hud_pill(c, Rect2(632.0 - wide, at, wide, 26))
 		main._btns(c, at + 13.0, [["Y", "Skip this one"]], "", 632.0 - wide / 2.0)
 
@@ -2359,7 +2361,7 @@ func _q_hand() -> Vector2:
 func _q_swing() -> Vector2:
 	if not twist:
 		return Vector2.ZERO
-	var a := sin(t * 1.7) * (0.06 if _relaxed() else 0.09)
+	var a := sin(t * 1.7) * (0.05 if _relaxed() else 0.08)
 	return Vector2(sin(a), cos(a) - 1.0) * 330.0
 
 func _q_sum(l: Array) -> int:

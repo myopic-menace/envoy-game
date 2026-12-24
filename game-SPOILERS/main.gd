@@ -133,6 +133,7 @@ var tick_n := 0
 var tab_i := 0
 var j_sel := 0
 var toasts := []
+var toast_room := 4 # how many fit above the words in a conversation; the rest wait
 var warp_t := 0.0
 var warp_to := []
 var warp_done := false
@@ -495,7 +496,10 @@ func _save_settings() -> void:
 	if f:
 		var all := cfg.duplicate()
 		all["binds"] = binds.save()
-		f.store_string(JSON.stringify(all))
+		if f.store_string(JSON.stringify(all)):
+			return
+	if not toasts.any(func (t): return str(t[0]).begins_with("Settings not saved")):
+		toasts.append(["Settings not saved. Check space and permissions.", 6.0])
 
 # A sound at a given pitch, in half-steps from the one recorded.
 func _pitched(n: String, half: int, db: float = -6.0) -> void:
@@ -975,8 +979,9 @@ func _process(d: float) -> void:
 			_pointer(false)
 	beat = Time.get_ticks_msec()
 	_wake_check()
-	for t in toasts:
-		t[1] -= d
+	for i in toasts.size():
+		if st != St.DIALOG or i < toast_room:
+			toasts[i][1] -= d
 	toasts = toasts.filter(func (t): return t[1] > 0)
 	saved_t = maxf(0.0, saved_t - d)
 	banner_t = maxf(0.0, banner_t - d)
@@ -2598,9 +2603,11 @@ func draw_ui(c: CanvasItem) -> void:
 		St.JOT: _d_jot(c)
 		St.BINDS: binds.draw(c)
 		St.OPEN: _d_open(c)
-	if st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE] or (st == St.CREATE and create_return):
+	if st in [St.PLAY, St.DIALOG, St.MENU, St.PAUSE, St.OPTIONS, St.BINDS] or (st == St.CREATE and create_return):
 		var y := 28.0
-		for t in toasts.slice(maxi(0, toasts.size() - 4)):
+		for t in (toasts.slice(0, toast_room) if st == St.DIALOG else toasts.slice(maxi(0, toasts.size() - 4))):
+			if banner_t > 0.0 and st == St.PLAY and y > 40.0 and y < 96.0:
+				y = 98.0 # the name of the place is there
 			if t.size() > 2 and t[2] == "run":
 				t[0] = _run_hint() # follows a device switch while it shows
 			var w: float = font.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 20
@@ -2664,17 +2671,23 @@ func _d_cards(c: CanvasItem) -> void:
 	var who: String = card[0]
 	var txt: String = Story.fmt(card[1], S)
 	var size := _rsize(16)
-	var tw := 384.0 if who != "sys" else 480.0
+	# With large text a long one gets a wider box, and comes down a size at a time until it's all on the screen.
+	var more := 36.0 if _c("tsize") == 1 else 0.0
+	var tw := (384.0 if who != "sys" else 480.0) + more * 2.0
+	var pad := 52.0 if who != "sys" else 34.0
 	var th := _rich(null, Vector2.ZERO, tw, txt, 0, size, C_TEXT)
-	var bh := maxf(118.0, th + (52.0 if who != "sys" else 34.0))
-	var box := Rect2(60, 380 - bh, 520, bh)
+	while th + pad > 340.0 and size > 13:
+		size -= 1
+		th = _rich(null, Vector2.ZERO, tw, txt, 0, size, C_TEXT)
+	var bh := maxf(118.0, th + pad)
+	var box := Rect2(60.0 - more, 380 - bh, 520.0 + more * 2.0, bh)
 	c.draw_rect(box, Color(0.09, 0.13, 0.21, 0.82))
 	c.draw_rect(Rect2(box.position.x, box.position.y, box.size.x, 1.5), Color(C_AMBER, 0.6))
-	var tx := 80.0
+	var tx := box.position.x + 20.0
 	if who != "sys":
-		_portrait(c, who, Rect2(72, box.position.y + 12, 94, 94))
-		_txt(c, Vector2(180, box.position.y + 26), Story.WHO[who][0], 14, C_AMBER)
-		tx = 180.0
+		_portrait(c, who, Rect2(box.position.x + 12.0, box.position.y + 12, 94, 94))
+		_txt(c, Vector2(box.position.x + 120.0, box.position.y + 26), Story.WHO[who][0], 14, C_AMBER)
+		tx = box.position.x + 120.0
 	_rich(c, Vector2(tx, box.position.y + (34.0 if who != "sys" else 16.0)), tw, txt, int(card_chars), size, C_TEXT)
 	if card_chars >= card[1].length():
 		_btn(c, Vector2(548, 388), "A", "Next")
@@ -2913,6 +2926,7 @@ func _d_starmap(c: CanvasItem) -> void:
 	_btn(c, Vector2(44, 374), "A", "Look closer" if STAR_AT.has(_star_world(ch)) else "Choose")
 
 func _d_dialog(c: CanvasItem) -> void:
+	toast_room = 4
 	if _star_mode():
 		_d_starmap(c)
 		if dmode == "choice":
@@ -2937,6 +2951,7 @@ func _d_dialog(c: CanvasItem) -> void:
 	var lift := Vector2(0, (1.0 - _ease(talk_in)) * 26.0)
 	c.draw_set_transform(lift)
 	_panel_a(c, box, ba)
+	toast_room = clampi(int((box.position.y - 26.0) / 28.0), 0, 4)
 	if who != "sys":
 		if has_face:
 			var pr := Rect2(22, box.position.y + 6, 96, 96)
@@ -2979,6 +2994,7 @@ func _d_dialog(c: CanvasItem) -> void:
 		var r := Rect2(16, maxf(4.0, box.position.y - 4 - h), 608, h)
 		c.draw_set_transform(Vector2(0, (1.0 - _ease(pick_in)) * 12.0))
 		_panel_a(c, r, maxf(ba, 0.9))
+		toast_room = clampi(int((r.position.y - 26.0) / 28.0), 0, 4)
 		var ak: Dictionary = S.get("ak", { })
 		var y := r.position.y + 6
 		for i in range(page.x, page.y):
@@ -3047,7 +3063,7 @@ func _d_pause(c: CanvasItem) -> void:
 		_hit(Rect2(190, y - 18, 260, 24), "menu", i)
 		_ctxt(c, y, items[i], 15, C_AMBER if i == menu_i else C_DIM)
 
-const VERSION := "1.23.1"
+const VERSION := "1.24.0"
 const SLOTS := 5
 const WORLD_ORDER := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "concord", "exchange", "mags", "went", "reach", "weekend", "clinker", "earth", "tessera"]
 const MAJOR_KEYS := ["sedge", "oum", "kiln", "halcyon", "gala", "verdance", "tycho", "quiet", "brink", "ember", "exchange", "mags", "went", "reach", "weekend", "clinker", "tz_out"]
@@ -3425,6 +3441,8 @@ func _u_menu() -> void:
 	if _just("back") or _just("pause"):
 		_sfx("back", -10)
 		st = menu_back
+		if n > 0 and str(menu_items[n - 1][0]) == "Back": # the button and the row go to the same place
+			(menu_items[n - 1][1] as Callable).call()
 		return
 	if _just("ok"):
 		_sfx("ok", -10)
@@ -3813,9 +3831,12 @@ func _u_saves() -> void:
 			_open_extras()
 			menu_sel = 1 + int(_any_done()) + int(saves_mode == "import")
 		else:
-			menu_i = 0
+			var was := saves_mode
 			st = St.TITLE
 			_latest_slot()
+			menu_i = maxi(0, _title_items().find("New Game" if was == "new" else "Load Game"))
+			if was == "chapter" and _any_done():
+				_open_chapters()
 		return
 	if (saves_mode == "load" or saves_mode == "new") and full:
 		if _just("journal"):
@@ -3971,7 +3992,9 @@ func _open_chapters() -> void:
 			var path := _chapter_path(i, lc)
 			if _read_json(path) != null:
 				items.append(["%s: %s" % [inf["name"], str(lc).capitalize()], Callable(self, "_pick_chapter").bind(path)])
-	items.append(["Back", Callable(self, "_open_extras")])
+	items.append(["Back", func ():
+		_open_extras()
+		menu_sel = 1])
 	_open_menu("Replay a chapter", items, St.TITLE)
 
 func _pick_chapter(path: String) -> void:
@@ -4013,10 +4036,10 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		wd_run = false
-		if st == St.PLAY:
+		if st == St.PLAY or (st == St.PAUSE and pause_back == St.PLAY and ingame):
 			_save()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if st in [St.PLAY, St.DIALOG] and not fx_off:
+		if (st in [St.PLAY, St.DIALOG, St.CARDS] or (st == St.MINI and not mini.done)) and not fx_off:
 			if st == St.PLAY:
 				_save()
 			_open_pause(st)

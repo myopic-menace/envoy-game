@@ -76,6 +76,9 @@ jobs:
       - name: Run every regression suite
         run: python3 tools/check_release.py
 
+      - name: Look for words that are cut short, overlapping or too near an edge
+        run: python3 tools/check_layout.py
+
       - name: Export the tested pack
         run: |
           "$GODOT" --headless --path game-SPOILERS --export-pack Linux "$RUNNER_TEMP/envoy.pck" > "$RUNNER_TEMP/export.log" 2>&1
