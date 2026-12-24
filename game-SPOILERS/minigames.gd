@@ -13,6 +13,7 @@ const PARTS := {
 	"pack": preload("res://games_pack.gd"), "catch": preload("res://games_catch.gd"),
 	"hats": preload("res://games_hats.gd"), "floor": preload("res://games_floor.gd"),
 	"cues": preload("res://games_cues.gd"), "board": preload("res://games_board.gd"),
+	"drift": preload("res://games_drift.gd"), "slip": preload("res://games_slip.gd"),
 }
 var part = null
 # From the games table only: the same game with one thing about it changed (story_improved.gd).
@@ -66,6 +67,8 @@ const INTRO := {
 	"waltz": ["The Weekend Waltz", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. They land on the beat, so you can go by ear or by eye.\n\nIf you miss one, somebody will cover for you. Nobody will mention it."],
 	"march": ["The Weekend March", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. They land on the beat, so you can go by ear or by eye.\n\nMostly you're on the first and third. In the middle you're on the second and fourth. It's a march; people will be walking on it."],
 	"slowair": ["Slow Air for Lift and Loader", "You're on the triangle. It's only the one note.\n\nPress {A} as each triangle reaches the ring. There aren't many, and they're a long way apart.\n\nIt goes up, and it waits, and it comes down again."],
+	"drift": ["Three hats, one ditch", "A hat each for you, Tavi and Orrel, down the salt works' ditch, to see where the water goes.\n\n{steer}: reach out over the water.\n{A}: splash. Any hat that's near is pushed away from your hand, whosever it is.\n\nThe pale streak is the quick water. The lumps of salt aren't quick at all. First hat to the sea wins."],
+	"slip": ["Rill's trough", "A board for the weir, mud for the river, eight beads for the eggs, and a boat on a stand.\n\nFirst, Rill's way. {A}: pull the pin.\n\nThen slowly. Hold {A}: lift the gate. Let go: it sinks back.\n\nBring up enough water to float the boat, and leave the beads where they are. When a bead starts to shake, ease off. When Rill shouts 'Bucket!', let go."],
 	"hum": ["The humming game", "Four big crystals. Only Just hums a tune on them, and then you hum it back.\n\n{steer}: touch the crystal on that side.\nHold off until the tune is finished.\n\nIf you go wrong you'll hear it again. Three tunes. The last one is from the Field."],
 	"carry": ["The carrying game", "Forty ships, and a jar full to the brim. It's somebody else's.\n\n{steer} left and right: lean against the sway, and keep the water level.\nHold {A}: stand still until it settles.\n\nThere's no hurry. Everyone is looking at the ceiling."],
 	"darts": ["Darts", "Nine darts against Dolores, three at a time. Most points wins.\n\n{steer}: move your aim. It won't keep still, and neither will she.\n{A}: throw.\n\nThe thin inside ring counts treble, and the thin outside ring counts double. The middle is worth fifty. Loser says something nice about the winner's shift."],
@@ -248,6 +251,8 @@ func _skip() -> void:
 			result = 6
 		"cues":
 			result = 11
+		"slip":
+			result = 5
 		"waltz", "march", "slowair", "carry", "darts", "tray", "catch", "board":
 			result = 60
 		_:

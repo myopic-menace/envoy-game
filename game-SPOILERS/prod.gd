@@ -122,9 +122,9 @@ func _duck() -> void:
 
 # Would somebody stepping there step onto the player? (Stepping off is always allowed.)
 func _bump(to: Vector2, from: Vector2) -> bool:
-	var me: Vector2 = main.ppos
-	var them := Rect2(to.x - 8, to.y - 10, 16, 10).grow(2.0)
-	return them.intersects(Rect2(me.x - 6, me.y - 6, 12, 6)) and to.distance_to(me) < from.distance_to(me)
+	var me := Rect2(main.ppos.x - 6, main.ppos.y - 6, 12, 6)
+	var on := func(p: Vector2) -> bool: return Rect2(p.x - 8, p.y - 10, 16, 10).intersects(me)
+	return on.call(to) and not on.call(from)
 
 # Is the player looking that way?
 func _seen(p: Vector2) -> bool:

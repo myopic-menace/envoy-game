@@ -37,6 +37,10 @@ func want(m) -> Array:
 			return noise(m.part)
 		"board":
 			return slide(m.part, m._relaxed())
+		"drift":
+			return drift(m.part)
+		"slip":
+			return gently(m.part)
 	return [Vector2.ZERO, false, false, ""]
 
 # Reading, whatever this one wants done with it. "slip" picks something else instead.
@@ -299,3 +303,36 @@ func slide(b, relaxed: bool) -> Array:
 		return [Vector2(0, signf(best - b.hand) * 0.8), false, false, ""]
 	ready += 1
 	return [Vector2.ZERO, ready > 24, false, ""]
+
+# Behind your own hat, a little to the side that sends it into the quick water.
+func drift(p) -> Array:
+	if p.ready > 0.0 or p.over > 0.0:
+		return [Vector2.ZERO, false, false, ""]
+	var h: Vector2 = p.hats[0][0]
+	var ahead: float = h.y + 60.0
+	var side: float = clampf(h.x - p.quick(ahead), -34.0, 34.0)
+	for r in p.rocks:
+		var gap: Vector2 = r[0] - h
+		if gap.y > -10.0 and gap.y < 90.0 and absf(gap.x) < r[1] + 26.0:
+			side = 40.0 * (1.0 if gap.x > 0.0 else -1.0)
+	var to := h + Vector2(side, -34.0) - Vector2(0, p.cam)
+	var way: Vector2 = to - p.hand
+	var near := way.length() < 16.0 + shake * 60.0
+	return [way / 40.0 if way.length() < 40.0 else way.normalized(), false, false, "ok" if near and p.wet <= 0.0 else ""]
+
+# Wide open until the water's nearly at the beads, then only as much as they'll put up with.
+func gently(p) -> Array:
+	match p.state:
+		"pin":
+			return [Vector2.ZERO, false, false, "ok" if p.at > 1.0 else ""]
+		"ready":
+			return [Vector2.ZERO, true, false, ""]
+		"pour":
+			var most := 0.42 - err * 0.3
+			if p.soon() < 1.3 - lag:
+				return [Vector2.ZERO, false, false, ""]
+			for b in p.beads:
+				if b[2] > 0.25:
+					return [Vector2.ZERO, false, false, ""]
+			return [Vector2.ZERO, p.open * 0.95 + p.surge < most, false, ""]
+	return [Vector2.ZERO, false, false, ""]
