@@ -26,7 +26,7 @@ const DARE := {
 	"went": ["walk", "", "Home, Ambassador. Watching you out there with the plates, I was reminded of something. There's a record for hull repair on this ship. It's mine. I've never liked to mention it. I'm mentioning it."],
 }
 const HOME := [
-	"Home, Ambassador. The kettle's on. There's a game set out, if you'd like one, and there's something to eat, if you'd like that. Or there's nothing at all. I'm good at that one.",
+	"Home, Ambassador. The kettle's on. There's something to eat, if you'd like that. Or there's nothing at all. I'm good at that one.",
 	"Welcome aboard. You've been a diplomat since breakfast. You're allowed to stop.",
 	"There we are. It's the same ship. I've checked. What shall we do with the evening?",
 	"Home. I've turned the lamps down, and I've told the cats that you're not to be sat on until you've got your boots off.",

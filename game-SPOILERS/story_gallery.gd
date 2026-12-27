@@ -49,6 +49,7 @@ const SCENES := {
 	"the_race": ["Under the First Rock", "I've asked never to be told how fast this was."],
 	"the_board": ["Eye to Eye", "Nine cushions and a ladder. I'd like it noted who built the ladder."],
 	"ribbons": ["Ribbons for Everybody", "There was a ribbon for Best Robot. I came third."],
+	"canyon_doors": ["The Wall, Lit", "I count the doors whenever I look at it. It's the same number. I do like to be sure."],
 	"burrow_at_night": ["Last Night of the Fair", "Everyone in this picture believes that they won."],
 	"verdance_arrival": ["Green, and Mist", "'Uninhabited,' it said. I should like a word with whoever wrote that."],
 	"first_sight": ["Long, Short, Long", "Have you found them yet? There are more than you think."],

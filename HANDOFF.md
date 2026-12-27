@@ -13,6 +13,12 @@ Template:
 
 ---
 
+## 2026-12-27 · Claude (tonight's lessons, for the next release)
+- Changed: small games say how they're played from the pause menu too (`how` in `minigames.gd`, `how_on` in `main.gd`). A stick that rests off centre no longer walks the player (`_still` in `main.gd`); holding a direction is never stopped. Names are filled in inside answers. What people say about when something happened, and what you've seen by then, matches the save in more places. Four pictures match the story better: `art/results/2026-12-27-scenes-SPOILERS`. Footnotes and buttons over pictures have a dark backing. One new save key group (`out_*`), nothing older saves need.
+- Tests: 45 suites, the layout walk, six whole playthroughs and 331 older saves.
+- Next: a release, from the thread that does them. No version or changelog yet.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (what do you think, 1.29.0)
 - Changed: the two entries below are released together in 1.29.0, so all ten of Everett's picks from `reviews/chatgpt-design.md` are in. Also: people who move about in `prod.gd` wait for the player instead of walking into them, and the layout check now looks at a translation once it's solved.
 - Next: feel and fixes. 45 suites.

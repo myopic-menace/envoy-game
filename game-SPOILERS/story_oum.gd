@@ -559,7 +559,7 @@ static func ending(s: Dictionary) -> Dictionary:
 			title = "Dark Again"
 			scene = "far_pool"
 			c = [
-				["sys", "The lamps come down that night. Factor Kesh watches the poles fall with the calm of a man who has already been paid.", "lowtide_night"],
+				["sys", "The lamps are lit once more, so that people can see to take them down. Factor Kesh watches the first of the poles go with the calm of a man who has already been paid.", "lowtide_night"],
 				["sys", "The pool recovers within the week. The water tastes of nothing again, which is how water should taste.", scene],
 				["sys", "The night school meets at dusk now, for as long as the light lasts: a quarter of an hour, at midsummer. Tavi still teaches. There are still eleven readers. There will be eleven for some time.", scene],
 			]

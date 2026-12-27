@@ -312,22 +312,26 @@ func draw(c: CanvasItem) -> void:
 	else:
 		call("_d_" + kind, c)
 	if phase == "intro":
-		c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.08, 0.16, 0.72))
-		var words := _intro_text()
-		var wide := 372.0 if main._c("tsize") == 0 else 480.0
-		var sz := _size(words, wide, 268.0, 14)
-		var tall: float = main.font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, wide, sz).y
-		var ph := maxf(250.0, tall + 116.0)
-		var top := 195.0 - ph / 2.0
-		main._panel(c, Rect2(296.0 - wide / 2.0, top, wide + 48.0, ph))
-		main._ctxt(c, top + 34, _intro_name(), 20, C_AQUA)
-		main._wrap(c, Vector2(320.0 - wide / 2.0, top + 66), wide, words, sz, C_TEXT)
-		main._btns(c, top + ph - 22, [["A", "Start"], ["B", "Cancel"]])
+		how(c, [["A", "Start"], ["B", "Cancel"]])
 	elif _can_skip():
 		var wide: float = main._btns_w([["Y", "Skip this one"]]) + 26.0
 		var at := 34.0 + said_tall if said_t > 0.0 and said_high else 30.0 # under whoever is talking up there
 		main._hud_pill(c, Rect2(632.0 - wide, at, wide, 26))
 		main._btns(c, at + 13.0, [["Y", "Skip this one"]], "", 632.0 - wide / 2.0)
+
+# How it's played: before the first go, and from the pause menu after that.
+func how(c: CanvasItem, keys: Array) -> void:
+	c.draw_rect(Rect2(0, 0, 640, 400), Color(0.05, 0.08, 0.16, 0.72))
+	var words := _intro_text()
+	var wide := 372.0 if main._c("tsize") == 0 else 480.0
+	var sz := _size(words, wide, 268.0, 14)
+	var tall: float = main.font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, wide, sz).y
+	var ph := maxf(250.0, tall + 116.0)
+	var top := 195.0 - ph / 2.0
+	main._panel(c, Rect2(296.0 - wide / 2.0, top, wide + 48.0, ph))
+	main._ctxt(c, top + 34, _intro_name(), 20, C_AQUA)
+	main._wrap(c, Vector2(320.0 - wide / 2.0, top + 66), wide, words, sz, C_TEXT)
+	main._btns(c, top + ph - 22, keys)
 
 func _hud(c: CanvasItem, left: String, right: String) -> void:
 	c.draw_rect(Rect2(0, 0, 640, 24), Color(0.09, 0.13, 0.21, 0.75))
@@ -1253,7 +1257,7 @@ func _d_walk(c: CanvasItem) -> void:
 			x += 110.0
 		else:
 			x += main._btn(c, Vector2(x, 386), "B", "Brake")
-		main._txt(c, Vector2(x, 391), _steer_word() + ": puff thrusters", 13, C_DIM)
+		main._txt(c, Vector2(x, 391), _steer_word() + (": suit jets" if kind == "dive" else ": thruster puffs"), 13, C_DIM)
 		if fixed.count(true) == 3:
 			main._ctxt(c, 48, "All three read. Back to the bell." if dv else "All panels sealed. Return to the airlock.", 13, C_GOOD)
 	_d_bits(c)

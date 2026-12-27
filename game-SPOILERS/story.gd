@@ -655,7 +655,7 @@ static func nodes() -> Dictionary:
 
 
 	n["cer_1"] = { "bg": "ceremony", "who": "sys", "t": [
-		"You turn. Every bench is full: candidates, teachers, families, the cook. You didn't hear a single one of them come in.",
+		"You turn. Every bench is full: candidates, teachers, families, the cook. You didn't hear a single one of them come in. Somebody hangs the Service's long white robe round your shoulders, and it reaches the floor.",
 		"Director Okonkwo stands. The Hall goes quiet the way a held breath is quiet."], "to": "cer_2" }
 	n["cer_2"] = { "bg": "ceremony", "who": "ok", "t": [
 		"Every year, twelve candidates sit the final examination. And every year they believe it ended yesterday.",

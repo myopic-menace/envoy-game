@@ -167,6 +167,11 @@ func games() -> void:
 		S["pl_shoals"] = true
 		mini.start(all[n].get_slice(">", 0), self)
 		await see()
+		_open_pause(St.MINI) # and asked for again in the middle of it
+		how_on = true
+		await see()
+		how_on = false
+		st = St.MINI
 		mini.phase = "play"
 		var hands := Player.new()
 		if mini.kind.ends_with("debate"):

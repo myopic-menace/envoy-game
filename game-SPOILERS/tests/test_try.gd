@@ -140,13 +140,16 @@ func _t() -> void:
 			ok(_opens("tr_u_w_q") == "tr_u_%s_%s" % [g[1], w], "an answer for %s by %s" % [g[1], w])
 	for more in [{ }, { "u_obsC": true }, { "u_obs_salt": true }, { "u_obsC": true, "u_obs_salt": true, "u_cloth": true }]:
 		out = _from("tr_u_ask", asks.merged(more))
-		ok(out.size() >= 5, "every guess comes to an end")
+		ok(out.size() >= 6 - int(more.has("u_obsC")) - int(more.has("u_obs_salt")), "every guess comes to an end")
+		ok(more.has("u_obs_salt") != ("It's the salt. The works are right there." in _says("tr_u_ask2")) and more.has("u_obsC") != ("Nobody sings to it any more." in _says("tr_u_ask2")), "and nobody guesses what they've already seen isn't so")
 		for e in out:
 			ok(e[0] == "" and e[1].has("tr_hyp") and not e[1].has("u_test") and not e[1].has("u_placed"), "a guess is only a guess")
 	_at({ "tr_hyp": "salt" })
 	ok(_opens(nodes["u_salt_2"]["to"]) == "tr_u_salt_no", "the ditch answers whoever blamed the salt")
 	_at({ "tr_hyp": "song" })
 	ok(_opens(nodes["u_poolC_scan2"]["to"]) == "tr_u_song_no", "the far pool answers whoever blamed the song")
+	met["tr_u_salt_no"] = true
+	met["tr_u_song_no"] = true
 	_at({ "tr_hyp": "light" })
 	ok(_opens(nodes["u_poolC_scan3"]["to"]) == "tr_u_far_l", "and is one for whoever blamed the lamps")
 	_at({ })
@@ -177,7 +180,12 @@ func _t() -> void:
 	for e in out:
 		ok(int(e[1].get("u_tt", 0)) == (1 if e[1].has("tr_hat") else 0) and not e[1].has("oum"), "Tavi thinks a little better of you, and that's all")
 	_at(know.merged({ "tr_hat": true }))
-	ok(_opens("eu_orrel") == "tr_o_again" and nodes["tr_o_again"]["to"] == "u_orrel_2b", "and it's happened once it's happened")
+	ok(_opens("eu_orrel") == "tr_o_soon1", "and it's happened once it's happened, and the rest is tonight")
+	for ran in [[{ }, "tr_o_soon1"], [{ "tr_o_soon": true }, "u_orrel_2c"], [{ "u_rested": true, "tr_late": true }, "tr_o_soon1"], [{ "u_rested": true, "tr_o_soon": true }, "tr_o_did"], [{ "u_rested": true }, "tr_o_did"],
+			[{ "u_rested": true, "tr_o_soon": true, "tr_late": true }, "u_orrel_2c"], [{ "u_rested": true, "tr_o_said": true }, "u_orrel_2b"]]:
+		out = _from("eu_orrel", know.merged({ "tr_hat": true }).merged(ran[0]))
+		_at(know.merged({ "tr_hat": true }).merged(ran[0]))
+		ok(_opens("eu_orrel") == ran[1], "said when it's been said, and not before: " + str(ran[0]))
 	out = _from("eu_orrel", know.merged({ "tr_hat": true }))
 	ok(out.all(func(e): return int(e[1].get("u_tt", 0)) == 0), "only the once")
 	_at(know)
@@ -222,7 +230,7 @@ func _t() -> void:
 			ok(e[0].begins_with("q_third2") and e[1].get("third", false) and e[1]["m"].has("s_source") and int(e[1]["m"].get("s_listen", 0)) == 1, "and the same thing found out")
 
 	# ---------------------------------------------------------------- the trough
-	const TRY := "Try it small first. Have you got some water?"
+	const TRY := "Show me first. Have you got a trough, and some water?"
 	_at({ "rill_plan": true, "met_rill": true })
 	ok(not TRY in _says("rill_decide"), "nobody's told you about the surge")
 	_at({ "rill_plan": true, "met_rill": true, "know_surge": true })
@@ -240,6 +248,11 @@ func _t() -> void:
 	ok(_opens("e_rill") == "tr_r_more", "nor is it too late if you'd only asked for time")
 	out = _from("tr_r_more", waiting)
 	ok(out.any(func(e): return e[1].has("tr_slip")) and out.all(func(e): return e[1]["rill"] == "calm" and int(e[1].get("ti", 0)) == 0), "and it's settled no differently")
+	waiting.erase("tr_wait")
+	_at(waiting)
+	ok(_opens("e_rill") == "tr_r_more", "or talked him round without it")
+	out = _from("tr_r_more", waiting)
+	ok(out.all(func(e): return e[1]["rill"] == "calm" and int(e[1].get("ti", 0)) == 0), "and that settles nothing twice")
 	for slip in [false, true]:
 		var s := { "seen_nursery": true, "rill": "calm", "met_rill": true, "ev": 3 }
 		if slip:

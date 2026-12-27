@@ -39,6 +39,7 @@ func _t() -> void:
 
 	# every game: too low, then a record, then the record held
 	for k in Den.GAMES:
+		_evening_off() # the wandering below may have drawn an evening out of the hat
 		S["mg_" + k] = 7
 		var goal: int = Den.GAMES[k][2]
 		mini_next = "den"

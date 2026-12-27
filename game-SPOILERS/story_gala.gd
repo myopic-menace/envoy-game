@@ -446,7 +446,7 @@ static func ending(s: Dictionary) -> Dictionary:
 			]
 		_:
 			title = "Fair and Square"
-			scene = "burrow_at_night"
+			scene = "canyon_doors"
 			c = [
 				["sys", "The Meridian's flag goes up beside the boundary stone. It is taller than the stone. Vesh keeps every Nim on, at fair wages, in writing. He is exact about it.", scene],
 				["sys", "At night the canyon wall is still hundreds of small lit doorways, like stars. They are the same doors. There is a number painted over each one now, in Meridian blue.", scene],

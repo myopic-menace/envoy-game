@@ -79,6 +79,8 @@ static func remember(s: Dictionary) -> void:
 static func after(s: Dictionary, kind: String, points: int) -> String:
 	var k := same(kind)
 	s["den_last"] = k
+	if Improved.played(s, GAMES.keys()).size() >= 3:
+		s["den_three"] = true
 	var goal: int = GAMES[k][2]
 	if int(s.get("best_" + k, 0)) >= goal and not s.get("rec_" + k, false):
 		s["rec_" + k] = true

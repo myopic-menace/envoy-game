@@ -1060,7 +1060,50 @@ func _rect_dist(r: Rect2, p: Vector2) -> float:
 
 
 
+# A stick that rests a little off centre would walk the ambassador about all night. A thumb is never
+# perfectly still, so one that leans a little and hasn't moved at all for eight seconds hasn't got a
+# thumb on it. Holding a direction right over is never stopped, however long it goes on.
+const RESTING := 8.0
+const LEAN := 0.65
+var sat := { } # "pad:stick" -> [where it was, how long it has been exactly there]
+
+func _still(d: float) -> void:
+	var idle := false
+	var held := false
+	for pad in Input.get_connected_joypads() if joys.is_empty() else joys:
+		for i in 2:
+			var s := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X if i else JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y if i else JOY_AXIS_LEFT_Y))
+			var q: Array = sat.get_or_add("%d:%d" % [pad, i], [s, 0.0])
+			if s.distance_to(q[0]) > (0.015 if q[1] < RESTING else 0.12):
+				q[0] = s
+				q[1] = 0.0
+			else:
+				q[1] += d
+			if s.length() < 0.2:
+				continue
+			if q[1] >= RESTING and s.length() < LEAN:
+				idle = true
+			else:
+				held = true
+	if not idle or held:
+		return
+	for a in ["left", "right", "up", "down"]:
+		if not Input.is_action_pressed(a):
+			continue
+		var pressed := false
+		for e in InputMap.action_get_events(a):
+			if e is InputEventKey:
+				pressed = pressed or Input.is_physical_key_pressed(e.physical_keycode)
+			elif e is InputEventJoypadButton:
+				for pad in Input.get_connected_joypads() if joys.is_empty() else joys:
+					pressed = pressed or Input.is_joy_button_pressed(pad, e.button_index)
+		if not pressed:
+			Input.action_release(a)
+
+var joys := [] # tests only: controllers to listen to, where there's no real one
+
 func _process(d: float) -> void:
+	_still(d)
 	_hud_frame(d)
 	time += d
 	if st != St.PLAY:
@@ -1807,8 +1850,15 @@ func _talk_to(a: Dictionary) -> void:
 			return
 	start_dialog(nid)
 
+var how_on := false # how the small game is played, over the pause menu
+
 func _u_pause() -> void:
 	if _u_confirm():
+		return
+	if how_on:
+		if _just("back") or _just("ok") or _just("pause"):
+			_sfx("back", -10)
+			how_on = false
 		return
 	var items := _pause_items()
 	_nav(items.size())
@@ -1824,6 +1874,8 @@ func _u_pause() -> void:
 		match items[menu_i]:
 			"Resume":
 				st = pause_back
+			"How to play":
+				how_on = true
 			"Leave this activity":
 				st = St.MINI
 				mini.leave()
@@ -1947,6 +1999,11 @@ func _goto(id) -> void:
 	dpages = []
 	for pg in (t if t is Array else [t]):
 		dpages.append(_gtxt(Story.fmt(pg, S)))
+	# What it's like outside is for the first time out of the door.
+	if str(id).ends_with("_hatch") and dnode.has("ch"):
+		if S.has("out_" + str(id)):
+			dpages = [_first_sentence(dpages[0])]
+		S["out_" + str(id)] = true
 	dpage = 0
 	dchars = 0
 	dmode = "text"
@@ -1962,6 +2019,9 @@ func _choices(n: Dictionary) -> Array:
 	var out := []
 	for c in n.get("ch", []):
 		if _cond(c.get("if", "")):
+			if str(c["t"]).contains("{"):
+				c = c.duplicate()
+				c["t"] = _gtxt(Story.fmt(str(c["t"]), S))
 			out.append(c)
 	return out
 
@@ -2813,6 +2873,8 @@ func _d_title(c: CanvasItem) -> void:
 		var sel := i == menu_i
 		_hit(Rect2(210, 188 + i * 28, 220, 26), "menu", i)
 		_ctxt(c, 206 + i * 28, items[i], 18, Color(C_AMBER if sel else C_DIM.lerp(C_TEXT, 0.7), ta))
+	var pill: float = _btns_w([["A", "Select"]]) + 26.0
+	_hud_pill(c, Rect2(320.0 - pill / 2.0, 371, pill, 26))
 	_btns(c, 384, [["A", "Select"]])
 	if kb_mode and not has_save and not sim_build: # the first time; later the list is in Settings
 		c.draw_rect(Rect2(0, 4, 640, 18), Color(0.05, 0.07, 0.14, 0.55))
@@ -3217,6 +3279,10 @@ func _d_pause(c: CanvasItem) -> void:
 	if pause_back == St.MINI:
 		mini.draw(c)
 		hits.clear()
+		if how_on:
+			mini.how(c, [["B", "Back"]])
+			_hit(Rect2(0, 0, 640, 400), "menu", menu_i)
+			return
 	elif pause_back == St.CARDS:
 		_d_cards(c)
 		hits.clear()
@@ -5835,7 +5901,7 @@ func _pause_items() -> Array:
 	if pause_back == St.PLAY:
 		return ["Resume", "Save game", "Map and travel", "Codex and missions", "Journey so far", "Conversation log", "Photo mode", "Settings", "Leave a note", "Report a problem", "Save and quit to title"]
 	if pause_back == St.MINI:
-		return ["Resume", "Leave this activity", "Settings"] + ([] if sim_mode else ["Quit to title"])
+		return ["Resume", "How to play", "Leave this activity", "Settings"] + ([] if sim_mode else ["Quit to title"])
 	return ["Resume", "Conversation log", "Leave a note", "Settings", "Quit to title"]
 
 func _open_pause(back: int) -> void:
@@ -5845,6 +5911,7 @@ func _open_pause(back: int) -> void:
 		virt.clear()
 		auto_t = 0.0
 	pause_back = back
+	how_on = false
 	menu_i = 0
 	if not fx_off and DisplayServer.get_name() != "headless":
 		jot_img = get_viewport().get_texture().get_image()
@@ -7747,6 +7814,7 @@ func _d_summary(c: CanvasItem) -> void:
 	var learned := _summary_learned()
 	if learned != "":
 		_ctxt(c, 338, learned, 12, C_DIM)
+	c.draw_rect(Rect2(60, 358, 520, 42), Color(0.05, 0.07, 0.14, 0.62))
 	_ctxt(c, 372, "Your choices travel with you. The game is saved; this is a good place to stop.", 12, C_DIM)
 	_btns(c, 388, [["B", "Save and quit to title"], ["A", "Continue"]])
 

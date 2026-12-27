@@ -70,7 +70,7 @@ static func _line(w: String, s: Dictionary) -> Array:
 			var asked: bool = o == "silence" and str(s.get("h_silence", "")) == "asked"
 			return [_pick(HALCYON, "asked" if asked else o, "silence"), "silence_asked" if asked else str({ "duet": "duet", "bridge": "bridge_children" }.get(o, "silence"))]
 		"gala":
-			return [_pick(GALA, o, "lost"), "ribbons" if o in ["rules", "own"] else "burrow_at_night"]
+			return [_pick(GALA, o, "lost"), "ribbons" if o in ["rules", "own"] else ("canyon_doors" if o in ["lost", "lease"] else "burrow_at_night")]
 		"verdance":
 			return [_pick(VERDANCE, "shaky" if o == "recognised" and s.get("vd_shaky", false) else o, "cleared"), str({ "recognised": "recognised", "stay": "the_garden" }.get(o, "cleared"))]
 	return [_pick(KILN, o, "sealed"), "the_names" if o == "names" else ("glass_field" if o in ["reading", "year"] else "sealed")]
