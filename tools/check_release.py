@@ -67,6 +67,12 @@ def main():
                 print("Failed", name, flush=True)
                 if os.environ.get("GITHUB_ACTIONS") != "true":
                     print(result.stdout)
+                else:  # public log: say what kind of failure, without story words
+                    print("  exit %d, failed checks: %d" % (result.returncode,
+                          len(re.findall(r"^FAIL\b", result.stdout, re.M))))
+                    for line in re.findall(r"^.*(?:leaked at exit|still in use at exit).*$",
+                                           result.stdout, re.M):
+                        print("  " + line, flush=True)
                 failed.append(name)
     if failed:
         raise SystemExit("Failed suites: " + ", ".join(failed))
