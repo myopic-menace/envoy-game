@@ -1,0 +1,32 @@
+name: Probe
+on:
+  push:
+    branches: [claude/project-thread-gcdz0y]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run one suite many times
+        run: |
+          U=https://github.com/godotengine/godot/releases/download/4.4.1-stable
+          curl -fsSL -o g.zip $U/Godot_v4.4.1-stable_linux.x86_64.zip && unzip -q g.zip -d "$RUNNER_TEMP/g"
+          G=$RUNNER_TEMP/g/Godot_v4.4.1-stable_linux.x86_64
+          "$G" --headless --path game-SPOILERS --import > /dev/null 2>&1
+          grep -m1 "model name" /proc/cpuinfo
+          for i in $(seq 1 15); do
+            T=$(mktemp -d)
+            s=0; HOME=$T XDG_DATA_HOME=$T XDG_CONFIG_HOME=$T XDG_CACHE_HOME=$T ENVOY_TEST=1 ENVOY_SIM= ENVOY_EDGE_ROOT=$T timeout 200 "$G" --headless --path game-SPOILERS --fixed-fps 60 res://tests/test_home.tscn > o.log 2>&1 || s=$?
+            echo "try $i exit $s"
+            # story words stay unreadable in a public log
+            grep -E "^FAIL|ERROR|leaked|DONE|   at:" o.log | sort | uniq -c | head -20 | tr 'A-Za-z' 'N-ZA-Mn-za-m'
+          done
