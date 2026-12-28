@@ -1,12 +1,13 @@
 ENVOY {VERSION}
 
 Install or update (Steam Deck, Bazzite, Fedora Atomic)
-1. Download Envoy-<version>-Linux.zip into Downloads. You don't need to unzip it.
-2. The first time: unzip it, open the Envoy folder and double-click install-envoy.sh
+1. The first time: download Envoy-<version>-Linux.zip into Downloads.
+2. Unzip it, open the Envoy folder and double-click install-envoy.sh
    (or open a terminal there and run:  bash install-envoy.sh). On a Steam Deck, do this in Desktop Mode.
    Every time after that: double-click "Update Envoy" on the desktop.
+   It gets the newest version from GitHub by itself, with nothing to download first.
 3. That's all. Each run:
-   - installs the newest Envoy zip in Downloads over the old version, always in the same place
+   - installs the newest version over the old one, always in the same place
      (~/Games/Envoy, or ~/.var/app/com.valvesoftware.Steam/Envoy when Steam is the Flatpak);
    - keeps exactly one Envoy in your Steam library, with its cover, background, logo and icon,
      and removes extra Envoy entries left by older installs. Steam closes for a moment while

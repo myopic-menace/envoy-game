@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-28 · Claude (updates from GitHub, 1.29.1)
+- Changed: the desktop's "Update Envoy" gets the newest release from GitHub by itself (Everett's ask). Only `tools/release/`, the release check, the version and docs. How it works: `docs/building.md`, "The installer".
+- Next: Envoy is paused. Tested fixes wait on branch `claude/project-thread-32cotx` for Everett's word; they need the next number.
+- Questions for Everett: none.
+
 ## 2026-12-24 · Claude (what do you think, 1.29.0)
 - Changed: the two entries below are released together in 1.29.0, so all ten of Everett's picks from `reviews/chatgpt-design.md` are in. Also: people who move about in `prod.gd` wait for the player instead of walking into them, and the layout check now looks at a translation once it's solved.
 - Next: feel and fixes. 45 suites.

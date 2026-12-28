@@ -1,21 +1,11 @@
 #!/bin/bash
-# Envoy installer and updater for Steam Deck (SteamOS), Bazzite and Fedora Atomic.
-#
-# Every run does the same thing, so running it again is always safe:
-#   1. Finds the newest Envoy download: the highest-numbered Envoy-<version>-Linux.zip in
-#      ~/Downloads (or a zip or folder you name), or the unzipped folder this script is in.
-#   2. Puts the game in one fixed place, replacing the old version: ~/Games/Envoy
-#      (with Flatpak Steam: ~/.var/app/com.valvesoftware.Steam/Envoy). Saves are never touched.
-#   3. Keeps exactly one "Envoy" in your Steam library, with its cover, background, logo and
-#      icon set. Extra Envoy entries left by earlier installs are removed. Steam is closed while
-#      its shortcut list is changed and started again afterwards.
-#   4. Leaves "Update Envoy" on the desktop and in the app menu, so next time you only download
-#      the new zip and double-click that.
-#
-# Options:  --flatpak | --native   force the Steam layout
-#           --no-steam             install the files only, leave Steam alone
-#           <zip or folder>        install that download instead of the newest one
-# No root and no password: everything goes into your home folder.
+# Envoy: installer and updater for Steam Deck (SteamOS), Bazzite and Fedora Atomic.
+#   1. "Update Envoy" on the desktop gets the newest version from GitHub (no sign-in). A newer
+#      zip in ~/Downloads is used if there is one. Run from an unzipped download, it installs that.
+#   2. The game always goes in the same place: ~/Games/Envoy, or with Flatpak Steam
+#      ~/.var/app/com.valvesoftware.Steam/Envoy. Saves are never touched.
+#   3. Steam's library keeps one entry with its artwork. Steam closes for a moment for that.
+# Options:  --flatpak | --native (which Steam)   --no-steam (files only)   <zip or folder> (install that)
 set -euo pipefail
 
 SELF="$(readlink -f "$0")"
@@ -25,12 +15,14 @@ FLATPAK_HOME="$HOME/.var/app/$FLATPAK_ID"
 MODE=""
 DO_STEAM=1
 PICK=""
+REPO="myopic-menace/envoy-game"
+eval "$(sed -n '/^# -* asking GitHub/,$p' "$SELF")"   # those functions are at the end, see "Room"
 for a in "$@"; do
   case "$a" in
     --flatpak) MODE="flatpak" ;;
     --native) MODE="native" ;;
     --no-steam) DO_STEAM=0 ;;
-    -h|--help) sed -n '2,19p' "$SELF"; exit 0 ;;
+    -h|--help) sed -n '2,8p' "$SELF"; exit 0 ;;
     *) PICK="$a" ;;
   esac
 done
@@ -65,6 +57,8 @@ fi
 version_of_zip() { basename "$1" | sed -n 's/^Envoy-\([0-9][0-9.]*[0-9]\)-Linux.*\.zip$/\1/p'; }
 version_of_dir() { [ -f "$1/README.txt" ] && head -n1 "$1/README.txt" | sed -n 's/^ENVOY \([0-9][0-9.]*\).*/\1/p' || true; }
 
+INSTALLED_VER="$(version_of_dir "$DEST")"
+CHECKED=""
 SRC=""        # what to install: a zip or a folder holding Envoy.x86_64
 SRC_VER=""
 if [ -n "$PICK" ]; then
@@ -99,14 +93,14 @@ else
     consider "$HERE" "$(version_of_dir "$HERE")"
   fi
   SRC="$BEST"; SRC_VER="$BEST_VER"
+  if [ "$(readlink -f "$HERE")" = "$(readlink -f "$DEST")" ]; then newest_from_github; fi
 fi
 
-INSTALLED_VER="$(version_of_dir "$DEST")"
 if [ -z "$SRC" ]; then
   if [ -f "$DEST/Envoy.x86_64" ]; then
-    say "No Envoy download found in ~/Downloads. Keeping the installed version ${INSTALLED_VER:-?} and checking Steam."
+    nothing_new
   else
-    die "no Envoy-<version>-Linux.zip found in ~/Downloads. Download it from the Releases page first."
+    die "no Envoy-<version>-Linux.zip found in ~/Downloads."
   fi
 fi
 
@@ -119,7 +113,7 @@ if [ -n "$SRC" ]; then
     FROM="$SRC"
   else
     STAGE="$(mktemp -d "${TMPDIR:-/tmp}/envoy-install.XXXXXX")"
-    trap '[ -n "$STAGE" ] && rm -rf "$STAGE"' EXIT
+    trap 'rm -rf "$STAGE" "$DEST/.download"' EXIT
     if command -v python3 >/dev/null 2>&1; then
       python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$SRC" "$STAGE" \
         || die "the zip could not be read. It may still be downloading, or be damaged: download it again."
@@ -135,14 +129,22 @@ if [ -n "$SRC" ]; then
   fi
   if [ "$(readlink -f "$FROM")" != "$(readlink -f "$DEST")" ]; then
     # Copy beside the old file, then swap, so a failed copy never leaves a broken game.
-    cp -f "$FROM/Envoy.x86_64" "$DEST/.Envoy.x86_64.new"
+    cp -f "$FROM/Envoy.x86_64" "$DEST/.Envoy.x86_64.new" || die "it could not be copied. Is the disk full?"
     chmod +x "$DEST/.Envoy.x86_64.new"
     mv -f "$DEST/.Envoy.x86_64.new" "$DEST/Envoy.x86_64"
     if [ -d "$FROM/steam-art" ]; then rm -rf "$DEST/steam-art"; cp -r "$FROM/steam-art" "$DEST/steam-art"; fi
     [ -f "$FROM/README.txt" ] && cp -f "$FROM/README.txt" "$DEST/README.txt"
-    [ -f "$FROM/install-envoy.sh" ] && cp -f "$FROM/install-envoy.sh" "$DEST/update-envoy.sh"
+    [ -f "$FROM/install-envoy.sh" ] && new_updater "$FROM/install-envoy.sh"
   fi
 fi
+
+# Room. Updaters from before this one copy the new file over themselves while they run, and bash then
+# reads on from byte 6470 of it. That has to be in these lines: keep them there, and use nothing below
+# that those updaters didn't have.
+###################################################################################################
+###################################################################################################
+###################################################################################################
+
 [ -f "$DEST/update-envoy.sh" ] || cp -f "$SELF" "$DEST/update-envoy.sh"
 chmod +x "$DEST/Envoy.x86_64" "$DEST/update-envoy.sh"
 INSTALLED_VER="$(version_of_dir "$DEST")"
@@ -165,7 +167,7 @@ cat > "$APPS/envoy-update.desktop" <<EOD
 [Desktop Entry]
 Type=Application
 Name=Update Envoy
-Comment=Install the newest Envoy zip from Downloads
+Comment=Get the newest version from GitHub
 Exec=env ENVOY_LAUNCHED_FROM_DESKTOP=1 bash "$DEST/update-envoy.sh"
 Icon=$DEST/steam-art/icon.png
 Categories=Game;
@@ -376,5 +378,51 @@ else
   say "Saves: $HOME/.local/share/godot/app_userdata/Envoy"
 fi
 say "Updates never touch your saves."
-say "Next time: download the new zip, then double-click \"Update Envoy\" on the desktop."
+say "Next time: double-click \"Update Envoy\" on the desktop. It gets the newest version by itself."
 pause_if_window
+exit 0
+
+# ---------- asking GitHub (loaded at the top) ----------
+newer() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "${1:-0}" "${2:-0}" | sort -V | tail -n1)" = "$1" ]; }  # is $1 newer than $2?
+
+newest_from_github() {
+  # An older zip still lying in Downloads must never take the game back a version.
+  if [ -n "$SRC" ] && ! newer "$SRC_VER" "$INSTALLED_VER"; then SRC=""; SRC_VER=""; fi
+  say "Looking for a newer version of Envoy on GitHub..."
+  local latest zip
+  # This address leads to the newest release's own page, whose name ends in its version.
+  latest="$(curl -sS --max-time 30 -o /dev/null -w '%{redirect_url}' "https://github.com/$REPO/releases/latest" 2>/dev/null \
+    | sed -n 's|.*/releases/tag/v\([0-9][0-9.]*\)$|\1|p')" || true
+  [ -n "$latest" ] || return 0
+  CHECKED=1
+  newer "$latest" "$INSTALLED_VER" || return 0
+  [ -z "$SRC" ] || newer "$latest" "$SRC_VER" || return 0
+  zip="Envoy-$latest-Linux.zip"
+  say "Downloading Envoy $latest (you have ${INSTALLED_VER:-an unknown version})..."
+  rm -rf "$DEST/.download"; mkdir -p "$DEST/.download"
+  trap 'rm -rf "$DEST/.download"' EXIT
+  if curl -fL --progress-bar --retry 3 --connect-timeout 30 --speed-limit 1000 --speed-time 60 \
+      -o "$DEST/.download/$zip" "https://github.com/$REPO/releases/download/v$latest/$zip"; then
+    SRC="$DEST/.download/$zip"; SRC_VER="$latest"
+  elif [ -z "$SRC" ]; then
+    die "the download stopped before it was done. Your game is still there as it was (${INSTALLED_VER:-?}). Check the internet connection and the free space, then try again."
+  fi
+}
+
+nothing_new() {
+  if [ -n "$CHECKED" ]; then
+    say "You already have the newest version, ${INSTALLED_VER:-?}."
+  else
+    say "GitHub couldn't be reached, so nothing was changed. You still have ${INSTALLED_VER:-?}."
+    say "Check the internet connection and try again."
+  fi
+  # Steam only has to be closed when the game isn't in its library yet.
+  if [ "$DO_STEAM" = "0" ] || grep -qsF "$DEST/Envoy.x86_64" "$STEAM_ROOT"/userdata/*/config/shortcuts.vdf; then
+    pause_if_window
+    exit 0
+  fi
+}
+
+new_updater() {  # a new file in the old one's place: bash may still be reading the old one
+  cp -f "$1" "$DEST/.update.new" && mv -f "$DEST/.update.new" "$DEST/update-envoy.sh"
+}

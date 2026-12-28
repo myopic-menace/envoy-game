@@ -95,6 +95,19 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/clean-profile" timeout 180 ./Envoy/Envoy.x86_64 --headless --quit-after 300 > log.txt 2>&1 || { cat log.txt; exit 1; }
           if grep -Ei "couldn't load project|error:|missing image:" log.txt; then exit 1; fi
 
+      - name: Try the installer and the Update link
+        run: |
+          export HOME=$(mktemp -d)
+          bash tools/release/install-envoy.sh --native --no-steam "$PWD/out/Envoy-$V-Linux.zip"
+          test -x "$HOME/Games/Envoy/Envoy.x86_64"
+          # the Update link, which asks GitHub
+          bash "$HOME/Games/Envoy/update-envoy.sh" --native --no-steam | tee update.log
+          grep -q "Looking for a newer version" update.log
+          if grep -q "couldn't be reached" update.log; then exit 1; fi
+          test -x "$HOME/Games/Envoy/Envoy.x86_64"
+          # updaters from before it asked GitHub read on from this byte (see "Room" in the file)
+          [ "$(tail -c +6471 tools/release/install-envoy.sh | head -c 1)" = "#" ]
+
       # Hand the zip to the publish job through the Actions cache. Artifacts
       # share the account's 0.5 GB of Actions storage, which one ~340 MB zip
       # nearly fills; the cache has its own 10 GB per repository.
