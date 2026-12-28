@@ -184,4 +184,5 @@ func _t() -> void:
 		if str(a["e"].get("id", "")).begins_with("pr_q_"):
 			ok(prod.LINE.any(func(p): return (p * TS).distance_to(a["pos"]) < 1.0), "in line again")
 	print("DONE fails=%d" % fails)
+	await preload("res://tests/audio_cleanup.gd").finish(self)
 	get_tree().quit(1 if fails else 0)

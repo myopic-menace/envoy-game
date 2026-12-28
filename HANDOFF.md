@@ -15,6 +15,7 @@ Template:
 
 ## 2026-12-28 · Claude (updates from GitHub, 1.29.1)
 - Changed: the desktop's "Update Envoy" gets the newest release from GitHub by itself (Everett's ask). Only `tools/release/`, the release check, the version and docs. How it works: `docs/building.md`, "The installer".
+- Tests: `test_home` sometimes failed on GitHub although all its checks passed, because it quit while a sound was still stopping. It now ends with `audio_cleanup.gd` like the others. A suite that fails on GitHub now says what kind of failure it was.
 - Next: Envoy is paused. Tested fixes wait on branch `claude/project-thread-32cotx` for Everett's word; they need the next number.
 - Questions for Everett: none.
 
